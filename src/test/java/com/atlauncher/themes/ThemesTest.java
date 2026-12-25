@@ -73,6 +73,10 @@ public class ThemesTest {
 
         assertEquals(Collections.emptyList(), errors);
         assertTrue(ATLauncherLaf.isCheckBoxVisible(defaults));
+        assertEquals(20, Cube.getThemeIcon(theme.getClass().getName()).getIconWidth());
+        // the logo's block has to stand out from the cubes around it
+        double difference = ATLauncherLaf.contrast(defaults.getColor("Cube.block"), defaults.getColor("Cube.cubes"));
+        assertTrue(difference >= 1.3, "The logo's colours have a contrast of only " + difference);
         for (String part : new String[] { "Panel", "Button", "Button.default", "TextField", "PasswordField", "TextArea",
             "ComboBox", "List", "Table", "ToolTip", "MenuItem" }) {
             Color background = defaults.getColor(part + ".startBackground");

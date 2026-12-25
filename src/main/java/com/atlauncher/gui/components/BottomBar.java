@@ -30,11 +30,13 @@ import com.atlauncher.constants.Constants;
 import com.atlauncher.evnt.listener.ThemeListener;
 import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.managers.LogManager;
+import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.OS;
 
 public abstract class BottomBar extends JPanel implements ThemeListener {
     private static final long serialVersionUID = -7488195680365431776L;
 
+    private final JButton websiteIcon = new SMButton(Cube.getIcon(32), Constants.LAUNCHER_NAME);
     public final JButton githubIcon = new SMButton("/assets/image/social/github.png", "GitHub");
 
     protected final JPanel rightSide = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 8));
@@ -46,12 +48,14 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
 
         this.add(this.rightSide, BorderLayout.EAST);
         this.setupSocialButtonListeners();
+        this.rightSide.add(this.websiteIcon);
         this.rightSide.add(this.githubIcon);
 
         ThemeManager.addListener(this);
     }
 
     private void setupSocialButtonListeners() {
+        websiteIcon.addActionListener(e -> OS.openWebBrowser(Constants.LAUNCHER_HOMEPAGE));
         githubIcon.addActionListener(e -> {
             LogManager.info("Opening Up GitHub Page");
             OS.openWebBrowser(Constants.LAUNCHER_WEBSITE);
@@ -60,6 +64,7 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
 
     @Override
     public void onThemeChange() {
+        websiteIcon.setIcon(Cube.getIcon(32));
         this.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UIManager.getColor("BottomBar.dividerColor")));
     }
 }

@@ -92,6 +92,7 @@ import com.atlauncher.data.minecraft.MCMod;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.network.NetworkClient;
+import com.atlauncher.themes.Cube;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 
@@ -132,6 +133,10 @@ public class Utils {
      * @return the icon image
      */
     public static ImageIcon getIconImage(String path) {
+        if (Cube.isIn(path)) {
+            return Cube.getIcon(path);
+        }
+
         URL url = App.class.getResource(path);
 
         if (url == null) {
@@ -183,7 +188,8 @@ public class Utils {
         }
 
         try (InputStream inputStream = App.class.getResourceAsStream(name)) {
-            return ImageIO.read(inputStream);
+            BufferedImage image = ImageIO.read(inputStream);
+            return Cube.isIn(name) ? Cube.recolour(image) : image;
         } catch (IOException e) {
             LogManager.logStackTrace("Failed to get resource input stream for path: " + name, e);
             return null;

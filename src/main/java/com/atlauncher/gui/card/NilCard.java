@@ -19,7 +19,6 @@ package com.atlauncher.gui.card;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.Image;
 import java.awt.event.ActionListener;
 
 import javax.annotation.Nonnull;
@@ -45,8 +44,6 @@ import com.atlauncher.utils.Utils;
  * Class for displaying packs in the Pack Tab.
  */
 public class NilCard extends JPanel implements RelocalizationListener {
-    private static final Image defaultImage = Utils.getIconImage("/assets/image/default-image.png").getImage();
-
     private final JPanel column = new JPanel();
     private final JPanel row = new JPanel();
     private final JTextPane errorMessage = new JTextPane();
@@ -77,7 +74,7 @@ public class NilCard extends JPanel implements RelocalizationListener {
 
         JSplitPane splitter = new JSplitPane();
         splitter.setEnabled(false);
-        splitter.setLeftComponent(new ImagePanel(() -> defaultImage));
+        splitter.setLeftComponent(new ImagePanel(() -> Utils.getIconImage("/assets/image/default-image.png").getImage()));
         splitter.setRightComponent(this.column);
         splitter.setBorder(BorderFactory.createEmptyBorder());
 

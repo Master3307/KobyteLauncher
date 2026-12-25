@@ -35,6 +35,7 @@ public final class ImagePanel extends JPanel {
     private static final Cursor HAND = new Cursor(Cursor.HAND_CURSOR);
     private static final int DEFAULT_WIDTH = 300, DEFAULT_HEIGHT = 150;
 
+    private Callable<Image> imageToLoad;
     private volatile Image image;
 
     /**
@@ -44,12 +45,18 @@ public final class ImagePanel extends JPanel {
         this.setCursor(HAND);
         setPreferredSize(new Dimension(DEFAULT_WIDTH, DEFAULT_HEIGHT));
 
+        this.imageToLoad = imageToLoad;
+        load();
+    }
+
+    private void load() {
+        Image before = image;
         // Rebuilding the instances tab can create hundreds of cards at once.
         App.TASKPOOL.execute(() -> {
             try {
                 Image loaded = imageToLoad.call();
                 SwingUtilities.invokeLater(() -> {
-                    if (image == null) {
+                    if (image == before) {
                         setImage(loaded);
                     }
                 });
@@ -57,6 +64,16 @@ public final class ImagePanel extends JPanel {
                 LogManager.error(e.getMessage());
             }
         });
+    }
+
+    /** The default picture has the colours of the theme. */
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        // the first call comes before there is anything to load
+        if (imageToLoad != null) {
+            load();
+        }
     }
 
     public void setImage(@Nonnull Image img) {

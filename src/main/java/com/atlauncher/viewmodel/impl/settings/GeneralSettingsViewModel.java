@@ -17,6 +17,7 @@
  */
 package com.atlauncher.viewmodel.impl.settings;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Point;
 import java.io.File;
@@ -201,6 +202,24 @@ public class GeneralSettingsViewModel implements SettingsListener {
         App.settings.theme = theme;
         SettingsManager.post();
         App.loadTheme(App.settings.theme);
+        FlatLaf.updateUILater();
+        ThemeManager.post();
+    }
+
+    /** @param colour null for the one of the theme */
+    public void setCubeBlockColour(Color colour) {
+        App.settings.cubeBlockColour = colour;
+        updateCube();
+    }
+
+    /** @param colour null for the one of the theme */
+    public void setCubeCubesColour(Color colour) {
+        App.settings.cubeCubesColour = colour;
+        updateCube();
+    }
+
+    private void updateCube() {
+        SettingsManager.post();
         FlatLaf.updateUILater();
         ThemeManager.post();
     }

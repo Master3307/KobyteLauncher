@@ -67,6 +67,7 @@ import com.atlauncher.data.Server;
 import com.atlauncher.data.Settings;
 import com.atlauncher.dbus.LinuxTrayIcon;
 import com.atlauncher.evnt.manager.SettingsManager;
+import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.gui.HoverLineBorder;
 import com.atlauncher.gui.LauncherConsole;
 import com.atlauncher.gui.LauncherFrame;
@@ -82,6 +83,7 @@ import com.atlauncher.managers.ServerManager;
 import com.atlauncher.network.Download;
 import com.atlauncher.network.ErrorReporting;
 import com.atlauncher.themes.ATLauncherLaf;
+import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.Java;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
@@ -315,6 +317,11 @@ public class App {
 
         // Load the theme and style everything.
         loadTheme(settings.theme);
+        if (OS.isMac()) {
+            setDockIcon();
+            ThemeManager.addListener(App::setDockIcon);
+        }
+        ThemeManager.addListener(Cube::refreshWindows);
 
         // check for _JAVA_OPTIONS being set which breaks things
         checkForJavaOptions();
@@ -787,25 +794,7 @@ public class App {
             System.setProperty("apple.laf.useScreenMenuBar", "true");
             System.setProperty("apple.awt.application.name", Constants.LAUNCHER_NAME); // setting the application name
             // in menu bar
-            try {
-                if (Java.isSystemJavaNewerThanJava8()) {
-                    // if Java 9 or higher
-                    Class<?> util = Class.forName("java.awt.Taskbar");
-                    Method getTaskbar = util.getMethod("getTaskbar");
-                    Object taskbar = getTaskbar.invoke(util);
-                    Method setIconImage = util.getMethod("setIconImage", Image.class);
-                    setIconImage.invoke(taskbar, Utils.getImage("/assets/image/icon-osx.png"));
-                } else {
-                    // if Java 8 or lower
-                    Class<?> util = Class.forName("com.apple.eawt.Application");
-                    Method getApplication = util.getMethod("getApplication");
-                    Object application = getApplication.invoke(util);
-                    Method setDockIconImage = util.getMethod("setDockIconImage", Image.class);
-                    setDockIconImage.invoke(application, Utils.getImage("/assets/image/icon-osx.png"));
-                }
-            } catch (Exception ex) {
-                LogManager.logStackTrace("Failed to set dock icon", ex);
-            }
+            setDockIcon();
         }
 
         // do some linux specific stuff, namely set the application title in Gnome
@@ -818,6 +807,28 @@ public class App {
             } catch (Throwable t) {
                 // ignored
             }
+        }
+    }
+
+    private static void setDockIcon() {
+        try {
+            if (Java.isSystemJavaNewerThanJava8()) {
+                // if Java 9 or higher
+                Class<?> util = Class.forName("java.awt.Taskbar");
+                Method getTaskbar = util.getMethod("getTaskbar");
+                Object taskbar = getTaskbar.invoke(util);
+                Method setIconImage = util.getMethod("setIconImage", Image.class);
+                setIconImage.invoke(taskbar, Utils.getImage("/assets/image/icon-osx.png"));
+            } else {
+                // if Java 8 or lower
+                Class<?> util = Class.forName("com.apple.eawt.Application");
+                Method getApplication = util.getMethod("getApplication");
+                Object application = getApplication.invoke(util);
+                Method setDockIconImage = util.getMethod("setDockIconImage", Image.class);
+                setDockIconImage.invoke(application, Utils.getImage("/assets/image/icon-osx.png"));
+            }
+        } catch (Exception ex) {
+            LogManager.logStackTrace("Failed to set dock icon", ex);
         }
     }
 
@@ -973,6 +984,7 @@ public class App {
             SystemTray tray = SystemTray.getSystemTray();
             trayIcon = new TrayIcon(settings.trayIconColour.getImage(64));
             SettingsManager.addListener(() -> trayIcon.setImage(settings.trayIconColour.getImage(64)));
+            ThemeManager.addListener(() -> trayIcon.setImage(settings.trayIconColour.getImage(64)));
 
             trayIcon.addMouseListener(new MouseAdapter() {
                 @Override

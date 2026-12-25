@@ -17,6 +17,7 @@
  */
 package com.atlauncher.data;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -71,6 +72,9 @@ public class Settings {
     // General
     public String language = "English";
     public String theme = Constants.DEFAULT_THEME_CLASS;
+    /** The logo's colours; null for those of the theme. */
+    public Color cubeBlockColour = null;
+    public Color cubeCubesColour = null;
     public String dateFormat = Constants.DATE_FORMATS[0];
     public String instanceTitleFormat = Constants.INSTANCE_TITLE_FORMATS[0];
     public InstanceSortingStrategies defaultInstanceSorting = InstanceSortingStrategies.BY_NAME;

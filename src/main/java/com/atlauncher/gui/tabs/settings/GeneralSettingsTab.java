@@ -17,6 +17,7 @@
  */
 package com.atlauncher.gui.tabs.settings;
 
+import java.awt.Component;
 import java.awt.GridBagConstraints;
 import java.awt.event.ItemEvent;
 import java.io.File;
@@ -25,11 +26,13 @@ import java.util.Date;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
@@ -40,9 +43,11 @@ import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.CheckState;
 import com.atlauncher.data.LauncherTheme;
 import com.atlauncher.data.TrayIconColour;
+import com.atlauncher.gui.components.ColourButton;
 import com.atlauncher.gui.components.JLabelWithHover;
 import com.atlauncher.listener.DelayedSavingKeyListener;
 import com.atlauncher.managers.DialogManager;
+import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.sort.InstanceSortingStrategies;
@@ -105,6 +110,15 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         for (LauncherTheme launcherTheme : viewModel.getThemes()) {
             theme.addItem(new ComboItem<>(launcherTheme.id, launcherTheme.label));
         }
+        theme.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected,
+                boolean hasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, hasFocus);
+                setIcon(Cube.getThemeIcon(((ComboItem<?>) value).getValue().toString()));
+                return this;
+            }
+        });
         addDisposable(viewModel.getSelectedTheme().subscribe(theme::setSelectedIndex));
 
         theme.addItemListener(itemEvent -> {
@@ -114,6 +128,27 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         });
 
         add(theme, gbc);
+
+        // Logo Colours
+
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.insets = UIConstants.LABEL_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
+        add(new JLabelWithHover(GetText.tr("Logo Colours") + ":", HELP_ICON, new HTMLBuilder().center().split(100)
+                .text(GetText.tr(
+                        "The colours of the cube in the window, the tray and on the Packs page. Each theme has its own, until you pick others here."))
+                .build()), gbc);
+
+        gbc.gridx++;
+        gbc.insets = UIConstants.FIELD_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_LEADING;
+        JPanel logoColours = new JPanel();
+        logoColours.setLayout(new BoxLayout(logoColours, BoxLayout.X_AXIS));
+        logoColours.add(new ColourButton(GetText.tr("Block"), Cube::getBlock, viewModel::setCubeBlockColour));
+        logoColours.add(Box.createHorizontalStrut(5));
+        logoColours.add(new ColourButton(GetText.tr("Other Cubes"), Cube::getCubes, viewModel::setCubeCubesColour));
+        add(logoColours, gbc);
 
         // Date Format
 

@@ -58,7 +58,8 @@ public class Constants {
     // the name without spaces, for file names, the User-Agent and other services
     public static final String LAUNCHER_ID = "KobyteLauncher";
     public static final String LAUNCHER_WEBSITE = "https://github.com/Master3307/KobyteLauncher";
-    public static final String LAUNCHER_DOWNLOADS_URL = "https://kobyte.master3307.org/download";
+    public static final String LAUNCHER_HOMEPAGE = "https://kobyte.master3307.org";
+    public static final String LAUNCHER_DOWNLOADS_URL = LAUNCHER_HOMEPAGE + "/download";
     public static final String LAUNCHER_SUPPORT_URL = LAUNCHER_WEBSITE + "/blob/master/SUPPORT.md";
     public static final String DEFAULT_THEME_CLASS = "com.atlauncher.themes.Dark";
     // our own server with the releases, there are no updates while the key below is empty

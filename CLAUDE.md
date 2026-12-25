@@ -43,7 +43,7 @@ Paths are below `src/main/java/com/atlauncher/`.
 - **No tracking:** `network/Analytics` is an empty stub, kept so the files calling it match upstream. When merging upstream, keep it empty and don't bring back pack or launch counters. Crash reports (`network/ErrorReporting`) need the user's consent (`Settings.enableErrorReporting`, off by default) and a `SENTRY_DSN`, which is empty for now.
 - **Updates and releases:** `network/LauncherUpdate` reads `/files/latest.json` from our own server and checks its signature; it is off while `Constants.UPDATE_PUBLIC_KEY` is empty. `scripts/release.mjs` signs and lists versions.
 - **UI:** Swing with FlatLaf. Newer tabs separate the view (`gui/tabs`) from a view model (`viewmodel/base` interfaces, `viewmodel/impl`) with RxJava; observe on `SwingSchedulers.edt()`. Older UI calls managers directly. `evnt/` has the listeners for theme, language and settings changes.
-- **Themes:** a class in `themes/` plus a `.properties` file with the same name in `src/main/resources/com/atlauncher/themes/`, registered in `viewmodel/impl/settings/GeneralSettingsViewModel.java`. Brand colours are in `ATLauncherLaf.properties`.
+- **Themes:** a class in `themes/` plus a `.properties` file with the same name in `src/main/resources/com/atlauncher/themes/`, registered in `viewmodel/impl/settings/GeneralSettingsViewModel.java`. Brand colours are in `ATLauncherLaf.properties`. `themes/Cube` gives the logo each theme's `Cube.block` and `Cube.cubes`, or the user's own colours; the website's list of them is `website/src/colours.ts`, and a test there compares both.
 
 UI tests in `src/test/java/ui` start the whole launcher against a mock server that answers with files from `src/test/resources/mocks`.
 
@@ -61,6 +61,7 @@ UI tests in `src/test/java/ui` start the whole launcher against a mock server th
 
 - Every page exists in English (`/`) and German (`/de`). Short texts are in `src/text.ts`; `Privacy` and `Support` have a separate `.de.tsx` file. Change both languages together.
 - The files of the brand page (`public/brand`, `src/brand.json`) are made by `branding/make.mjs`: every logo, icon and banner in dark and light, orange and one colour, still and moving. Its switches are only CSS (`Brand.css`); own colours need JavaScript (`src/customBrand.ts`), which changes the colours of these files in the browser by the rules in `src/brandColours.ts`. If you change the greys or the orange in `make.mjs`, change them there too.
+- Own colours for the whole website are picked in My Kobyte (`src/manager/Colours.tsx`), saved and applied by `public/theme.js`, and `[data-block]`/`[data-cubes]` in `base.css` make all shades from them. Use the variables there, never a fixed orange.
 - Documentation pages are in `src/docs/`, with English and German side by side. Bold words are the launcher's own labels, so update them when a label or feature changes.
 - `fetch-avatar.js` runs before the build and saves the Discord picture from HomeSite's profile API into `public/author/`. The website itself loads nothing from Discord.
 - The contact address is defined only in `package.json` (`bugs.email`), the disclaimer only in `components/Disclaimer.tsx`.

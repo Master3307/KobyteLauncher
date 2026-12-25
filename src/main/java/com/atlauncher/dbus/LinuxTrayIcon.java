@@ -57,6 +57,7 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.TrayIconColour;
 import com.atlauncher.evnt.manager.SettingsManager;
+import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.gui.TrayMenu;
 import com.atlauncher.managers.LogManager;
 
@@ -104,6 +105,10 @@ public final class LinuxTrayIcon {
                     item.announce(bus);
                     matchOtherIcons(bus, item);
                 }
+            });
+            ThemeManager.addListener(() -> {
+                item.setPicture();
+                item.announce(bus);
             });
             return true;
         } catch (Throwable t) {
@@ -346,6 +351,10 @@ public final class LinuxTrayIcon {
             // the desktop gives the symbol the text colour of its panel; without a name, it takes the picture
             boolean symbol = colour == TrayIconColour.AUTOMATIC && saveSymbol();
             properties.put("IconName", new Variant<>(symbol ? SYMBOL : ""));
+            setPicture();
+        }
+
+        void setPicture() {
             properties.put("IconPixmap",
                 new Variant<>(Collections.singletonList(createPixmap(colour.getImage(64))), "a(iiay)"));
         }
