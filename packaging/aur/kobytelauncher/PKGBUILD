@@ -10,7 +10,7 @@ pkgver=3.4.44.0
 pkgdesc="Sets up Minecraft modpacks and keeps each one separate"
 arch=('any')
 url="https://github.com/Master3307/KobyteLauncher"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 depends=('java-runtime>=17' 'openal')
 makedepends=('jdk17-openjdk')
 provides=('kobytelauncher')
@@ -25,8 +25,8 @@ source=("$_upstreamname-$pkgver.tar.gz::https://github.com/Master3307/KobyteLaun
 sha256sums=('SKIP' # filled in by the aur-publish workflow
             'e20eeebbc928d796b0ee55412670d5373211071403c32fdb655e73403e54fba3'
             '18ddf8ea0d70a1f4a35e570d388f59f832f26d6bfb2a9375fffc2a5562af55da'
-            '2801a199346573f45a15422e0e57a61e19c532dde5a139eb34305a6ed34855d1'
-            '045bf19adb84f7de03f7a8be522e10011824b1577e7fb16fb91bbdd42bd7208f')
+            'ba7e9191b3054890f23c52054590b2b414e6d7a1c6a84afc212f51d51e450514'
+            '1f7edbd9fd99027ac1436d35d230b4d502c303c6b9f0c74e0e4e6aa6fcc51722')
 
 build() {
     cd "$_upstreamname-$pkgver"

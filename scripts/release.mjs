@@ -11,11 +11,12 @@ const help = `Usage:
                                             Then server/deploy/deploy.sh files uploads it.
 
 Before "add": remove ".Beta" from the version, then run ./gradlew build, packaging/linux/build.sh and
-packaging/windows-setup/build.sh. The jar and the exe are required, the other files are added when they are there.`;
+packaging/windows-setup/build.sh, and build the Android app (app/README.md). Every file has to be there.
+Publish the AUR packages before too: links to AUR and Flathub are only added if the pages exist.`;
 
 const root = join(import.meta.dirname, '..');
 const folder = join(root, 'release');
-const onlineList = 'https://kobyte.master3307.org/files/versions.json';
+const online = 'https://kobyte.master3307.org/files/';
 const keyFile = join(homedir(), '.config/kobyte/release-key.pem');
 const fail = (message) => {
   console.error(message);
@@ -39,6 +40,28 @@ function signFile(file) {
   writeFileSync(`${file}.sig`, signature);
 }
 
+// The list online is the real one: without it, older entries would vanish.
+async function onlineList(name) {
+  const response = await fetch(online + name, { cache: 'no-store' });
+  if (!response.ok && response.status !== 404) fail(`${online}${name} answered ${response.status}`);
+  return response.ok ? response.json() : [];
+}
+
+/** The other places people can get it from, if it is there already. */
+async function findStores() {
+  const pages = {
+    'linux-aur': 'https://aur.archlinux.org/packages/kobytelauncher',
+    'linux-aur-bin': 'https://aur.archlinux.org/packages/kobytelauncher-bin',
+    'linux-flathub': 'https://flathub.org/apps/io.github.master3307.KobyteLauncher',
+  };
+  const stores = [];
+  for (const [format, url] of Object.entries(pages)) {
+    if ((await fetch(url)).ok) stores.push({ format, url });
+    else console.warn(`Left out ${format}: ${url} does not exist yet`);
+  }
+  return stores;
+}
+
 async function add() {
   const version = readFileSync(join(root, 'src/main/resources/version'), 'utf8').trim();
   if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) fail(`${version} is not a release version. Remove ".Beta" and build again.`);
@@ -48,10 +71,7 @@ async function add() {
 
   mkdirSync(folder, { recursive: true });
   const list = join(folder, 'versions.json');
-  // The list online is the real one: without it, older versions would vanish from the website.
-  const response = await fetch(onlineList, { cache: 'no-store' });
-  if (!response.ok && response.status !== 404) fail(`${onlineList} answered ${response.status}`);
-  const versions = response.ok ? await response.json() : [];
+  const versions = await onlineList('versions.json');
   if (versions.some((release) => release.version === version)) fail(`${version} is already released. Raise the version.`);
 
   const linux = join(root, 'packaging/linux/out');
@@ -63,15 +83,13 @@ async function add() {
     'linux-deb': join(linux, `kobytelauncher-${version}.deb`),
     'linux-rpm': rpm ? join(linux, rpm) : join(linux, 'rpm'),
     jar: join(root, `dist/KobyteLauncher-${version}.jar`),
+    'android-apk': join(root, `app/android/app/build/outputs/apk/release/app-release.apk`),
   };
+  const missing = Object.entries(sources).filter(([, source]) => !existsSync(source));
+  if (missing.length) fail(`Not built yet:\n${missing.map(([format, source]) => `  ${format}: ${source}`).join('\n')}`);
   const files = [];
   for (const [format, source] of Object.entries(sources)) {
-    if (!existsSync(source)) {
-      if (format === 'jar' || format === 'windows-portable') fail(`${source} is missing. Run ./gradlew build.`);
-      console.warn(`Left out ${format}: it is not built`);
-      continue;
-    }
-    const name = basename(source);
+    const name = format === 'android-apk' ? `KobyteLauncher-${version}.apk` : basename(source);
     copyFileSync(source, join(folder, name));
     signFile(join(folder, name));
     const data = readFileSync(source);
@@ -84,7 +102,7 @@ async function add() {
     });
   }
 
-  const release = { version, date: new Date().toISOString().slice(0, 10), files, stores: [] };
+  const release = { version, date: new Date().toISOString().slice(0, 10), files, stores: await findStores() };
   writeFileSync(list, JSON.stringify([release, ...versions], null, 2));
   writeFileSync(join(folder, 'latest.json'), JSON.stringify(release, null, 2));
   signFile(join(folder, 'latest.json'));
