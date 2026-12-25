@@ -56,6 +56,7 @@ import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.gui.WheelScrollLayerUI;
 import com.atlauncher.gui.panels.packbrowser.CurseForgePacksPanel;
 import com.atlauncher.gui.panels.packbrowser.FTBPacksPanel;
+import com.atlauncher.gui.panels.packbrowser.KobytePacksPanel;
 import com.atlauncher.gui.panels.packbrowser.ModrinthPacksPanel;
 import com.atlauncher.gui.panels.packbrowser.PackBrowserPlatformPanel;
 import com.atlauncher.gui.panels.packbrowser.PacksBrowserTabTitlePanel;
@@ -98,6 +99,7 @@ public final class PacksBrowserTab extends JPanel
     private final JTabbedPane platformTabbedPane = new JTabbedPane();
     private final PackBrowserPlatformPanel curseForgePacksPanel = new CurseForgePacksPanel();
     private final PackBrowserPlatformPanel ftbPacksPanel = new FTBPacksPanel();
+    private final PackBrowserPlatformPanel kobytePacksPanel = new KobytePacksPanel();
     private final PackBrowserPlatformPanel modrinthPacksPanel = new ModrinthPacksPanel();
     private final PackBrowserPlatformPanel technicPacksPanel = new TechnicPacksPanel();
 
@@ -250,6 +252,11 @@ public final class PacksBrowserTab extends JPanel
         if (ConfigManager.getConfigItem("platforms.ftb.modpacksEnabled", true)) {
             platformTabbedPane.add(ftbPacksPanel);
             platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("FTB"));
+        }
+
+        if (ConfigManager.getConfigItem("platforms.kobyte.modpacksEnabled", true)) {
+            platformTabbedPane.add(kobytePacksPanel);
+            platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("Kobyte"));
         }
 
         if (ConfigManager.getConfigItem("platforms.modrinth.modpacksEnabled", true)) {
