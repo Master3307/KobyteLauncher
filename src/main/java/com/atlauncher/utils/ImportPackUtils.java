@@ -35,6 +35,7 @@ import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
 import com.atlauncher.builders.HTMLBuilder;
+import com.atlauncher.constants.Constants;
 import com.atlauncher.data.curseforge.CurseForgeFile;
 import com.atlauncher.data.curseforge.CurseForgeFileHash;
 import com.atlauncher.data.curseforge.CurseForgeProject;
@@ -295,6 +296,11 @@ public class ImportPackUtils {
     public static boolean loadCurseForgeFormat(File file, Integer projectId, Integer fileId) {
         if (!file.getName().endsWith(".zip")) {
             LogManager.error("Cannot install as the file was not a zip file");
+            return false;
+        }
+
+        if (Constants.CURSEFORGE_CORE_API_KEY.isEmpty()) {
+            LogManager.error("Cannot install as this version has no access to CurseForge");
             return false;
         }
 

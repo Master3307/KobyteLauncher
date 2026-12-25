@@ -37,7 +37,8 @@ public class DownloadTest {
         Headers headers = Download.buildHeadersForUrl(
             "https://edge.forgecdn.net/files/1234/56/ExampleMod-2.0-1.20.1.jar", Collections.emptyMap());
 
-        assertEquals(Constants.CURSEFORGE_CORE_API_KEY, headers.get(Constants.CURSEFORGE_API_KEY_HEADER));
+        String key = Constants.CURSEFORGE_CORE_API_KEY;
+        assertEquals(key.isEmpty() ? null : key, headers.get(Constants.CURSEFORGE_API_KEY_HEADER));
     }
 
     @Test

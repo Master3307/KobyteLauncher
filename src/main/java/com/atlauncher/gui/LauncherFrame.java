@@ -53,6 +53,7 @@ import com.atlauncher.gui.tabs.tools.ToolsTab;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.network.Analytics;
+import com.atlauncher.utils.MicrosoftAuthAPI;
 import com.atlauncher.utils.Utils;
 
 public final class LauncherFrame extends JFrame implements RelocalizationListener {
@@ -66,7 +67,7 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
         LogManager.info("*(Not Actually)");
 
         App.launcher.setParentFrame(this);
-        setTitle(Constants.LAUNCHER_NAME);
+        setTitle(Constants.LAUNCHER_NAME + (MicrosoftAuthAPI.canSignIn() ? "" : " Demo"));
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setResizable(true);
         setLayout(new BorderLayout());

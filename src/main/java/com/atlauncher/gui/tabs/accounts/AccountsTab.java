@@ -48,6 +48,7 @@ import com.atlauncher.gui.tabs.Tab;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.utils.ComboItem;
+import com.atlauncher.utils.MicrosoftAuthAPI;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.SkinUtils;
 import com.atlauncher.utils.Utils;
@@ -78,7 +79,12 @@ public class AccountsTab extends HierarchyPanel implements Tab {
         infoPanel.setLayout(new BorderLayout());
         infoPanel.setBorder(BorderFactory.createEmptyBorder(60, 250, 0, 250));
 
-        JEditorPane infoTextPane = new JEditorPane("text/html", new HTMLBuilder().center().text(GetText.tr(
+        JEditorPane infoTextPane = new JEditorPane("text/html", new HTMLBuilder().center().text(
+            !MicrosoftAuthAPI.canSignIn()
+            ? GetText.tr("This is a demo. You can't sign in with Microsoft yet, because Kobyte Launcher needs "
+                + "Mojang's approval for that first.<br><br>Until then you can't install or play packs, but you can "
+                + "look at all of them and set up servers.")
+            : GetText.tr(
                 "To play with Kobyte Launcher, " +
                     "you must authenticate with your existing " +
                     "Minecraft/Mojang account. You must own and have paid " +
@@ -284,12 +290,12 @@ public class AccountsTab extends HierarchyPanel implements Tab {
             if (account == null) {
                 deleteButton.setVisible(false);
                 userSkin.setIcon(SkinUtils.getDefaultSkin());
-                loginWithMicrosoftButton.setVisible(true);
+                loginWithMicrosoftButton.setVisible(MicrosoftAuthAPI.canSignIn());
                 refreshAccessTokenMenuItem.setVisible(false);
             } else {
                 deleteButton.setVisible(true);
-                loginWithMicrosoftButton.setVisible(true);
-                refreshAccessTokenMenuItem.setVisible(true);
+                loginWithMicrosoftButton.setVisible(MicrosoftAuthAPI.canSignIn());
+                refreshAccessTokenMenuItem.setVisible(MicrosoftAuthAPI.canSignIn());
 
                 deleteButton.setText(GetText.tr("Delete"));
                 userSkin.setIcon(account.getMinecraftSkin());
@@ -297,7 +303,8 @@ public class AccountsTab extends HierarchyPanel implements Tab {
         });
         viewModel.onAccountsNamesChanged(accounts -> {
             accountsComboBox.removeAllItems();
-            accountsComboBox.addItem(new ComboItem<>(null, GetText.tr("Add An Account")));
+            accountsComboBox.addItem(new ComboItem<>(null,
+                MicrosoftAuthAPI.canSignIn() ? GetText.tr("Add An Account") : GetText.tr("No Account")));
             for (String account : accounts) {
                 accountsComboBox.addItem(new ComboItem<>(null, account));
             }

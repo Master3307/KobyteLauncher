@@ -24,7 +24,7 @@ Website (from `website/`, pnpm only): `pnpm dev`, `pnpm build`, `pnpm preview`, 
 
 - Compiled with JDK 17 but limited to Java 8 APIs and bytecode. Several dependencies are pinned for this reason; see the comments in `build.gradle` before updating them.
 - Wrap text shown to users in `GetText.tr("...")`. Classes with visible text implement `RelocalizationListener` and set it again in `onRelocalization()`.
-- Forks must not use ATLauncher's Microsoft client ID, CurseForge API key, Mixpanel token, CDN or packs. The IDs and addresses are in `constants/Constants.java`.
+- Forks must not use ATLauncher's Microsoft client ID, CurseForge API key, Mixpanel token, CDN or packs. The IDs and addresses are in `constants/Constants.java`. The Microsoft ID and CurseForge key are empty until ours are approved: nobody can sign in, the window says "Demo", and CurseForge is off in `config.json`.
 - `CHANGELOG.md` lists unreleased changes only, in lines of about 100 characters. The version is in `src/main/resources/version` (`Reserved.Major.Minor.Revision[.Beta]`).
 
 ## Launcher architecture

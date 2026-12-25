@@ -42,6 +42,7 @@ import org.mockserver.socket.tls.KeyStoreFactory;
 
 import com.atlauncher.App;
 import com.atlauncher.constants.Constants;
+import com.atlauncher.gui.LauncherFrame;
 import com.atlauncher.utils.FileUtils;
 
 import ui.mocks.MockHelper;
@@ -93,7 +94,7 @@ public class AbstractUiTest extends AssertJSwingTestCaseTemplate {
         frame = WindowFinder.findFrame(new GenericTypeMatcher<Frame>(Frame.class) {
             @Override
             protected boolean isMatching(Frame frame) {
-                return Constants.LAUNCHER_NAME.equals(frame.getTitle()) && frame.isShowing();
+                return frame instanceof LauncherFrame && frame.isShowing();
             }
         }).using(robot());
 

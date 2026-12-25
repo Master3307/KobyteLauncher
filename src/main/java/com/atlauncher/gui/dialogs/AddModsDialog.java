@@ -1216,12 +1216,8 @@ public final class AddModsDialog extends JDialog {
             }
         }
 
-        boolean isCurseForgeSelected = (firstTime
-                && (instanceOrServer.getLoaderVersion() == null || (!instanceOrServer.getLoaderVersion().isPaper()
-                        && !instanceOrServer.getLoaderVersion().isPurpur())))
-                                ? App.settings.defaultModPlatform == ModPlatform.CURSEFORGE
-                                : ((ComboItem<ModPlatform>) hostComboBox.getSelectedItem())
-                                        .getValue() == ModPlatform.CURSEFORGE;
+        boolean isCurseForgeSelected = ((ComboItem<ModPlatform>) hostComboBox.getSelectedItem())
+                .getValue() == ModPlatform.CURSEFORGE;
 
         if (isCurseForgeSelected) {
             if (instanceOrServer instanceof Instance) {

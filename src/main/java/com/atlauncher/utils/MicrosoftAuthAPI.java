@@ -46,6 +46,11 @@ import okhttp3.RequestBody;
  * Various utility methods for interacting with the Microsoft Auth API.
  */
 public class MicrosoftAuthAPI {
+    /** False in the demo, which has no client ID yet. */
+    public static boolean canSignIn() {
+        return !Constants.MICROSOFT_LOGIN_CLIENT_ID.isEmpty();
+    }
+
     public static OauthTokenResponse tradeCodeForAccessToken(String code) {
         RequestBody data = new FormBody.Builder().add("client_id", Constants.MICROSOFT_LOGIN_CLIENT_ID)
             .add("code", code).add("grant_type", "authorization_code")

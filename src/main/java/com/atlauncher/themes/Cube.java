@@ -127,7 +127,7 @@ public final class Cube {
         double orange = Math.max(0, ((pixel >> 16 & 0xFF) - grey) / 245.0);
         // the grey in a light orange is its brightness and not a cube
         double isGrey = Math.max(0, 1 - 2 * orange);
-        return pixel & 0xFF000000 | part(grey, orange, isGrey, block.getRed(), cubes.getRed()) << 16
+        return (pixel & 0xFF000000) | part(grey, orange, isGrey, block.getRed(), cubes.getRed()) << 16
             | part(grey, orange, isGrey, block.getGreen(), cubes.getGreen()) << 8
             | part(grey, orange, isGrey, block.getBlue(), cubes.getBlue());
     }

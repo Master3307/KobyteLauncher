@@ -441,6 +441,10 @@ public class CurseForgeApi {
     }
 
     public static CurseForgeFingerprint checkFingerprints(Long[] murmurHashes) {
+        if (Constants.CURSEFORGE_CORE_API_KEY.isEmpty()) {
+            return null;
+        }
+
         String url = String.format("%s/fingerprints", Constants.CURSEFORGE_CORE_API_URL);
 
         Map<String, Long[]> body = new HashMap<>();

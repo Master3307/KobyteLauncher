@@ -5,6 +5,12 @@ This changelog only contains the changes that are unreleased. For changes for in
 
 ## 3.4.44.0
 
+### This is a demo
+- You can't sign in with Microsoft yet, because that needs Mojang's approval first
+- So you can't install, import or play packs, only look at them; setting up servers works without an account
+- CurseForge is switched off until we have our own access, and sync isn't open yet
+- The files are not signed, so Windows and macOS warn you, and the demo doesn't update itself
+
 ### New Features
 - Add sync for settings, pack lists, worlds, configs and screenshots, in the settings under Sync
 - Add accounts for sync with a name, password and picture; no email address is needed
@@ -20,6 +26,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 
 ### Fixes
 - When an instance becomes corrupt, attempt to recover it on launch [#878]
+- Servers can be set up without an account
 - Issue where Create Pack sometimes opened without a chosen version, so nothing could be created
 - Show Chinese, Japanese and Korean text instead of empty boxes on Windows and Linux
 - The Java that comes with the launcher on Windows is up to date, also for 32 bit

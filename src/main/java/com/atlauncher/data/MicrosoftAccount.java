@@ -158,6 +158,11 @@ public final class MicrosoftAccount extends AbstractAccount {
     }
 
     public boolean refreshAccessToken(boolean force) {
+        if (!MicrosoftAuthAPI.canSignIn()) {
+            LogManager.error("This version can't sign in to Microsoft yet");
+            return false;
+        }
+
         try {
             if (force || new Date().after(this.oauthToken.expiresAt)) {
                 LogManager.info("Oauth token expired. Attempting to refresh");
@@ -287,6 +292,13 @@ public final class MicrosoftAccount extends AbstractAccount {
     }
 
     public boolean ensureAccountIsLoggedIn() {
+        if (mustLogin && !MicrosoftAuthAPI.canSignIn()) {
+            DialogManager.okDialog().setTitle(GetText.tr("You Must Login Again"))
+                .setContent(GetText.tr("This is a demo that can't sign in to Microsoft yet."))
+                .setType(DialogManager.ERROR).show();
+            return false;
+        }
+
         boolean hasCancelled = false;
         while (mustLogin) {
             int ret = DialogManager.okCancelDialog().setTitle(GetText.tr("You Must Login Again"))

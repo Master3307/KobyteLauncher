@@ -97,9 +97,9 @@ public class Constants {
 
     // CurseForge domains, endpoints, config, etc
     public static final String CURSEFORGE_CORE_API_URL = "https://api.curseforge.com/v1";
-    // if you fork or modify this launcher, you must not use this API key and apply
-    // for your own
-    public static final String CURSEFORGE_CORE_API_KEY = "$2a$10$.7CSxLm/lnj5lCBSM5jGQ.3SICSX4j9r661AgoB1Rc4Nw8jCMKcv2";
+    // ours is not approved yet, and ATLauncher's must not be used. While empty, CurseForge has to stay off
+    // in config.json
+    public static final String CURSEFORGE_CORE_API_KEY = "";
     public static final String CURSEFORGE_API_KEY_HEADER = "x-api-key";
     public static final String CURSEFORGE_CORE_API_HOST = "api.curseforge.com";
     public static final String CURSEFORGE_FILE_DOWNLOAD_HOST = "edge.forgecdn.net";
@@ -205,9 +205,8 @@ public class Constants {
 
     public static final String DEFAULT_JAVA_PARAMETERS = "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M";
 
-    // Custom for ATLauncher Microsoft login constants
-    // if you fork or modify this launcher, you must not use this Client ID
-    public static final String MICROSOFT_LOGIN_CLIENT_ID = "90890812-00d1-48a8-8d3f-38465ef43b58";
+    // ours is not approved yet, and ATLauncher's must not be used. While empty, nobody can sign in
+    public static final String MICROSOFT_LOGIN_CLIENT_ID = "";
     public static final int MICROSOFT_LOGIN_REDIRECT_PORT = 28562;
     public static final String MICROSOFT_LOGIN_REDIRECT_URL = "http://127.0.0.1:" + MICROSOFT_LOGIN_REDIRECT_PORT;
     public static final String MICROSOFT_LOGIN_REDIRECT_URL_ENCODED = "http%3A%2F%2F127.0.0.1%3A"

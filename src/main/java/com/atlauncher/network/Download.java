@@ -299,7 +299,8 @@ public final class Download {
         ModrinthDownloadMetadata modrinthDownloadMetadata) {
         Map<String, String> requestHeaders = new HashMap<>(headers);
 
-        if (isCurseForgeFileDownloadUrl(url) && !hasHeader(requestHeaders, Constants.CURSEFORGE_API_KEY_HEADER)) {
+        if (!Constants.CURSEFORGE_CORE_API_KEY.isEmpty() && isCurseForgeFileDownloadUrl(url)
+            && !hasHeader(requestHeaders, Constants.CURSEFORGE_API_KEY_HEADER)) {
             requestHeaders.put(Constants.CURSEFORGE_API_KEY_HEADER, Constants.CURSEFORGE_CORE_API_KEY);
         }
 

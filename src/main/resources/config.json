@@ -115,8 +115,8 @@
     },
     "platforms": {
         "curseforge": {
-            "modsEnabled": true,
-            "modpacksEnabled": true
+            "modsEnabled": false,
+            "modpacksEnabled": false
         },
         "ftb": {
             "modpacksEnabled": true
