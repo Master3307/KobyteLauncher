@@ -114,7 +114,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     needs: ci
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.VERSION }}
       clean-version: ${{ steps.version.outputs.CLEAN_VERSION }}
@@ -142,6 +142,13 @@ jobs:
       - name: Build
         run: ./gradlew build -x test
 
+      # the .deb, the .rpm and the Windows setup, each made in a container
+      - name: Build packages
+        run: |
+          packaging/linux/build.sh
+          packaging/windows-setup/build.sh
+          cp packaging/linux/out/* packaging/windows-setup/Output/* dist/
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -155,6 +162,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && !endsWith(needs.package.outputs.version, '.Beta') }}
     permissions:
       contents: write
+      # to start the website's workflow
+      actions: write
     steps:
       - uses: actions/checkout@v4
 
@@ -180,9 +189,13 @@ jobs:
           prerelease: ${{ inputs.prerelease }}
           draft: false
           files: |
+            ./KobyteLauncher/KobyteLauncher-setup-${{ needs.package.outputs.clean-version }}.exe
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.exe
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.zip
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.jar
+            ./KobyteLauncher/kobytelauncher-${{ needs.package.outputs.clean-version }}.deb
+            ./KobyteLauncher/kobytelauncher-${{ needs.package.outputs.clean-version }}-*.rpm
+          fail_on_unmatched_files: true
 
       - name: Update version
         run: |
@@ -208,3 +221,9 @@ jobs:
         with:
           add: "CHANGELOG.md src/main/resources/version"
           message: "chore: bump version"
+
+      - name: Update the download page
+        run: gh workflow run website.yml --ref master
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
