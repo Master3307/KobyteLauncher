@@ -148,13 +148,13 @@ public class Utils {
     public static File getOSStorageDir() {
         switch (OS.getOS()) {
             case WINDOWS:
-                return new File(System.getenv("APPDATA"), "/." + Constants.LAUNCHER_NAME.toLowerCase(Locale.ENGLISH));
+                return new File(System.getenv("APPDATA"), "/." + Constants.LAUNCHER_ID.toLowerCase(Locale.ENGLISH));
             case OSX:
                 return new File(System.getProperty("user.home"),
-                    "/Library/Application Support/." + Constants.LAUNCHER_NAME.toLowerCase(Locale.ENGLISH));
+                    "/Library/Application Support/." + Constants.LAUNCHER_ID.toLowerCase(Locale.ENGLISH));
             default:
                 return new File(System.getProperty("user.home"),
-                    "/." + Constants.LAUNCHER_NAME.toLowerCase(Locale.ENGLISH));
+                    "/." + Constants.LAUNCHER_ID.toLowerCase(Locale.ENGLISH));
         }
     }
 

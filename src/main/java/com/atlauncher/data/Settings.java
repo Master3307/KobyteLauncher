@@ -35,7 +35,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.UUID;
 
 import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
@@ -131,9 +130,7 @@ public class Settings {
     public transient Proxy proxy;
 
     // Logging
-    public boolean enableLogs = true;
-    public boolean enableAnalytics = true;
-    public String analyticsClientId = UUID.randomUUID().toString();
+    public boolean enableErrorReporting = false;
 
     // Backups
     public String backupsPath = null;
@@ -256,16 +253,6 @@ public class Settings {
             keepLauncherOpen = Boolean.parseBoolean(importedKeepLauncherOpen);
         }
 
-        String importedKeepLogs = properties.getProperty("enablelogs");
-        if (importedKeepLogs != null) {
-            enableLogs = Boolean.parseBoolean(importedKeepLogs);
-        }
-
-        String importedEnableAnalytics = properties.getProperty("enableanalytics");
-        if (importedEnableAnalytics != null) {
-            enableAnalytics = Boolean.parseBoolean(importedEnableAnalytics);
-        }
-
         String importedLastAccount = properties.getProperty("lastaccount");
         if (importedLastAccount != null) {
             lastAccount = importedLastAccount;
@@ -274,11 +261,6 @@ public class Settings {
         String importedAddedPacks = properties.getProperty("addedpacks");
         if (importedAddedPacks != null) {
             addedPacks = Arrays.asList(importedAddedPacks.split(","));
-        }
-
-        String importedAnalyticsClientId = properties.getProperty("analyticsclientid");
-        if (importedAnalyticsClientId != null) {
-            analyticsClientId = importedAnalyticsClientId;
         }
 
         // validate everything
@@ -290,8 +272,6 @@ public class Settings {
 
     public void validate() {
         validateAddModRestriction();
-
-        validateAnalyticsClientId();
 
         validateWindowSettings();
 
@@ -317,16 +297,6 @@ public class Settings {
         validateInstanceTitleFormat();
 
         validateBackupsPath();
-    }
-
-    private void validateAnalyticsClientId() {
-        // people are sharing configs around with a static id or with null which means
-        // it's hard to see actual usage, so randomise if enabled
-        if (enableAnalytics && (analyticsClientId == null
-            || analyticsClientId.equalsIgnoreCase("30662333-d88f-4e21-8d77-95739af9bf78"))) {
-            analyticsClientId = UUID.randomUUID().toString();
-            save();
-        }
     }
 
     private void validateWindowSettings() {

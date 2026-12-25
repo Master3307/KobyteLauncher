@@ -54,12 +54,19 @@ public class Constants {
 
     // Launcher config
     public static final LauncherVersion VERSION;
-    public static final String LAUNCHER_NAME = "ATLauncher";
-    public static final String LAUNCHER_WEBSITE = "https://atlauncher.com";
+    public static final String LAUNCHER_NAME = "Kobyte Launcher";
+    // the name without spaces, for file names, the User-Agent and other services
+    public static final String LAUNCHER_ID = "KobyteLauncher";
+    public static final String LAUNCHER_WEBSITE = "https://github.com/Master3307/KobyteLauncher";
+    public static final String LAUNCHER_DOWNLOADS_URL = "https://kobyte.master3307.org/download";
+    public static final String LAUNCHER_SUPPORT_URL = LAUNCHER_WEBSITE + "/blob/master/SUPPORT.md";
     public static final String DEFAULT_THEME_CLASS = "com.atlauncher.themes.Dark";
-    public static final String GA_TRACKING_ID = "UA-88820616-7";
-    public static final String CROWDIN_URL = "https://crowdin.com/project/atlauncher";
-    public static final String SENTRY_DSN = "https://499c3bbc55cb434dad42a3ac670e2c91@sentry.io/1498519";
+    // our own server with the releases, there are no updates while the key below is empty
+    public static final String UPDATE_SERVER = "https://kobyte.master3307.org";
+    // the key that scripts/release.mjs prints, so only releases signed by us are installed
+    public static final String UPDATE_PUBLIC_KEY = "";
+    // where crash reports go, for users who turn them on; while empty, nothing is sent and the setting is greyed out
+    public static final String SENTRY_DSN = "";
 
     // Launcher domains, endpoints, etc
     private static final String DEFAULT_BASE_LAUNCHER_PROTOCOL = "https://";
@@ -72,8 +79,6 @@ public class Constants {
     public static String GRAPHQL_ENDPOINT = DEFAULT_BASE_LAUNCHER_PROTOCOL + "api." + DEFAULT_BASE_LAUNCHER_DOMAIN
         + "/v2/graphql";
     public static String API_HOST = "api." + DEFAULT_BASE_LAUNCHER_DOMAIN;
-    public static String ANALYTICS_BASE_URL = DEFAULT_BASE_LAUNCHER_PROTOCOL + "analytics."
-        + DEFAULT_BASE_LAUNCHER_DOMAIN;
     public static String PASTE_CHECK_URL = DEFAULT_BASE_LAUNCHER_PROTOCOL + "paste." + DEFAULT_BASE_LAUNCHER_DOMAIN;
     public static String PASTE_HOST = "paste." + DEFAULT_BASE_LAUNCHER_DOMAIN;
     public static String SERVERS_LIST_PACK = DEFAULT_BASE_LAUNCHER_PROTOCOL + DEFAULT_BASE_LAUNCHER_DOMAIN
@@ -90,12 +95,6 @@ public class Constants {
     public static String BASE_CDN_DOMAIN = DEFAULT_BASE_CDN_DOMAIN;
     public static String DOWNLOAD_SERVER = DEFAULT_BASE_CDN_PROTOCOL + DEFAULT_BASE_CDN_DOMAIN + BASE_CDN_PATH;
     public static String DOWNLOAD_HOST = DEFAULT_BASE_CDN_DOMAIN;
-
-    // Mixpanel analytics
-    // if you fork or modify this launcher, you must not use this token and get your
-    // own
-    public static final String MIXPANEL_PROJECT_TOKEN = "3cb6581cb284c1a1b6e189fef3410495";
-    public static final String MIXPANEL_BASE_URL = "https://api.mixpanel.com";
 
     // CurseForge domains, endpoints, config, etc
     public static final String CURSEFORGE_CORE_API_URL = "https://api.curseforge.com/v1";

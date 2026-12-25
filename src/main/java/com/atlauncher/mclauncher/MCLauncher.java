@@ -495,7 +495,7 @@ public class MCLauncher {
         argument = argument.replace("${auth_uuid}", account.getRealUUID().toString());
         argument = argument.replace("${auth_access_token}", account.getAccessToken());
         argument = argument.replace("${version_type}", instance.type.getValue());
-        argument = argument.replace("${launcher_name}", Constants.LAUNCHER_NAME);
+        argument = argument.replace("${launcher_name}", Constants.LAUNCHER_ID);
         argument = argument.replace("${launcher_version}", Constants.VERSION.toStringForLogging());
         argument = argument.replace("${natives_directory}", nativesDir);
         argument = argument.replace("${user_type}", account.getUserType());

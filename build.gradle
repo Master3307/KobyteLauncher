@@ -140,10 +140,21 @@ application {
     ]
 }
 
-test {
-    if (JavaVersion.current().isJava9Compatible()) {
-        jvmArgs '--add-opens=java.base/sun.security.x509=ALL-UNNAMED'
+run {
+    if (org.gradle.internal.os.OperatingSystem.current().isLinux() && JavaVersion.current().isJava9Compatible()) {
+        jvmArgs '--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED'
     }
+}
+
+tasks.withType(Test).configureEach {
+    // the mocking library doesn't support Java 21
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+test {
+    jvmArgs '--add-opens=java.base/sun.security.x509=ALL-UNNAMED'
 
     useJUnitPlatform {
         excludeTags 'ui'
@@ -201,9 +212,11 @@ jar {
             'SplashScreen-Image': '/assets/image/splash-screen.png',
             'Implementation-Title': project.name,
             'Implementation-Version': archiveVersion,
-            'Implementation-Vender': 'ATLauncher',
+            'Implementation-Vender': 'Kobyte Launcher',
             'Main-Class': 'com.atlauncher.App',
-            'Multi-Release': 'true'
+            'Multi-Release': 'true',
+            // lets App.java set the window class, which the desktop uses to find the icon
+            'Add-Opens': 'java.desktop/sun.awt.X11'
         )
     }
 }
@@ -211,6 +224,11 @@ jar {
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
+}
+
+// Nobody uses these archives. Their zip has the same name as the macOS app's, and they read the jar while it is written.
+['distZip', 'distTar', 'shadowDistZip', 'shadowDistTar'].each { name ->
+    tasks.named(name).configure { enabled = false }
 }
 
 apollo {
@@ -285,7 +303,7 @@ shadowJar {
 
 macAppBundle {
     mainClassName = 'com.atlauncher.App'
-    appName = 'ATLauncher'
+    appName = project.name
     appStyle = 'universalJavaApplicationStub'
     runtimeConfigurationName = 'shadow'
     jarTask = 'shadowJar'
@@ -300,7 +318,7 @@ macAppBundle {
 }
 
 copyToResourcesJava {
-    rename("ATLauncher-${project.version}.jar", "ATLauncher.jar")
+    rename("${project.name}-${project.version}.jar", "${project.name}.jar")
 }
 
 def currentYear() {
@@ -310,13 +328,13 @@ def currentYear() {
 }
 
 launch4j {
-    outfile = "ATLauncher-${project.version}.exe"
+    outfile = "${project.name}-${project.version}.exe"
     jreMinVersion = "${project.targetCompatibility.toString()}"
     mainClassName = 'com.atlauncher.App'
     icon = "${projectDir}/src/main/resources/assets/image/icon.ico"
     version = "${project.version}"
     textVersion = "${project.version}"
-    copyright = "2013-${currentYear()} ${project.name}"
+    copyright = "2013-${currentYear()} ATLauncher and Kobyte Launcher contributors"
     companyName = "${project.name}"
     bundledJrePath = "jre/;%JAVA_HOME%;%PATH%"
     jvmOptions = [
@@ -401,7 +419,7 @@ task generateThirdPartyLibraries {
 }
 
 copyArtifacts.finalizedBy {
-    println 'ATLauncher has been built. Distribution files are located in the dist directory.'
+    println 'Kobyte Launcher has been built. Distribution files are located in the dist directory.'
 }
 
 clean.doFirst {

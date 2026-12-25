@@ -253,16 +253,6 @@ public abstract class Installable {
                             text = GetText.tr("{0} {1} has been installed.<br/><br/>Find it in the instances tab.",
                                     pack.getName(), version.version);
                         }
-
-                        if (pack.isLoggingEnabled() && App.settings.enableLogs && !version.isDev) {
-                            if (isServer) {
-                                pack.addServerInstall(version.version);
-                            } else if (isUpdate) {
-                                pack.addUpdate(version.version);
-                            } else {
-                                pack.addInstall(version.version);
-                            }
-                        }
                     } else {
                         if (isReinstall) {
                             // #. {0} is the pack name and {1} is the pack version

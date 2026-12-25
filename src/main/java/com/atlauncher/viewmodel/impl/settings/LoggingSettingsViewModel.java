@@ -21,6 +21,7 @@ import com.atlauncher.App;
 import com.atlauncher.evnt.listener.SettingsListener;
 import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.gui.tabs.settings.LoggingSettingsTab;
+import com.atlauncher.network.ErrorReporting;
 import com.gitlab.doomsdayrs.lib.rxswing.schedulers.SwingSchedulers;
 
 import io.reactivex.rxjava3.core.Observable;
@@ -30,9 +31,7 @@ import io.reactivex.rxjava3.subjects.BehaviorSubject;
  * View model for {@link LoggingSettingsTab}
  */
 public class LoggingSettingsViewModel implements SettingsListener {
-    private final BehaviorSubject<Boolean>
-        _enableLogging = BehaviorSubject.create(),
-        _enableAnalytics = BehaviorSubject.create();
+    private final BehaviorSubject<Boolean> _enableErrorReporting = BehaviorSubject.create();
 
     public LoggingSettingsViewModel() {
         onSettingsSaved();
@@ -41,25 +40,20 @@ public class LoggingSettingsViewModel implements SettingsListener {
 
     @Override
     public void onSettingsSaved() {
-        _enableLogging.onNext(App.settings.enableLogs);
-        _enableAnalytics.onNext(App.settings.enableAnalytics);
+        _enableErrorReporting.onNext(App.settings.enableErrorReporting);
     }
 
-    public Observable<Boolean> getEnableLogging() {
-        return _enableLogging.observeOn(SwingSchedulers.edt());
+    public Observable<Boolean> getEnableErrorReporting() {
+        return _enableErrorReporting.observeOn(SwingSchedulers.edt());
     }
 
-    public void setEnableLogging(Boolean b) {
-        App.settings.enableLogs = b;
-        SettingsManager.post();
-    }
-
-    public Observable<Boolean> getEnableAnalytics() {
-        return _enableAnalytics.observeOn(SwingSchedulers.edt());
-    }
-
-    public void setEnableAnalytics(Boolean b) {
-        App.settings.enableAnalytics = b;
+    public void setEnableErrorReporting(Boolean b) {
+        App.settings.enableErrorReporting = b;
+        if (b) {
+            ErrorReporting.enable();
+        } else {
+            ErrorReporting.disable();
+        }
         SettingsManager.post();
     }
 }

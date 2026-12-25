@@ -74,7 +74,7 @@ public class MinecraftError {
                 .addOption(GetText.tr("Download Java 8"), true).setType(DialogManager.INFO).show();
 
         if (ret == 1) {
-            OS.openWebBrowser("https://atl.pw/java8download");
+            OS.openWebBrowser("https://adoptium.net/temurin/releases/?version=8");
         }
     }
 

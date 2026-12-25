@@ -20,6 +20,7 @@ package com.atlauncher.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.atlauncher.App;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
 import com.atlauncher.managers.LogManager;
@@ -29,15 +30,24 @@ import com.atlauncher.utils.Utils;
 import io.sentry.Breadcrumb;
 import io.sentry.Sentry;
 import io.sentry.SentryLevel;
-import io.sentry.protocol.User;
 
 public final class ErrorReporting {
     public static List<String> sentEvents = new ArrayList<>();
     public static List<String> ignoredMessages = new ArrayList<>();
     public static boolean sentryInitialised = false;
 
+    /**
+     * If this build has somewhere to send crash reports to.
+     */
+    public static boolean isAvailable() {
+        return !App.disableErrorReporting && !Constants.SENTRY_DSN.isEmpty();
+    }
+
+    /**
+     * Starts sending crash reports, but only if the user has turned them on.
+     */
     public static void enable() {
-        if (!sentryInitialised) {
+        if (!sentryInitialised && isAvailable() && App.settings.enableErrorReporting) {
             Sentry.init(options -> {
                 options.setDsn(Constants.SENTRY_DSN);
                 options.setBeforeSend((event, hint) -> {
@@ -61,6 +71,8 @@ public final class ErrorReporting {
                     }
                     return event;
                 });
+                // Only send the crash itself, not the packs, launches and addresses that came before it
+                options.setBeforeBreadcrumb((breadcrumb, hint) -> null);
                 options.setDebug(Utils.isDevelopment());
                 options.setEnvironment(ErrorReporting.getEnvironmentName());
                 options.setRelease(Constants.VERSION.toStringForLogging());
@@ -70,14 +82,6 @@ public final class ErrorReporting {
             }, true);
 
             sentryInitialised = true;
-        }
-    }
-
-    public static void setUserId(String userId) {
-        if (sentryInitialised && Sentry.isEnabled()) {
-            User user = new User();
-            user.setId(userId);
-            Sentry.setUser(user);
         }
     }
 

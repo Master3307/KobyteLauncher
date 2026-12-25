@@ -25,11 +25,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.constants.Constants;
-import com.atlauncher.evnt.listener.SettingsListener;
-import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
@@ -38,18 +35,8 @@ import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
 
-public class ToolsViewModel implements SettingsListener {
-    private Consumer<Boolean> onCanRunNetworkCheckerChanged;
+public class ToolsViewModel {
     private Consumer<Boolean> onSkinUpdaterEnabledChanged;
-
-    public ToolsViewModel() {
-        SettingsManager.addListener(this);
-    }
-
-    @Override
-    public void onSettingsSaved() {
-        onCanRunNetworkCheckerChanged.accept(canRunNetworkChecker());
-    }
 
     public void onAccountsChanged() {
         onSkinUpdaterEnabledChanged.accept(skinUpdaterEnabled());
@@ -107,15 +94,6 @@ public class ToolsViewModel implements SettingsListener {
                 Utils.delete(file);
             }
         }
-    }
-
-    private boolean canRunNetworkChecker() {
-        return App.settings.enableLogs;
-    }
-
-    public void onCanRunNetworkCheckerChanged(Consumer<Boolean> onChanged) {
-        onChanged.accept(canRunNetworkChecker());
-        onCanRunNetworkCheckerChanged = onChanged;
     }
 
     private final String[] HOSTS = { "authserver.mojang.com", "session.minecraft.net", "libraries.minecraft.net",

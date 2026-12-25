@@ -110,6 +110,13 @@ public class SettingsTest {
     }
 
     @Test
+    public void testCrashReportsAreOffUntilTurnedOn() {
+        assertFalse(loadSettings("{}").enableErrorReporting);
+        // someone who allowed ATLauncher's statistics has not agreed to this
+        assertFalse(loadSettings("{\"enableAnalytics\":true,\"enableLogs\":true}").enableErrorReporting);
+    }
+
+    @Test
     public void testLegacyFlagIsNoLongerSaved() {
         Settings settings = loadSettings("{\"disableAddModRestrictions\":true}");
 

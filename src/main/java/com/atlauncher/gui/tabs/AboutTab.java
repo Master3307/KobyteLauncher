@@ -20,6 +20,7 @@ package com.atlauncher.gui.tabs;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -56,6 +57,7 @@ import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.themes.ATLauncherLaf;
 import com.atlauncher.utils.OS;
+import com.atlauncher.utils.Utils;
 import com.atlauncher.viewmodel.base.IAboutTabViewModel;
 import com.atlauncher.viewmodel.impl.AboutTabViewModel;
 
@@ -64,7 +66,6 @@ import com.atlauncher.viewmodel.impl.AboutTabViewModel;
  * other basic diagnostic information to let users more easily report errors.
  */
 public class AboutTab extends HierarchyPanel implements Tab {
-    private JLabel contributorsLabel;
     private JScrollPane contributorsScrollPane;
     private JPanel authorsList;
 
@@ -134,26 +135,23 @@ public class AboutTab extends HierarchyPanel implements Tab {
 
         add(Box.createVerticalStrut(5));
 
+        // The people behind this fork
+        {
+            addHeader(GetText.tr("Who makes it"));
+
+            JPanel makers = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+            makers.add(createPerson(new JLabel(Utils.getIconImage("/assets/image/about/mrkoby07.png")), "MrKoby07",
+                "https://github.com/Master3307"));
+            makers.add(createPerson(new JLabel(Utils.getIconImage("/assets/image/about/claude.png")), "Claude AI",
+                "https://claude.com/claude-code"));
+            makers.setMaximumSize(new Dimension(Integer.MAX_VALUE, makers.getPreferredSize().height));
+            add(makers);
+        }
+
         // Contributors panel
         {
-            // Header
-            {
-                contributorsLabel = new JLabel(GetText.tr("Contributors"));
-                contributorsLabel.setFont(ATLauncherLaf.getInstance().getTitleFont());
-                contributorsLabel.setBorder(
-                    BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, UIConstants.SPACING_LARGE, 0, 0));
+            addHeader(GetText.tr("ATLauncher contributors"));
 
-                Box box = Box.createHorizontalBox();
-                box.add(contributorsLabel);
-                box.add(Box.createHorizontalGlue());
-                add(box);
-                add(new JSeparator() {
-                    {
-                        setMaximumSize(new Dimension(Integer.MAX_VALUE, 3));
-                    }
-                });
-                add(Box.createVerticalStrut(5));
-            }
             // Content
             {
                 // Create list
@@ -167,8 +165,9 @@ public class AboutTab extends HierarchyPanel implements Tab {
                 contributorsScrollPane = new JScrollPane(authorsList);
                 contributorsScrollPane.getHorizontalScrollBar().setUnitIncrement(16);
                 contributorsScrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-                contributorsScrollPane.setPreferredSize(new Dimension(0, 100));
-                contributorsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+                contributorsScrollPane.setPreferredSize(new Dimension(0, 115));
+                contributorsScrollPane.setMinimumSize(new Dimension(0, 115));
+                contributorsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, 115));
                 add(contributorsScrollPane);
             }
         }
@@ -251,7 +250,6 @@ public class AboutTab extends HierarchyPanel implements Tab {
     protected void onDestroy() {
         removeAll();
 
-        contributorsLabel = null;
         authorsList = null;
         contributorsScrollPane = null;
     }
@@ -263,49 +261,8 @@ public class AboutTab extends HierarchyPanel implements Tab {
      */
     private void renderAuthors(List<Contributor> contributors) {
         for (Contributor contributor : contributors) {
-            JPanel panel = new JPanel();
-            panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-            panel.setBorder(
-                BorderFactory.createEmptyBorder(0, UIConstants.SPACING_XLARGE, 0, UIConstants.SPACING_XLARGE));
-            // panel.setSize(new Dimension(120, 0));
-
-            BackgroundImageLabel icon = new BackgroundImageLabel(contributor.avatarUrl, 64, 64);
-            icon.setAlignmentX(Component.CENTER_ALIGNMENT);
-            icon.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON1) {
-                        OS.openWebBrowser(contributor.url);
-                    }
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    super.mouseEntered(e);
-                    setCursor(new Cursor(Cursor.HAND_CURSOR));
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    super.mouseExited(e);
-                    setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
-                }
-            });
-            panel.add(icon);
-
-            JEditorPane contributorName = new JEditorPane("text/html",
-                "<html><p style=\"padding: 0\" align=\"center\"><a href=\"" + contributor.url + "\">"
-                    + contributor.name
-                    + "</a></p></html>");
-            contributorName.setEditable(false);
-            contributorName.setFocusable(false);
-            contributorName.addHyperlinkListener(e -> {
-                if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                    OS.openWebBrowser(e.getURL());
-                }
-            });
-            panel.add(contributorName);
-            authorsList.add(panel);
+            authorsList.add(createPerson(new BackgroundImageLabel(contributor.avatarUrl, 64, 64), contributor.name,
+                contributor.url));
         }
 
         SwingUtilities.invokeLater(() -> {
@@ -313,5 +270,67 @@ public class AboutTab extends HierarchyPanel implements Tab {
                 contributorsScrollPane.getHorizontalScrollBar().setValue(0);
             }
         });
+    }
+
+    private JPanel createPerson(JLabel icon, String name, String url) {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(
+            BorderFactory.createEmptyBorder(0, UIConstants.SPACING_XLARGE, 0, UIConstants.SPACING_XLARGE));
+
+        icon.setAlignmentX(Component.CENTER_ALIGNMENT);
+        icon.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getButton() == MouseEvent.BUTTON1) {
+                    OS.openWebBrowser(url);
+                }
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                super.mouseEntered(e);
+                setCursor(new Cursor(Cursor.HAND_CURSOR));
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                super.mouseExited(e);
+                setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
+            }
+        });
+        panel.add(icon);
+
+        JEditorPane contributorName = new JEditorPane("text/html",
+            "<html><p style=\"margin: 0\" align=\"center\"><a href=\"" + url + "\">"
+                + name
+                + "</a></p></html>");
+        contributorName.setEditable(false);
+        contributorName.setFocusable(false);
+        contributorName.addHyperlinkListener(e -> {
+            if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+                OS.openWebBrowser(e.getURL());
+            }
+        });
+        panel.add(contributorName);
+
+        return panel;
+    }
+
+    private void addHeader(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(ATLauncherLaf.getInstance().getTitleFont());
+        label.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, UIConstants.SPACING_LARGE, 0, 0));
+
+        Box box = Box.createHorizontalBox();
+        box.add(label);
+        box.add(Box.createHorizontalGlue());
+        add(box);
+        add(new JSeparator() {
+            {
+                setMaximumSize(new Dimension(Integer.MAX_VALUE, 3));
+            }
+        });
+        add(Box.createVerticalStrut(5));
     }
 }

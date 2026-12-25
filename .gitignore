@@ -5,6 +5,7 @@ build/
 # Runtime
 bin/
 dist/
+release/
 run/
 
 # IDE Config
@@ -34,6 +35,9 @@ testLauncher/
 java_pid*.hprof
 *.log
 mockserver_keystore_*
+note.md
+PLAN.md
+APPLICATIONS.md
 
 # crowdin config
 crowdin.yml

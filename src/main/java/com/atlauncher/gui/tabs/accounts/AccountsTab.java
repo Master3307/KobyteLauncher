@@ -79,15 +79,15 @@ public class AccountsTab extends HierarchyPanel implements Tab {
         infoPanel.setBorder(BorderFactory.createEmptyBorder(60, 250, 0, 250));
 
         JEditorPane infoTextPane = new JEditorPane("text/html", new HTMLBuilder().center().text(GetText.tr(
-                "In order to login and use ATLauncher modpacks, " +
+                "To play with Kobyte Launcher, " +
                     "you must authenticate with your existing " +
                     "Minecraft/Mojang account. You must own and have paid " +
                     "for the Minecraft Java edition " +
                     "(not the Windows 10 edition) and use the same " +
                     "login here.<br><br>If you don't have an existing " +
                     "account, you can get one " +
-                    "<a href=\"https://atl.pw/create-account\">by buying " +
-                    "Minecraft here</a>. ATLauncher doesn't work with cracked" +
+                    "<a href=\"https://www.minecraft.net/store/minecraft-java-edition\">by buying " +
+                    "Minecraft here</a>. Kobyte Launcher doesn't work with cracked" +
                     " accounts."))
             .build());
         infoTextPane.setEditable(false);

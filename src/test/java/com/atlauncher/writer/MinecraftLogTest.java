@@ -85,7 +85,7 @@ class MinecraftLogTest {
         }
         String text = read();
         assertFalse(text.contains("previous launch"));
-        assertTrue(text.contains("# Instance: Test Pack\n# Launcher: ATLauncher " + Constants.VERSION.toStringForLogging()));
+        assertTrue(text.contains("# Instance: Test Pack\n# Launcher: Kobyte Launcher " + Constants.VERSION.toStringForLogging()));
         assertTrue(text.contains("# Minecraft: 1.21.1\n# Loader: NeoForge 21.1.200\n# Java: 21.0.8"));
         assertTrue(text.contains("JVM warning – café\njava.lang.module.ResolutionException: conflict\n\tat java.base/"));
         assertTrue(text.endsWith("# Process exited with status: 1\n"));

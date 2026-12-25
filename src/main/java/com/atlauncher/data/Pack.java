@@ -32,12 +32,8 @@ import com.atlauncher.data.ftb.FTBPackManifest;
 import com.atlauncher.data.json.Version;
 import com.atlauncher.data.modrinth.ModrinthProject;
 import com.atlauncher.data.technic.TechnicModpack;
-import com.atlauncher.graphql.AddPackActionMutation;
-import com.atlauncher.graphql.type.AddPackActionInput;
-import com.atlauncher.graphql.type.PackLogAction;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.PackManager;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.utils.Utils;
 
 public class Pack {
@@ -51,7 +47,6 @@ public class Pack {
     public List<PackVersion> versions = new ArrayList<>();
     public List<PackVersion> devVersions = new ArrayList<>();
     public boolean createServer;
-    public boolean logging;
     public boolean featured;
     public boolean system;
     public boolean hasDiscordImage;
@@ -135,10 +130,6 @@ public class Pack {
 
     public boolean canCreateServer() {
         return this.createServer;
-    }
-
-    public boolean isLoggingEnabled() {
-        return this.logging;
     }
 
     public boolean isFeatured() {
@@ -300,26 +291,5 @@ public class Pack {
     public String getJsonDownloadUrl(String version) {
         return String.format("%s/packs/%s/versions/%s/Configs.json", Constants.DOWNLOAD_SERVER, this.getSafeName(),
             version);
-    }
-
-    public void addInstall(String version) {
-        GraphqlClient
-            .mutateAndWait(
-                new AddPackActionMutation(AddPackActionInput.builder().packId(Integer.toString(
-                    id)).version(version).action(PackLogAction.INSTALL).build()));
-    }
-
-    public void addServerInstall(String version) {
-        GraphqlClient
-            .mutateAndWait(
-                new AddPackActionMutation(AddPackActionInput.builder().packId(Integer.toString(
-                    id)).version(version).action(PackLogAction.SERVER).build()));
-    }
-
-    public void addUpdate(String version) {
-        GraphqlClient
-            .mutateAndWait(
-                new AddPackActionMutation(AddPackActionInput.builder().packId(Integer.toString(
-                    id)).version(version).action(PackLogAction.UPDATE).build()));
     }
 }

@@ -1,7 +1,7 @@
 # Changelog
 
 This changelog only contains the changes that are unreleased. For changes for individual releases, please visit the
-[releases](https://github.com/ATLauncher/ATLauncher/releases) page on GitHub.
+[releases](https://github.com/Master3307/KobyteLauncher/releases) page on GitHub.
 
 ## 3.4.44.0
 
@@ -16,3 +16,13 @@ This changelog only contains the changes that are unreleased. For changes for in
 - Cache remote images to save on processing and memory usage [#623]
 
 ### Misc
+- Remove usage statistics and the counters for launcher starts, pack installs and play time
+- Crash reports are now off by default and can be turned on in the settings under Logging
+- Remove the "Enable Logging" setting, which mostly controlled those counters
+- Rename the launcher to Kobyte Launcher, with new icons and an orange accent; old settings are kept
+- Updates come from our own server and are only installed when signed; off until the server is set
+- The News tab only shows Minecraft news, and packs without a picture show just the launcher icon
+- Show who makes Kobyte Launcher on the About page and stop cutting off the contributors' names
+- Use one background colour for panels, text and scroll areas in every theme, and fix missing theme colours
+- Make empty checkboxes and faint button texts readable in the themes that hid them
+- Remove the Nodecraft advert, ATLauncher's social links and the "Help Translate" button

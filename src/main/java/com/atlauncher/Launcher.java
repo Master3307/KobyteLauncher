@@ -22,10 +22,8 @@ import java.awt.FlowLayout;
 import java.awt.Window;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -42,10 +40,6 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.DownloadableFile;
 import com.atlauncher.data.Instance;
-import com.atlauncher.data.LauncherVersion;
-import com.atlauncher.graphql.AddLauncherLaunchMutation;
-import com.atlauncher.graphql.type.AddLauncherLaunchInput;
-import com.atlauncher.graphql.type.LauncherJavaVersionInput;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.tabs.PacksBrowserTab;
 import com.atlauncher.managers.AccountManager;
@@ -65,20 +59,19 @@ import com.atlauncher.managers.ServerManager;
 import com.atlauncher.managers.TechnicModpackUpdateManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.DownloadPool;
-import com.atlauncher.network.GraphqlClient;
+import com.atlauncher.network.LauncherUpdate;
 import com.atlauncher.network.NetworkClient;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.utils.Hashing;
 import com.atlauncher.utils.Java;
 import com.atlauncher.utils.OS;
-import com.google.gson.JsonIOException;
-import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
 
 import okhttp3.OkHttpClient;
 
 public class Launcher {
     // Holding update data
-    private LauncherVersion latestLauncherVersion; // Latest Launcher version
+    private LauncherUpdate latestUpdate; // Latest release on our own server
     private List<DownloadableFile> launcherFiles; // Files the Launcher needs to download
 
     // UI things
@@ -106,20 +99,6 @@ public class Launcher {
 
         NewsManager.loadNews(); // Load the news
 
-        if (App.settings.enableAnalytics && ConfigManager.getConfigItem("useGraphqlLauncherLaunch", false)) {
-            App.TASKPOOL.execute(() -> GraphqlClient.mutate(new AddLauncherLaunchMutation(
-                AddLauncherLaunchInput.builder().version(Constants.VERSION.toStringForLogging())
-                    .hash(Constants.VERSION.getSha1Revision().toString())
-                    .installMethod(OS.getInstallMethod())
-                    .javaVersion(LauncherJavaVersionInput.builder().raw(Java.getLauncherJavaVersion())
-                        .majorVersion(Integer.toString(Java.getLauncherJavaVersionNumber()))
-                        .bitness(Java.is64Bit() ? 64 : 32)
-                        .usingJreDir(OS.isWindows() && OS.usingExe()
-                            && Files.exists(FileSystem.BASE_DIR.resolve("jre")))
-                        .build())
-                    .build())));
-        }
-
         MinecraftManager.loadMinecraftVersions(); // Load info about the different Minecraft versions
         MinecraftManager.loadJavaRuntimes(); // Load info about the different java runtimes
         LWJGLManager.loadLWJGLVersions(); // Load info about the different LWJGL versions
@@ -146,29 +125,29 @@ public class Launcher {
                 .setType(DialogManager.ERROR).show();
 
             if (ret == 0) {
-                OS.openWebBrowser("https://atlauncher.com/help/32bit/");
+                OS.openWebBrowser("https://adoptium.net/temurin/releases/");
                 System.exit(0);
             }
         }
 
         checkForExternalPackUpdates();
 
-        if (App.settings.enableAnalytics && Analytics.isEnabled()) {
-            Analytics.startSession(App.settings.selectedTabOnStartup);
-        }
         System.gc();
         PerformanceManager.end();
     }
 
     public boolean launcherHasUpdate() {
-        try (InputStreamReader fileReader = new InputStreamReader(
-            Files.newInputStream(FileSystem.JSON.resolve("version.json")), StandardCharsets.UTF_8)) {
-            this.latestLauncherVersion = Gsons.DEFAULT.fromJson(fileReader, LauncherVersion.class);
-        } catch (JsonSyntaxException | JsonIOException | IOException e) {
-            LogManager.logStackTrace("Exception when loading latest launcher version!", e);
+        if (!LauncherUpdate.isEnabled()) {
+            return false;
         }
 
-        return this.latestLauncherVersion != null && Constants.VERSION.needsUpdate(this.latestLauncherVersion);
+        try {
+            this.latestUpdate = LauncherUpdate.getLatest();
+            return Constants.VERSION.needsUpdate(this.latestUpdate.getVersion());
+        } catch (IOException | GeneralSecurityException | RuntimeException e) {
+            LogManager.logStackTrace("Exception when checking for a launcher update!", e);
+            return false;
+        }
     }
 
     public void downloadUpdate() {
@@ -176,13 +155,8 @@ public class Launcher {
             File thisFile = new File(Update.class.getProtectionDomain().getCodeSource().getLocation().getPath());
             String path = thisFile.getCanonicalPath();
             path = URLDecoder.decode(path, "UTF-8");
-            String toget;
+            LauncherUpdate.ReleaseFile update = this.latestUpdate.getFile(path.contains(".exe"));
             String saveAs = thisFile.getName();
-            if (path.contains(".exe")) {
-                toget = "exe";
-            } else {
-                toget = "jar";
-            }
             File newFile = FileSystem.TEMP.resolve(saveAs).toFile();
             LogManager.info("Downloading Launcher Update");
             Analytics.trackEvent(AnalyticsEvent.simpleEvent("launcher_update"));
@@ -191,13 +165,16 @@ public class Launcher {
                 GetText.tr("Downloading Launcher Update"));
             progressDialog.addThread(new Thread(() -> {
                 com.atlauncher.network.Download download = com.atlauncher.network.Download.build()
-                    .setUrl(String.format("%s/%s.%s", Constants.DOWNLOAD_SERVER, Constants.LAUNCHER_NAME, toget))
+                    .setUrl(update.getUrl()).hash(update.getSha256()).size(update.getSize())
                     .withHttpClient(Network.createProgressClient(progressDialog)).downloadTo(newFile.toPath());
 
                 progressDialog.setTotalBytes(download.getFilesize());
 
                 try {
                     download.downloadFile();
+                    if (!Hashing.sha256(newFile.toPath()).toString().equalsIgnoreCase(update.getSha256())) {
+                        throw new IOException("The downloaded update doesn't match its hash");
+                    }
                 } catch (IOException e) {
                     LogManager.logStackTrace("Failed to download update", e);
                     progressDialog.setReturnValue(false);
@@ -391,12 +368,13 @@ public class Launcher {
             if (App.noLauncherUpdate) {
                 int ret = DialogManager.okDialog().setTitle("Launcher Update Available")
                     .setContent(new HTMLBuilder().center().split(80).text(GetText.tr(
-                            "An update to the launcher is available. Please update via your package manager or manually by visiting https://atlauncher.com/downloads to get the latest features and bug fixes."))
+                            "An update to the launcher is available. Please update via your package manager or manually by visiting {0} to get the latest features and bug fixes.",
+                            Constants.LAUNCHER_DOWNLOADS_URL))
                         .build())
                     .addOption(GetText.tr("Visit Downloads Page")).setType(DialogManager.INFO).show();
 
                 if (ret == 1) {
-                    OS.openWebBrowser("https://atlauncher.com/downloads");
+                    OS.openWebBrowser(Constants.LAUNCHER_DOWNLOADS_URL);
                 }
 
                 return;
@@ -412,7 +390,7 @@ public class Launcher {
                             + "the update and replace the old exe/jar file."))
                         .build())
                     .setType(DialogManager.ERROR).show();
-                OS.openWebBrowser("https://atlauncher.com/downloads");
+                OS.openWebBrowser(Constants.LAUNCHER_DOWNLOADS_URL);
                 Analytics.endSession();
                 System.exit(0);
             }

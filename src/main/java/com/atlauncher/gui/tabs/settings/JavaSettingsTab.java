@@ -96,7 +96,7 @@ public class JavaSettingsTab extends AbstractSettingsTab {
         maximumMemoryPanel.setLayout(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         if (viewModel.isJava32Bit()) {
             maximumMemoryPanel.add(new JLabelWithHover(WARNING_ICON, new HTMLBuilder().center().split(100).text(GetText
-                    .tr("You're running a 32 bit Java and therefore cannot use more than 1GB of Ram. Please see http://atl.pw/32bit for help."))
+                    .tr("You're running a 32 bit Java and therefore cannot use more than 1GB of Ram. Please install a 64 bit Java from https://adoptium.net."))
                 .build(), RESTART_BORDER));
         }
         maximumMemoryPanel.add(maximumMemoryLabel);

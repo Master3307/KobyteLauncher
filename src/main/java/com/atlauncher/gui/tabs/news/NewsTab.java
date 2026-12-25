@@ -28,6 +28,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 
@@ -58,9 +59,12 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 /** The launcher's two independently paginated news feeds. */
 public class NewsTab extends HierarchyPanel implements Tab, ThemeListener {
+    // LAUNCHER is ATLauncher's own news. Add it back once Kobyte Launcher has a feed of its own.
+    private static final List<NewsSource> SHOWN = Collections.singletonList(NewsSource.MINECRAFT);
+
     private final EnumMap<NewsSource, SourcePanel> sources = new EnumMap<>(NewsSource.class);
     private final EnumMap<NewsSource, Point> positions = new EnumMap<>(NewsSource.class);
-    private NewsSource selected = NewsSource.LAUNCHER;
+    private NewsSource selected = SHOWN.get(0);
     private INewsViewModel viewModel;
     private CompositeDisposable viewSubscriptions;
     private JPanel sourceDeck;
@@ -89,9 +93,9 @@ public class NewsTab extends HierarchyPanel implements Tab, ThemeListener {
             NewsStyle.scale(12), NewsStyle.scale(20)));
         ButtonGroup group = new ButtonGroup();
         sourceDeck = NewsStyle.panel(new CardLayout());
-        for (NewsSource source : NewsSource.values()) {
+        for (NewsSource source : SHOWN) {
             SourceButton button = new SourceButton(source == NewsSource.LAUNCHER
-                ? GetText.tr("ATLauncher news") : GetText.tr("Minecraft news"));
+                ? GetText.tr("Launcher news") : GetText.tr("Minecraft news"));
             button.setName(source == NewsSource.LAUNCHER ? "atlauncherNewsSource" : "minecraftNewsSource");
             button.setSelected(source == selected);
             button.addActionListener(event -> selectSource(source));
@@ -102,6 +106,7 @@ public class NewsTab extends HierarchyPanel implements Tab, ThemeListener {
             sourceDeck.add(panel, source.name());
             viewSubscriptions.add(viewModel.getNews(source).subscribe(panel::render));
         }
+        controls.setVisible(SHOWN.size() > 1);
         add(controls, BorderLayout.NORTH);
         add(sourceDeck, BorderLayout.CENTER);
         selectSource(selected);

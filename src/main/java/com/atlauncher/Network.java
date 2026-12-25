@@ -38,7 +38,6 @@ import com.atlauncher.listener.ProgressListener;
 import com.atlauncher.network.DebugLoggingInterceptor;
 import com.atlauncher.network.ErrorReportingInterceptor;
 import com.atlauncher.network.UserAgentInterceptor;
-import com.atlauncher.utils.Java;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.ProgressResponseBody;
 
@@ -55,17 +54,12 @@ public final class Network {
     public static OkHttpClient GRAPHQL_CLIENT;
     public static OkHttpClient CACHED_CLIENT;
 
-    public static final String ANALYTICS_USER_AGENT = String.format(
-            "Mozilla/5.0 (%s) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.104 Safari/537.36 %s/%s Java/%s",
-            OS.getUserAgentString(), Constants.LAUNCHER_NAME, Constants.VERSION.toStringForUserAgent(),
-            Java.getLauncherJavaVersion());
-
     public static final String USER_AGENT = String.format(
-            "%s/%s (+%s)", Constants.LAUNCHER_NAME, Constants.VERSION.toStringForUserAgent(),
+            "%s/%s (+%s)", Constants.LAUNCHER_ID, Constants.VERSION.toStringForUserAgent(),
             Constants.LAUNCHER_WEBSITE);
 
     public static final String API_USER_AGENT = String.format(
-            "%s/%s [%s/%s] (+%s)", Constants.LAUNCHER_NAME, Constants.VERSION.toStringForLogging(),
+            "%s/%s [%s/%s] (+%s)", Constants.LAUNCHER_ID, Constants.VERSION.toStringForLogging(),
             Constants.VERSION.getSha1Revision(),
             OS.getInstallMethod().toString(),
             Constants.LAUNCHER_WEBSITE);

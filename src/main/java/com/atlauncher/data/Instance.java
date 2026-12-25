@@ -129,11 +129,6 @@ import com.atlauncher.data.multimc.MultiMCRequire;
 import com.atlauncher.exceptions.CommandException;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
 import com.atlauncher.exceptions.InvalidPack;
-import com.atlauncher.graphql.AddPackActionMutation;
-import com.atlauncher.graphql.AddPackTimePlayedMutation;
-import com.atlauncher.graphql.type.AddPackActionInput;
-import com.atlauncher.graphql.type.AddPackTimePlayedInput;
-import com.atlauncher.graphql.type.PackLogAction;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.dialogs.RenameInstanceDialog;
@@ -153,7 +148,6 @@ import com.atlauncher.managers.TechnicModpackUpdateManager;
 import com.atlauncher.mclauncher.MCLauncher;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.DownloadPool;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.utils.ArchiveUtils;
@@ -1063,13 +1057,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
 
                 Analytics.trackEvent(AnalyticsEvent.forInstanceLaunched(this, offline));
 
-                if (this.getPack() != null && this.getPack().isLoggingEnabled() && !this.launcher.isDev
-                    && App.settings.enableLogs) {
-                    App.TASKPOOL.execute(() -> addPlay(this.launcher.version));
-                }
-
-                if ((App.autoLaunch != null && App.closeLauncher)
-                    || (!App.settings.keepLauncherOpen && !App.settings.enableLogs)) {
+                if (App.autoLaunch != null && App.closeLauncher) {
                     Analytics.endSession();
                     System.exit(0);
                 }
@@ -1157,12 +1145,6 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 App.launcher.setMinecraftLaunched(false);
                 final int timePlayed = (int) (end - start) / 1000;
                 Analytics.trackEvent(AnalyticsEvent.forInstanceLaunchCompleted(this, offline, timePlayed));
-                if (this.getPack() != null && this.getPack().isLoggingEnabled() && !this.launcher.isDev
-                    && App.settings.enableLogs) {
-                    if (timePlayed > 0) {
-                        App.TASKPOOL.submit(() -> addTimePlayed(timePlayed, this.launcher.version));
-                    }
-                }
                 if (App.settings.enableAutomaticBackupAfterLaunch) {
                     backup();
                 }
@@ -1214,21 +1196,6 @@ public class Instance extends MinecraftVersion implements ModManagement {
 
             return false;
         }
-    }
-
-    public void addPlay(String version) {
-        GraphqlClient
-            .mutateAndWait(
-                new AddPackActionMutation(AddPackActionInput.builder().packId(Integer.toString(
-                        this.getPack().id))
-                    .version(version).action(PackLogAction.PLAY).build()));
-    }
-
-    public void addTimePlayed(int time, String version) {
-        GraphqlClient
-            .mutateAndWait(
-                new AddPackTimePlayedMutation(AddPackTimePlayedInput.builder().packId(Integer.toString(
-                    this.getPack().id)).version(version).time(time).build()));
     }
 
     public DisableableMod getDisableableModByCurseModId(int curseModId) {
@@ -1582,7 +1549,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         instanceCfg.setProperty("totalTimePlayed", "0");
 
         try (OutputStream outputStream = Files.newOutputStream(instanceCfgPath)) {
-            instanceCfg.store(outputStream, "Exported by ATLauncher");
+            instanceCfg.store(outputStream, "Exported by Kobyte Launcher");
         } catch (JsonIOException | IOException e) {
             LogManager.logStackTrace("Failed to save mmc-pack.json", e);
 

@@ -43,15 +43,15 @@
 
 # These are explicitly linux files and should use lf
 *.sh   text eol=lf
-packaging/aur/atlauncher/atlauncher   text eol=lf
-packaging/aur/atlauncher/atlauncher.desktop   text eol=lf
-packaging/aur/atlauncher/atlauncher.install   text eol=lf
-packaging/aur/atlauncher/PKGBUILD   text eol=lf
-packaging/aur/atlauncher-bin/atlauncher   text eol=lf
-packaging/aur/atlauncher-bin/atlauncher.desktop   text eol=lf
-packaging/aur/atlauncher-bin/atlauncher.install   text eol=lf
-packaging/aur/atlauncher-bin/PKGBUILD   text eol=lf
+packaging/aur/kobytelauncher/kobytelauncher   text eol=lf
+packaging/aur/kobytelauncher/kobytelauncher.desktop   text eol=lf
+packaging/aur/kobytelauncher/kobytelauncher.install   text eol=lf
+packaging/aur/kobytelauncher/PKGBUILD   text eol=lf
+packaging/aur/kobytelauncher-bin/kobytelauncher   text eol=lf
+packaging/aur/kobytelauncher-bin/kobytelauncher.desktop   text eol=lf
+packaging/aur/kobytelauncher-bin/kobytelauncher.install   text eol=lf
+packaging/aur/kobytelauncher-bin/PKGBUILD   text eol=lf
 packaging/linux/deb/**   text eol=lf
 packaging/linux/rpm/**   text eol=lf
-packaging/linux/_common/atlauncher.metainfo.xml   text eol=lf
-packaging/linux/_common/atlauncher.desktop   text eol=lf
+packaging/linux/_common/kobytelauncher.metainfo.xml   text eol=lf
+packaging/linux/_common/kobytelauncher.desktop   text eol=lf

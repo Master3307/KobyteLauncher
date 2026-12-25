@@ -45,7 +45,6 @@ public class NetworkCheckerToolPanel extends AbstractToolPanel implements Action
         MIDDLE_PANEL.add(INFO_LABEL);
         BOTTOM_PANEL.add(LAUNCH_BUTTON);
         LAUNCH_BUTTON.addActionListener(this);
-        viewModel.onCanRunNetworkCheckerChanged(LAUNCH_BUTTON::setEnabled);
     }
 
     @Override
