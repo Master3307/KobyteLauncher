@@ -10,6 +10,12 @@
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
+  /* the small ones are on the grey bars, where the light cube's sides would disappear */
+  &:not(.hero-mark) {
+    --block-top: light-dark(#ffffff, #6a6a6a);
+    --block-left: light-dark(#e2e2e2, #4a4a4a);
+    --block-right: light-dark(#a3a3a3, #333333);
+  }
   .top {
     --face: var(--block-top);
   }

@@ -29,9 +29,9 @@
   --accent-dark: #a85400;
   --link: light-dark(#7a3c00, #ffa64d);
   --warn: light-dark(#b7791f, #f6e05e);
-  --block-top: light-dark(#5c5c5c, #6a6a6a);
-  --block-left: light-dark(#3b3b3b, #4a4a4a);
-  --block-right: light-dark(#2e2e2e, #333333);
+  --block-top: light-dark(#f7f7f7, #6a6a6a);
+  --block-left: light-dark(#d2d2d2, #4a4a4a);
+  --block-right: light-dark(#b2b2b2, #333333);
   --ground-left: light-dark(#dadada, #262626);
   --ground-right: light-dark(#c4c4c4, #202020);
   --display: 'Oswald', 'Arial Narrow', sans-serif;
