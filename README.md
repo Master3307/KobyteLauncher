@@ -22,7 +22,7 @@
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/vibecoded%20with-Claude%20AI-d97757?labelColor=1c1c1c&amp;logo=claude" alt="Vibecoded with Claude AI"></a>
 </p>
 
-It is in development. There is a [demo](https://github.com/Master3307/KobyteLauncher/releases/tag/v0.1.0.0), but you can't sign in or play with it yet. The code still uses the name ATLauncher in many places.
+It is in development. You can [download an early version](https://kobyte.master3307.org/download), but you can't sign in or play with it yet. The code still uses the name ATLauncher in many places.
 
 <h2>🔗・Links</h2>
 
@@ -37,13 +37,16 @@ Keep every pack in its own instance, with its own mods, worlds and settings.
 
 <img src="screenshots/instances.png" alt="The Instances page with three packs" width="600">
 
-Find modpacks from several platforms and install them.
+Install modpacks from several platforms, import instances from other launchers, or make your own pack.
 
-<img src="screenshots/packs.png" alt="The Packs page with modpacks from Modrinth" width="600">
+<img src="screenshots/add-pack.png" alt="The Add Pack page with ways to import and create a pack" width="600">
 
-Or make your own pack: choose a Minecraft version and a mod loader.
+Collect skins, look at them from every side, paint new ones and share them.
 
-<img src="screenshots/create-pack.png" alt="The Create Pack page with Fabric chosen" width="600">
+<img src="screenshots/skins.png" alt="The Skins page with nine skins and a player in 3D" width="600">
+
+It also checks which mod versions fit together, moves packs to other Minecraft versions, looks for malware in mods and
+finds out why a pack doesn't start.
 
 <h2>🌱・Where it comes from</h2>
 

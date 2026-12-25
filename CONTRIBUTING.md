@@ -84,15 +84,16 @@ If you make your own fork, use your own keys and servers.
 The version is in `src/main/resources/version`, as `Reserved.Major.Minor.Revision`. Raise Major for large changes, Minor for
 small ones and Revision when you only fix bugs. `.Beta` at the end marks a version that isn't released yet.
 
-1. Remove `.Beta` from the version.
-2. Build the files and add them to the release folder. `node scripts/release.mjs --help` shows the steps.
-3. Upload them with `server/deploy/deploy.sh files`.
-4. Start the "Application" workflow by hand on GitHub.
+1. Remove `.Beta` from the version, check `CHANGELOG.md` and push.
+2. Start the "Application" workflow by hand on GitHub. It tests everything, makes the Windows, macOS and Linux files,
+   publishes them on GitHub Releases, raises the version and updates the download page.
+3. Once the launcher looks for updates by itself, it also needs signed files on our own server:
+   `node scripts/release.mjs --help` shows the steps, and `server/deploy/deploy.sh files` uploads them.
 
 ## Add one of our own packs
 
-They appear in the launcher under Packs, in the Kobyte tab.
+They appear in the launcher under Add Pack, in the Kobyte tab.
 
-1. Export the pack in the launcher in the Modrinth format. Only include files that may be shared.
+1. Export the pack in the launcher as a Kobyte pack. Only include files that may be shared.
 2. Open the dashboard at https://kobyte.master3307.org/admin/, choose Packs and upload the file. Nobody sees it yet.
 3. Check the page of the pack, add a picture and publish it. Later versions work the same way.
