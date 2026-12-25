@@ -23,6 +23,8 @@ import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.swing.text.StyleContext;
+
 import com.atlauncher.exceptions.ChunkyException;
 import com.atlauncher.managers.LogManager;
 
@@ -42,6 +44,17 @@ public final class Resources {
         }
 
         return false;
+    }
+
+    /**
+     * Our fonts have no Chinese, Japanese or Korean letters, for example. This takes those from the system's fonts.
+     */
+    private static Font withSystemFallback(Font font) {
+        GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);
+        Font combined = StyleContext.getDefaultStyleContext().getFont(font.getFamily(), font.getStyle(), 12);
+
+        // the family's name finds the regular font, so a bold one stays as it is
+        return combined.getFontName().equals(font.getFontName()) ? combined : font;
     }
 
     public static Font makeFont(String name) {
@@ -69,7 +82,7 @@ public final class Resources {
                         LogManager.error("Cannot find font " + name);
                         return new Font("Sans-Serif", Font.PLAIN, 0);
                     } else {
-                        Font f = Font.createFont(Font.TRUETYPE_FONT, url.openStream());
+                        Font f = withSystemFallback(Font.createFont(Font.TRUETYPE_FONT, url.openStream()));
                         resources.put(name, f);
                         return f;
                     }
