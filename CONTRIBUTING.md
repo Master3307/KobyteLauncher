@@ -1,99 +1,90 @@
 # Contributing
 
-Looking to contribute to Kobyte Launcher? Any and all contributions are welcome.
+Any help is welcome. Please open an [issue](https://github.com/Master3307/KobyteLauncher/issues) before you make a change,
+so we can talk about it first. Follow the [code of conduct](CODE_OF_CONDUCT.md).
 
-Before you make a change, please open a [GitHub issue](https://github.com/Master3307/KobyteLauncher/issues) to discuss it.
+- **Bugs and ideas:** open an [issue](https://github.com/Master3307/KobyteLauncher/issues) or write to
+  <hirmerkorbinian122@gmail.com>.
+- **Security problems:** by email only, see [SECURITY.md](SECURITY.md).
+- **Problems that ATLauncher has too:** best fixed [there](https://github.com/ATLauncher/ATLauncher), so both benefit.
+- **Pull requests:** send them to `master` and fill out the template. Pictures help when something looks different.
 
-Kobyte Launcher is a modified fork of [ATLauncher](https://github.com/ATLauncher/ATLauncher). Problems that also happen in
-the original launcher are best fixed there, so both benefit.
+## Build and run
 
-## Code of Conduct
+You need Java 8 or newer. Gradle gets everything else.
 
-Please note we have a code of conduct, please follow it in all your interactions with the project.
+```sh
+./gradlew build
+```
 
-## Reporting an Issue
+This puts the files for Windows, Linux and macOS in `dist/`. To try your changes:
 
-Please report bugs and ideas as a [GitHub issue](https://github.com/Master3307/KobyteLauncher/issues). You can also write
-to <hirmerkorbinian122@gmail.com>.
+```sh
+./gradlew run --args="--debug --working-dir=testLauncher"
+```
 
-Please send security problems by email only, not as a public issue. See [SECURITY.md](SECURITY.md).
+Keep `--working-dir=testLauncher`, or the launcher puts its files in the main folder of the project.
 
-## Pull Request's
+VSCode, VSCodium and IntelliJ IDEA find ready-made settings to start the launcher.
 
-* Ensure the Pull Request template is filled out
-* Ensure that your commit history is clean, lean and follows our [Branching Structure](#branching-structure)
-* Include screenshots and animated GIFs in your Pull Request when possible
-* Follow our [styling best practices](#styling-best-practices) for all code and documentation
+## Before you send it
 
-## Branching Structure
+```sh
+./gradlew test
+./gradlew checkLicenses
+```
 
-We use trunk based development.
+Every Java file starts with a license header. `./gradlew updateLicenses` adds it to new files. See
+[TESTING.md](TESTING.md) for how tests are written.
 
-* **master** is the main branch and contains all the code. All pull requests should be sent to the master branch
-* **feature/\*** will contain single issues being developed. Once developed they're merged into master. They should
-    be named 'feature/22-some-brief-description' as an example
+## Add a theme
 
-All tags are done on the **master** branch only and should be in format **v(version number)**. Most versioning and
-tagging is done automatically, so please check before doing so manually.
+1. Create `MyTheme.java` in `src/main/java/com/atlauncher/themes/`. Extend `Dark` or `Light`.
+2. Create `MyTheme.properties` in `src/main/resources/com/atlauncher/themes/` with your colours. The other themes there are
+   good examples.
+3. Add it to the list in `src/main/java/com/atlauncher/viewmodel/impl/settings/GeneralSettingsViewModel.java`.
 
-Feature branches are deleted once merged into master. Any issues that come up after the features branch has been
-merged should be resolved by creating a new issue and feature branch.
+Themes use [FlatLaf](https://github.com/JFormDesigner/FlatLaf). Its
+[default values](https://github.com/JFormDesigner/FlatLaf/tree/main/flatlaf-core/src/main/resources/com/formdev/flatlaf)
+show what you can change. While the launcher runs with `./gradlew run`, `Ctrl + Shift + Alt + X` shows the properties of
+what you point at, and `Ctrl + Shift + Alt + Y` lists all values.
 
-An example of a good name for a feature branch is say there is an issue (#44) which is about not being able to delete a
-pack. A good name for a feature branch would be `feature/44-unable-to-delete-packs` and go from there.
+## Add a language
 
-## Issue and Pull Request Labels
+The launcher is only in English so far.
 
-This section lists the labels we use to help us track and manage issues and pull requests. While some labels are not
-available in older repositories, most public repositories will use these conventions for labels.
+1. Run `./gradlew generatePots`. It collects all texts in `build/gettext/translations.pot`.
+2. Remove duplicates. `msguniq` and `msgattrib` are part of GNU gettext:
 
-[GitHub search](https://help.github.com/articles/searching-issues/) makes it easy to use labels for finding groups of
-issues or pull requests you're interested in.
+   ```sh
+   msguniq build/gettext/translations.pot -o build/gettext/template.pot
+   ```
 
-### Issue Labels
+3. Translate that file with a tool such as [Poedit](https://poedit.net) and save it as `build/gettext/de-DE.po`, with your
+   language and country in the name.
+4. Copy the finished texts into the launcher. This leaves out comments, because the launcher can't read all of them:
 
-| Label name                | Description                                                                             |
-|---------------------------|-----------------------------------------------------------------------------------------|
-| `enhancement`             | Feature requests.                                                                       |
-| `bug`                     | Confirmed bugs or reports that are very likely to be bugs.                              |
-| `question`                | Questions more than bug reports or feature requests (e.g. how do I do X).               |
-| `feedback`                | General feedback more than bug reports or feature requests.                             |
-| `help-wanted`             | The maintainers would appreciate help from the community in resolving these issues. |
-| `beginner`                | Less complex issues which would be good first issues to work on.                        |
-| `more-information-needed` | More information needs to be collected about these problems or feature requests.        |
-| `triage-help-needed`      | Help is needed to triage the issue.                                                     |
-| `blocked`                 | Issues blocked on other issues.                                                         |
-| `known-workaround`        | Issues which have a known workaround.                                                   |
-| `duplicate`               | Issues which are duplicates of other issues, i.e. they have been reported before.       |
-| `wontfix`                 | The maintainers has decided not to fix these issues for now for some reason.        |
-| `invalid`                 | Issues which aren't valid (e.g. user errors).                                           |
-| `wrong-repo`              | Issues reported on the wrong repository.                                                |
-| `discussion`              | Issue that is having/needs discussion.                                                  |
-| `support`                 | User has asked for support, but support is not given via issues.                        |
+   ```sh
+   mkdir -p src/main/resources/assets/lang
+   msgattrib --translated --no-fuzzy build/gettext/de-DE.po | grep -v '^#' > src/main/resources/assets/lang/de-DE.po
+   ```
 
-### Pull Request Labels
+5. If your language is missing in `src/main/java/com/atlauncher/data/Language.java`, add it there.
 
-| Label name         | Description                                                                              |
-|--------------------|------------------------------------------------------------------------------------------|
-| `work-in-progress` | Pull requests which are still being worked on, more changes will follow.                 |
-| `needs-review`     | Pull requests which need code review, and approval from maintainers.  |
-| `under-review`     | Pull requests being reviewed by maintainers.                      |
-| `requires-changes` | Pull requests which need to be updated based on review comments and then reviewed again. |
-| `needs-testing`    | Pull requests which need manual testing.                                                 |
-| `ready-to-merge`   | Pull requests which have been reviewed and are ready to merge.                           |
+## Keys and addresses
 
-### Priority Labels
+They are in `src/main/java/com/atlauncher/constants/Constants.java`. The CurseForge key and the Microsoft client ID still
+belong to ATLauncher and must be replaced before the first release. Crash reports go to the address in `SENTRY_DSN`; while
+it is empty, none can be sent.
 
-| Label name          | Description                                    |
-|---------------------|------------------------------------------------|
-| `critical-priority` | Should be addressed with the highest priority. |
-| `high-priority`     | High priority to be addressed.                 |
-| `low-priority`      | Low priority to be addressed.                  |
+If you make your own fork, use your own keys and servers.
 
-### Roadmap Labels
+## Make a release
 
-| Label name            | Description                                           |
-|-----------------------|-------------------------------------------------------|
-| `roadmap-short-term`  | Items on the roadmap in the short term (1 month).     |
-| `roadmap-medium-term` | Items on the roadmap in the medium term (3-6 months). |
-| `roadmap-long-term`   | Items on the roadmap in the long term (6-12 months).  |
+The version is in `src/main/resources/version`, as `Reserved.Major.Minor.Revision`. Raise Major for large changes, Minor for
+small ones and Revision when you only fix bugs. `.Beta` at the end marks a version that isn't released yet.
+
+1. Remove `.Beta` from the version.
+2. Build the files and add them to the release folder. `node scripts/release.mjs --help` shows the steps.
+3. Upload them with `server/deploy/deploy.sh files`.
+4. Start the "Application" workflow by hand on GitHub.

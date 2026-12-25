@@ -42,7 +42,7 @@ Paths are below `src/main/java/com/atlauncher/`.
 - **No tracking:** `network/Analytics` is an empty stub, kept so the files calling it match upstream. When merging upstream, keep it empty and don't bring back pack or launch counters. Crash reports (`network/ErrorReporting`) need the user's consent (`Settings.enableErrorReporting`, off by default) and a `SENTRY_DSN`, which is empty for now.
 - **Updates and releases:** `network/LauncherUpdate` reads `/files/latest.json` from our own server and checks its signature; it is off while `Constants.UPDATE_PUBLIC_KEY` is empty. `scripts/release.mjs` signs and lists versions.
 - **UI:** Swing with FlatLaf. Newer tabs separate the view (`gui/tabs`) from a view model (`viewmodel/base` interfaces, `viewmodel/impl`) with RxJava; observe on `SwingSchedulers.edt()`. Older UI calls managers directly. `evnt/` has the listeners for theme, language and settings changes.
-- **Themes:** a class in `themes/` plus a `.properties` file with the same name in `src/main/resources/com/atlauncher/themes/`, registered in `gui/tabs/settings/GeneralSettingsTab.java`. Brand colours are in `ATLauncherLaf.properties`.
+- **Themes:** a class in `themes/` plus a `.properties` file with the same name in `src/main/resources/com/atlauncher/themes/`, registered in `viewmodel/impl/settings/GeneralSettingsViewModel.java`. Brand colours are in `ATLauncherLaf.properties`.
 
 UI tests in `src/test/java/ui` start the whole launcher against a mock server that answers with files from `src/test/resources/mocks`.
 
