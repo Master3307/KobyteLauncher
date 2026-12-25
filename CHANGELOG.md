@@ -6,6 +6,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 ## 3.4.44.0
 
 ### New Features
+- Add a tray icon that works on Linux, also on Wayland, and can start your latest instances
 - Cache Forge/NeoForge processing to save on memory and time during an install, up to 58% faster [#623]
 - Create launcher_log.txt to capture STDOUT/ERR messages along with some logging performance tweaks [#1011]
 

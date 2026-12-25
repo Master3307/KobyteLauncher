@@ -20,7 +20,9 @@ package com.atlauncher.gui;
 import java.awt.Frame;
 import java.awt.SystemTray;
 import java.awt.Window;
+import java.util.Comparator;
 
+import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
@@ -30,15 +32,23 @@ import org.mini2Dx.gettext.GetText;
 import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.builders.HTMLBuilder;
+import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.ConsoleState;
+import com.atlauncher.data.Instance;
 import com.atlauncher.evnt.manager.ConsoleStateManager;
 import com.atlauncher.managers.DialogManager;
+import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.OS;
 
 public final class TrayMenu extends JPopupMenu {
 
+    private static final int RECENT_INSTANCES = 5;
+
+    private final JMenuItem showLauncherButton = new JMenuItem(GetText.tr("Show Launcher"));
+    private final JMenu startInstanceMenu = new JMenu(GetText.tr("Start Instance"));
+    private final JMenuItem settingsButton = new JMenuItem(GetText.tr("Settings"));
     private final JMenuItem killMinecraftButton = new JMenuItem(GetText.tr("Kill Minecraft"));
     private final JMenuItem toggleConsoleButton = new JMenuItem(GetText.tr("Toggle Console"));
     private final JMenuItem killOpenDialogsButton = new JMenuItem(GetText.tr("Kill Open Dialogs"));
@@ -50,11 +60,15 @@ public final class TrayMenu extends JPopupMenu {
 
         this.setMinecraftLaunched(false);
 
+        this.add(this.showLauncherButton);
+        this.add(this.startInstanceMenu);
+        this.addSeparator();
         this.add(this.killMinecraftButton);
         this.add(this.toggleConsoleButton);
         this.addSeparator();
         this.add(this.killOpenDialogsButton);
         this.add(this.openLauncherFolderButton);
+        this.add(this.settingsButton);
         this.addSeparator();
         this.add(this.quitButton);
 
@@ -70,7 +84,57 @@ public final class TrayMenu extends JPopupMenu {
         this.addActionListeners();
     }
 
+    /**
+     * Called right before the menu is shown.
+     */
+    public void refresh() {
+        Window launcher = App.launcher == null ? null : App.launcher.getParent();
+        this.showLauncherButton.setText(launcher != null && launcher.isVisible() ? GetText.tr("Hide Launcher")
+                : GetText.tr("Show Launcher"));
+        this.showLauncherButton.setEnabled(launcher != null);
+        this.settingsButton.setEnabled(launcher != null);
+        this.setMinecraftLaunched(App.launcher != null && App.launcher.minecraftLaunched);
+
+        this.startInstanceMenu.removeAll();
+        if (launcher != null && !App.launcher.minecraftLaunched) {
+            InstanceManager.getInstances().stream().filter(i -> i.launcher.isPlayable)
+                    .sorted(Comparator.comparing(Instance::getLastPlayedOrEpoch).reversed()).limit(RECENT_INSTANCES)
+                    .forEach(instance -> this.startInstanceMenu.add(new JMenuItem(instance.launcher.name))
+                            .addActionListener(e -> {
+                                if (!App.launcher.minecraftLaunched && instance.launch()) {
+                                    App.launcher.setMinecraftLaunched(true);
+                                }
+                            }));
+        }
+        this.startInstanceMenu.setEnabled(this.startInstanceMenu.getItemCount() != 0);
+    }
+
+    public void toggleLauncher() {
+        Window launcher = App.launcher == null ? null : App.launcher.getParent();
+
+        if (launcher == null) {
+            return;
+        }
+
+        if (launcher.isVisible() && ((Frame) launcher).getState() != Frame.ICONIFIED) {
+            launcher.setVisible(false);
+        } else {
+            showLauncher(launcher);
+        }
+    }
+
+    private static void showLauncher(Window launcher) {
+        launcher.setVisible(true);
+        ((Frame) launcher).setState(Frame.NORMAL);
+        launcher.toFront();
+    }
+
     private void addActionListeners() {
+        this.showLauncherButton.addActionListener(e -> toggleLauncher());
+        this.settingsButton.addActionListener(e -> {
+            App.navigate(UIConstants.LAUNCHER_SETTINGS_TAB);
+            showLauncher(App.launcher.getParent());
+        });
         this.killMinecraftButton.addActionListener(e -> SwingUtilities.invokeLater(() -> {
             if (App.launcher.minecraftLaunched) {
                 int ret = DialogManager.yesNoDialog().setTitle(GetText.tr("Kill Minecraft"))

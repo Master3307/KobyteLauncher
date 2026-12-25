@@ -343,7 +343,7 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
         JLabelWithHover enableTrayIconLabel = new JLabelWithHover(GetText.tr("Enable Tray Menu") + "?", HELP_ICON,
                 new HTMLBuilder().center().split(100).text(GetText.tr(
-                        "The Tray Menu is a little icon that shows in your system taskbar which allows you to perform different functions to do various things with the launcher such as hiding or showing the console, killing Minecraft or closing Kobyte Launcher."))
+                        "The Tray Menu is a little icon that shows in your system taskbar which allows you to perform different functions to do various things with the launcher such as starting an instance, hiding or showing the launcher and the console, killing Minecraft or closing Kobyte Launcher."))
                         .build());
         add(enableTrayIconLabel, gbc);
 

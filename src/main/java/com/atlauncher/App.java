@@ -65,6 +65,7 @@ import com.atlauncher.data.Instance;
 import com.atlauncher.data.Language;
 import com.atlauncher.data.Server;
 import com.atlauncher.data.Settings;
+import com.atlauncher.dbus.LinuxTrayIcon;
 import com.atlauncher.gui.HoverLineBorder;
 import com.atlauncher.gui.LauncherConsole;
 import com.atlauncher.gui.LauncherFrame;
@@ -963,6 +964,10 @@ public class App {
      * This tries to create the system tray menu.
      */
     private static void trySystemTrayIntegration() throws Exception {
+        if (OS.isLinux() && LinuxTrayIcon.show(TRAY_MENU)) {
+            return;
+        }
+
         if (SystemTray.isSupported()) {
             SystemTray tray = SystemTray.getSystemTray();
             trayIcon = new TrayIcon(Utils.getImage("/assets/image/icon.png"));
@@ -970,7 +975,10 @@ public class App {
             trayIcon.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON3) {
+                    if (e.getButton() == MouseEvent.BUTTON1) {
+                        TRAY_MENU.toggleLauncher();
+                    } else if (e.getButton() == MouseEvent.BUTTON3) {
+                        TRAY_MENU.refresh();
                         TRAY_MENU.setInvoker(TRAY_MENU);
                         TRAY_MENU.setLocation(e.getX(), e.getY());
                         TRAY_MENU.setVisible(true);
