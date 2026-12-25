@@ -107,6 +107,7 @@ public final class PacksBrowserTab extends JPanel
 
     private boolean loaded = false;
     private boolean loading = false;
+    private boolean reloadAfterLoading = false;
     private int page = 1;
 
     private Timer tabsEnabledTimer = null;
@@ -131,34 +132,14 @@ public final class PacksBrowserTab extends JPanel
         minecraftVersionPanel.add(minecraftVersionComboBox);
         actionsPanel.add(minecraftVersionPanel);
 
-        minecraftVersionComboBox.addActionListener(e -> {
-            if (!loading) {
-                loading = true;
-                page = 1;
-
-                // disable the tabs
-                disableTabsWhileLoading();
-
-                load(true);
-            }
-        });
+        minecraftVersionComboBox.addActionListener(e -> startLoading());
 
         categoriesPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 4, 0));
         categoriesPanel.add(categoriesLabel);
         categoriesPanel.add(categoriesComboBox);
         actionsPanel.add(categoriesPanel);
 
-        categoriesComboBox.addActionListener(e -> {
-            if (!loading) {
-                loading = true;
-                page = 1;
-
-                // disable the tabs
-                disableTabsWhileLoading();
-
-                load(true);
-            }
-        });
+        categoriesComboBox.addActionListener(e -> startLoading());
 
         sortPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 4, 0));
         sortPanel.add(sortLabel);
@@ -169,37 +150,26 @@ public final class PacksBrowserTab extends JPanel
         actionsPanel.add(sortPanel);
 
         sortComboBox.addActionListener(e -> {
-            if (!loading) {
-                loading = true;
-                page = 1;
-
-                // disable the tabs
-                disableTabsWhileLoading();
-
+            // nothing is selected while the list is being filled
+            if (sortComboBox.getSelectedItem() != null) {
                 String newSort = ((ComboItem<String>) sortComboBox.getSelectedItem()).getValue();
 
                 PackBrowserPlatformPanel selectedPanel = (PackBrowserPlatformPanel) platformTabbedPane
                     .getSelectedComponent();
                 setSortOrder(selectedPanel.getSortFieldsDefaultOrder().getOrDefault(newSort, true));
 
-                load(true);
+                startLoading();
             }
         });
 
         ascendingSortButton.addActionListener(e -> {
-            if (!loading) {
-                loading = true;
-                setSortOrder(true);
-                load(true);
-            }
+            setSortOrder(true);
+            startLoading();
         });
 
         descendingSortButton.addActionListener(e -> {
-            if (!loading) {
-                loading = true;
-                setSortOrder(false);
-                load(true);
-            }
+            setSortOrder(false);
+            startLoading();
         });
 
         actionsPanel.add(spacer);
@@ -308,6 +278,34 @@ public final class PacksBrowserTab extends JPanel
         add(platformTabbedPane, BorderLayout.CENTER);
     }
 
+    /**
+     * Loads the packs for the current choices. While something is loading, it waits, so the last choice always wins.
+     */
+    private void startLoading() {
+        if (loading) {
+            reloadAfterLoading = true;
+            return;
+        }
+
+        reloadAfterLoading = false;
+        loading = true;
+        page = 1;
+
+        // disable the tabs
+        disableTabsWhileLoading();
+
+        load(true);
+    }
+
+    private void finishLoading() {
+        loading = false;
+        enableTabsAfterLoading();
+
+        if (reloadAfterLoading) {
+            startLoading();
+        }
+    }
+
     private void disableTabsWhileLoading() {
         if (tabsEnabledTimer != null && tabsEnabledTimer.isRunning()) {
             tabsEnabledTimer.stop();
@@ -366,11 +364,14 @@ public final class PacksBrowserTab extends JPanel
 
         // add in categories combo box items if the platform supports it
         if (selectedPanel.hasCategories()) {
+            categoriesComboBox.addItem(new ComboItem<>(null, GetText.tr("All Categories")));
             new Thread(() -> {
-                categoriesComboBox.addItem(new ComboItem<>(null, GetText.tr("All Categories")));
-                for (Map.Entry<String, String> entry : selectedPanel.getCategoryFields().entrySet()) {
-                    categoriesComboBox.addItem(new ComboItem<>(entry.getKey(), entry.getValue()));
-                }
+                Map<String, String> categories = selectedPanel.getCategoryFields();
+                SwingUtilities.invokeLater(() -> {
+                    if (platformTabbedPane.getSelectedComponent() == selectedPanel) {
+                        categories.forEach((key, name) -> categoriesComboBox.addItem(new ComboItem<>(key, name)));
+                    }
+                });
             }).start();
         }
 
@@ -401,6 +402,9 @@ public final class PacksBrowserTab extends JPanel
         String platformMessage = selectedPanel.getPlatformMessage();
         platformMessageJPanel.setVisible(platformMessage != null);
         platformMessageJLabel.setText(new HTMLBuilder().center().text(platformMessage).build());
+
+        // filling the lists above isn't a choice
+        reloadAfterLoading = false;
 
         // load in the content for the platform
         load(true);
@@ -442,13 +446,12 @@ public final class PacksBrowserTab extends JPanel
                 }
 
                 // load in the content for the platform
-                selectedPanel.loadMorePacks(contentPanel, minecraftVersion, category, sort, sortDescending,
-                    searchField.getText(), page);
-
-                SwingUtilities.invokeLater(() -> {
-                    loading = false;
-                    enableTabsAfterLoading();
-                });
+                try {
+                    selectedPanel.loadMorePacks(contentPanel, minecraftVersion, category, sort, sortDescending,
+                        searchField.getText(), page);
+                } finally {
+                    SwingUtilities.invokeLater(this::finishLoading);
+                }
 
                 revalidate();
                 repaint();
@@ -459,20 +462,13 @@ public final class PacksBrowserTab extends JPanel
     private void executeSearch() {
         PackBrowserPlatformPanel selectedPanel = (PackBrowserPlatformPanel) platformTabbedPane.getSelectedComponent();
 
-        loading = true;
-        page = 1;
-
-        // disable the tabs
-        disableTabsWhileLoading();
-
         if (!searchField.getText().isEmpty()) {
             Analytics.trackEvent(
                 AnalyticsEvent.forSearchEventPlatform("add_pack", searchField.getText(), page,
                     selectedPanel.getPlatformName()));
         }
 
-        // load in the content for the platform
-        load(true);
+        startLoading();
     }
 
     private void load(boolean scrollToTop) {
@@ -497,17 +493,18 @@ public final class PacksBrowserTab extends JPanel
             }
 
             // load in the content for the platform
-            selectedPanel.load(contentPanel, minecraftVersion, category, sort, sortDescending, searchField.getText(),
-                page);
+            try {
+                selectedPanel.load(contentPanel, minecraftVersion, category, sort, sortDescending,
+                    searchField.getText(), page);
+            } finally {
+                SwingUtilities.invokeLater(() -> {
+                    if (scrollToTop) {
+                        scrollPane.getVerticalScrollBar().setValue(0);
+                    }
 
-            SwingUtilities.invokeLater(() -> {
-                if (scrollToTop) {
-                    scrollPane.getVerticalScrollBar().setValue(0);
-                }
-
-                loading = false;
-                enableTabsAfterLoading();
-            });
+                    finishLoading();
+                });
+            }
 
             revalidate();
             repaint();
