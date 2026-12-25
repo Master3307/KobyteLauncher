@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,10 +24,19 @@ import java.awt.image.BufferedImage;
 
 import com.atlauncher.utils.Utils;
 
+/**
+ * The colour of the icon in the tray, a setting of the user.
+ */
 public enum TrayIconColour {
     /** On Linux the desktop's own colour, unless all other icons are coloured. Coloured everywhere else. */
     AUTOMATIC, COLOURED, WHITE, BLACK;
 
+    /**
+     * Draws the icon. The automatic one is in colour here, because {@link com.atlauncher.dbus.LinuxTrayIcon} replaces
+     * it with a symbol where that is possible.
+     *
+     * @param size width and height in pixels
+     */
     public BufferedImage getImage(int size) {
         boolean monochrome = this == WHITE || this == BLACK;
         Image source = Utils.getImage(monochrome ? "/assets/image/tray-monochrome.png" : "/assets/image/icon.png");

@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 package com.atlauncher.data;
 
 /**
- * One of our own packs, from the packs.json that scripts/release.mjs writes.
+ * One of our own packs, from the packs.json that the dashboard's server writes (server/admin.mjs).
  */
 public class KobytePack {
     public String name;

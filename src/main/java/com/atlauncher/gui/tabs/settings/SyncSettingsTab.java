@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -78,6 +78,9 @@ import com.atlauncher.utils.Utils;
  * Everything about sync. It works right away and doesn't need the save button.
  */
 public class SyncSettingsTab extends HierarchyPanel implements Tab {
+    /**
+     * The server counts like disks are sold, not in steps of 1024.
+     */
     private static final long GB = 1_000_000_000;
 
     /**
@@ -98,6 +101,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
     }
 
+    /**
+     * Everything the page shows once the server has answered.
+     */
     private static final class Overview {
         SyncApi.Account account;
         SyncManager.Profile profile;
@@ -137,6 +143,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return "Sync";
     }
 
+    /**
+     * The page while sync is off: what it is and the ways to connect.
+     */
     private void showStart() {
         JPanel page = createPage();
         page.add(createText(GetText.tr(
@@ -152,6 +161,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         showPage(page);
     }
 
+    /**
+     * The page while sync is on.
+     */
     private void showOverview(Overview overview) {
         JPanel page = createPage();
 
@@ -267,6 +279,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }, "sync-overview").start();
     }
 
+    /**
+     * The page when the server can't be reached. If it signed this computer out, sync is turned off here too.
+     */
     private void showProblem(Exception e) {
         if (e instanceof SyncApi.SyncException && ((SyncApi.SyncException) e).isSignedOut()) {
             forget();
@@ -301,6 +316,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }, connection -> reload());
     }
 
+    /**
+     * @param isNew if an account is made first
+     */
     private void signIn(boolean isNew) {
         JTextField name = new JTextField(20);
         JPasswordField password = new JPasswordField(20);
@@ -344,6 +362,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
     }
 
+    /**
+     * Gets the key from the server and turns sync on. Shows the recovery key if there is a new one.
+     */
     private void connect(Callable<SyncApi.Connection> connector) {
         work(GetText.tr("Connecting"), () -> {
             SyncApi.Connection connection = connector.call();
@@ -363,6 +384,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return new JTextField(System.getProperty("os.name"), 20);
     }
 
+    /**
+     * Tells the user if they mistyped the new password.
+     */
     private static boolean isSame(JPasswordField password, JPasswordField repeated) {
         if (Arrays.equals(password.getPassword(), repeated.getPassword())) {
             return true;
@@ -386,6 +410,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return DialogManager.okCancelDialog().setTitle(title).setContent(form).show() == DialogManager.OK_OPTION;
     }
 
+    /**
+     * Syncs while a dialog is shown, then tells what was copied and what wasn't.
+     */
     private void syncNow() {
         if (App.launcher.minecraftLaunched) {
             showError(GetText.tr("Please close Minecraft first, because it is still changing its files."));
@@ -411,6 +438,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         });
     }
 
+    /**
+     * The names of the first ten items, one in each line.
+     */
     private static String describe(List<String> keys) {
         List<String> names = new ArrayList<>();
         for (String key : keys.subList(0, Math.min(10, keys.size()))) {
@@ -419,6 +449,10 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return String.join("<br/>", names) + (keys.size() > 10 ? "<br/>..." : "");
     }
 
+    /**
+     * Gets something that is only on the server. A pack list becomes a new instance, anything else goes into the
+     * instance it belongs to.
+     */
     private void get(SyncRun.Remote remote) {
         if (!remote.key.startsWith("packs/")) {
             if (!SyncManager.canGet(remote.key)) {
@@ -442,6 +476,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }, this::install);
     }
 
+    /**
+     * Installs a pack made from a synced list, like one the user imports.
+     */
     private void install(File pack) {
         if (!ImportPackUtils.loadFromFile(pack)) {
             showError(GetText.tr("The pack can't be installed. The console says why."));
@@ -459,6 +496,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
     }
 
+    /**
+     * Shows the code that connects another computer.
+     */
     private void showLinkCode() {
         work(GetText.tr("Creating a code"), () -> SyncManager.getApi().createLinkCode(),
             code -> showCode(GetText.tr("Connect Another Computer"), GetText.tr(
@@ -477,6 +517,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
     }
 
+    /**
+     * @param currentDevice this computer's number on the server, or null if the server can't be reached
+     */
     private void disconnect(String currentDevice) {
         if (!confirm(GetText.tr("Disconnect This Computer"), GetText.tr(
             "Your files stay on this computer and on the server. To connect again, you need your name and password. Disconnect?"))) {
@@ -505,6 +548,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
     }
 
+    /**
+     * Turns sync off on this computer only.
+     */
     private void forget() {
         try {
             SyncManager.disconnect();
@@ -549,6 +595,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
     }
 
+    /**
+     * Our server's own words, or that it can't be reached.
+     */
     private static String getMessage(Exception e) {
         return e instanceof SyncApi.SyncException ? e.getMessage()
             : GetText.tr("The sync server can't be reached at the moment. Please try again later.");
@@ -564,6 +613,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
             .setContent(createHtml(text, 80, true)).show() == DialogManager.YES_OPTION;
     }
 
+    /**
+     * Shows a code or key in a field, so that it can be copied.
+     */
     private static void showCode(String title, String text, String code) {
         JTextField field = new JTextField(code);
         field.setEditable(false);
@@ -577,6 +629,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         DialogManager.okDialog().setTitle(title).setType(DialogManager.INFO).setContent(panel).show();
     }
 
+    /**
+     * The name of a kind of file, as the user reads it.
+     */
     private static String getKindName(String kind) {
         switch (kind) {
             case "settings":
@@ -606,6 +661,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(time));
     }
 
+    /**
+     * Names come from other computers, so they must not be read as HTML.
+     */
     private static String escape(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;");
     }
@@ -638,6 +696,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return page;
     }
 
+    /**
+     * @param width how many letters fit into a line
+     */
     private static String createHtml(String text, int width, boolean center) {
         // each paragraph on its own, because the builder counts through line breaks
         String lines = Arrays.stream(text.split("<br/>", -1))

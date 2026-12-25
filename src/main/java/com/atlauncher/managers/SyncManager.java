@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -45,6 +45,9 @@ import io.reactivex.rxjava3.subjects.BehaviorSubject;
  * Optional sync with our server. While it is off, this never connects to it.
  */
 public final class SyncManager {
+    /**
+     * What the launcher shows of the account.
+     */
     public static final class Profile {
         public final String name;
         /**
@@ -60,11 +63,17 @@ public final class SyncManager {
 
     private static final BehaviorSubject<Optional<Profile>> PROFILE = BehaviorSubject.createDefault(Optional.empty());
 
+    /**
+     * Loaded when it is needed first, see {@link #getState()}.
+     */
     private static SyncState state;
 
     private SyncManager() {
     }
 
+    /**
+     * What this computer knows about sync. Call {@link SyncState#save()} after changing it.
+     */
     public static synchronized SyncState getState() {
         if (state == null) {
             state = SyncState.load(FileSystem.SYNC);
@@ -72,6 +81,9 @@ public final class SyncManager {
         return state;
     }
 
+    /**
+     * @return if the user turned sync on, which doesn't mean that the server can be reached
+     */
     public static boolean isConnected() {
         return getState().token != null;
     }
@@ -83,6 +95,9 @@ public final class SyncManager {
         return PROFILE;
     }
 
+    /**
+     * Asks the server for the account and tells everyone who listens to {@link #getProfile()}.
+     */
     public static SyncApi.Account loadAccount() throws IOException {
         SyncApi.Account account = getApi().getAccount();
         PROFILE.onNext(Optional.of(new Profile(account.name == null ? account.id : account.name,
@@ -90,10 +105,16 @@ public final class SyncManager {
         return account;
     }
 
+    /**
+     * The server, signed in as this computer.
+     */
     public static SyncApi getApi() {
         return new SyncApi(getState().token);
     }
 
+    /**
+     * Turns sync on. What was known about an earlier account is forgotten.
+     */
     public static void connect(SyncApi.Connection connection) throws IOException {
         getState().disconnect();
         getState().token = connection.token;
@@ -109,6 +130,11 @@ public final class SyncManager {
         getState().save();
     }
 
+    /**
+     * Syncs everything the user chose. Takes long, so never call it on Swing's thread.
+     *
+     * @return what was copied, and what wasn't
+     */
     public static synchronized SyncRun sync() throws IOException {
         SyncRun run = new SyncRun(getApi(), getState(), FileSystem.TEMP);
         run.run(getItems(), SyncManager::createItem);
@@ -117,6 +143,9 @@ public final class SyncManager {
         return run;
     }
 
+    /**
+     * Everything on the server, by its key, also what isn't on this computer.
+     */
     public static Map<String, SyncRun.Remote> getRemotes() throws IOException {
         return SyncRun.getRemotes(getApi());
     }
@@ -147,10 +176,16 @@ public final class SyncManager {
         getState().forget(key);
     }
 
+    /**
+     * Copies something from the server into a file, without installing it.
+     */
     public static void download(SyncRun.Remote remote, Path target) throws IOException {
         new SyncRun(getApi(), getState(), FileSystem.TEMP).fetch(remote, target);
     }
 
+    /**
+     * Everything on this computer that the user chose to sync.
+     */
     private static List<SyncItem> getItems() {
         List<SyncItem> items = new ArrayList<>();
 
@@ -197,6 +232,13 @@ public final class SyncManager {
         return instance.map(i -> createFileItem(i.getRoot(), names.get(0), names.get(1), names.get(2))).orElse(null);
     }
 
+    /**
+     * Only the folders and files listed here are ever read or written.
+     *
+     * @param root the folder of the instance
+     * @param folder the name of that folder, which is the same on all computers
+     * @return null if this isn't something we sync
+     */
     private static SyncItem createFileItem(Path root, String kind, String folder, String name) {
         switch (kind) {
             case "worlds":
@@ -213,6 +255,11 @@ public final class SyncManager {
         }
     }
 
+    /**
+     * The names in a folder without hidden ones, or none if there is no such folder.
+     *
+     * @param folders if folders are wanted instead of files
+     */
     private static List<String> getNames(Path folder, boolean folders) {
         List<String> names = new ArrayList<>();
         if (Files.isDirectory(folder)) {

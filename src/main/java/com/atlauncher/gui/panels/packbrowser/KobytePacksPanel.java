@@ -45,6 +45,9 @@ import com.google.gson.reflect.TypeToken;
 
 import okhttp3.CacheControl;
 
+/**
+ * The Kobyte tab on the Packs page. All packs are in one list on our server, so it has no pages, sorting or filters.
+ */
 public class KobytePacksPanel extends PackBrowserPlatformPanel {
     GridBagConstraints gbc = new GridBagConstraints();
 
@@ -84,6 +87,11 @@ public class KobytePacksPanel extends PackBrowserPlatformPanel {
         }
     }
 
+    /**
+     * The packs with the search text in their name, in the order of the server.
+     *
+     * @param packs null if the server's list is empty
+     */
     static List<KobytePack> filter(List<KobytePack> packs, String search) {
         if (packs == null) {
             return new ArrayList<>();

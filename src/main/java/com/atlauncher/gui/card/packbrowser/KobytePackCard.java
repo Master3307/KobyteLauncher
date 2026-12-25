@@ -44,6 +44,9 @@ import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.utils.ImportPackUtils;
 
+/**
+ * One of our own packs on the Kobyte tab, with its picture, description and install button.
+ */
 public class KobytePackCard extends JPanel implements RelocalizationListener {
     private final KobytePack pack;
     private final JButton installButton = new JButton(GetText.tr("Install"));

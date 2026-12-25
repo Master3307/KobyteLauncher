@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -45,11 +45,17 @@ import okhttp3.HttpUrl;
  * which never leaves this class before that, so neither a copied link nor another program gets into the account.
  */
 public final class BrowserSignIn implements Closeable {
+    /**
+     * The only request that is answered: the website's, with the code, or without one if the user said no.
+     */
     private static final Pattern REQUEST = Pattern.compile("GET /(?:\\?code=([0-9A-Za-z]{1,64}))? HTTP/1\\.[01]");
 
     private final ServerSocket server;
     private final String secret;
 
+    /**
+     * Starts to listen on a free port of this computer. Close it when the user is done.
+     */
     public BrowserSignIn() throws IOException {
         byte[] random = new byte[32];
         new SecureRandom().nextBytes(random);

@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,6 +40,9 @@ import com.google.common.hash.Hashing;
 
 import okhttp3.HttpUrl;
 
+/**
+ * Plays the browser, which comes back to the launcher with or without a code.
+ */
 public class BrowserSignInTest {
     private static HttpUrl getValues(BrowserSignIn signIn) {
         return HttpUrl.get("http://localhost/?" + signIn.getAddress("My PC & more").split("#")[1]);

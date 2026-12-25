@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,6 +34,10 @@ public abstract class SyncItem {
      */
     public final String key;
 
+    /**
+     * @param kind what the user can turn on or off, such as "worlds"
+     * @param names where it belongs, such as the instance's folder and the world's
+     */
     protected SyncItem(String kind, String... names) {
         StringBuilder builder = new StringBuilder(kind);
         for (String name : names) {
@@ -42,6 +46,9 @@ public abstract class SyncItem {
         this.key = builder.toString();
     }
 
+    /**
+     * @return if this computer has it at the moment
+     */
     public abstract boolean exists();
 
     /**
@@ -66,6 +73,9 @@ public abstract class SyncItem {
      */
     public abstract boolean keepBoth(Path file) throws IOException;
 
+    /**
+     * Makes a name safe to use as one part of a {@link #key}.
+     */
     static String encode(String name) {
         try {
             String encoded = URLEncoder.encode(name, "UTF-8").replace("*", "%2A");

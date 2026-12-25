@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,6 +25,9 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * The lists of versions as Forge and NeoForge really write them, without asking their servers.
+ */
 public class LoaderVersionsTest {
     private static final List<String> NEOFORGE = Arrays.asList("0.25w14craftmine.3-beta", "20.2.88", "21.0.9-beta",
         "21.0.167", "21.1.2", "21.8.9", "21.8.57", "21.10.1", "26.1.0.0-alpha.1+snapshot-1", "26.4.0.34-beta",

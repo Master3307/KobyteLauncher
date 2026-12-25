@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,11 +32,26 @@ public interface SyncStorage {
         public long changed;
     }
 
+    /**
+     * Every file of the account, in any order.
+     */
     List<StoredFile> list() throws IOException;
 
+    /**
+     * Stores part of a file under a path, or replaces what is there.
+     *
+     * @param offset where the part starts, in bytes
+     * @param size how long the part is, in bytes
+     */
     void put(String path, Path file, long offset, long size) throws IOException;
 
+    /**
+     * Writes a stored file to the stream, which stays open.
+     */
     void get(String path, OutputStream out) throws IOException;
 
+    /**
+     * Deletes a stored file at once.
+     */
     void delete(String path) throws IOException;
 }

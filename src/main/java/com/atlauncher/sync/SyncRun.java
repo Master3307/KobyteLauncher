@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -47,6 +47,9 @@ public final class SyncRun {
      * Cloudflare refuses uploads over 100 MB, and our server those over 95 MB.
      */
     private static final long PART_SIZE = 90_000_000;
+    /**
+     * The key, the hash of the whole content, the number of this part and how many there are.
+     */
     private static final Pattern PART = Pattern.compile("(.+)/([0-9a-f]{64})-(\\d{1,5})-(\\d{1,5})");
 
     /**
@@ -72,14 +75,26 @@ public final class SyncRun {
             return versions.isEmpty() ? null : versions.get(0);
         }
 
+        /**
+         * @return if a complete version with this hash is on the server
+         */
         boolean has(String hash) {
             return versions.stream().anyMatch(version -> version.hash.equals(hash));
         }
     }
 
+    /**
+     * One content of an item, which can be in several parts.
+     */
     static final class Version {
         final String hash;
+        /**
+         * The number of each part and its path on the server, in order.
+         */
         final Map<Integer, String> parts = new TreeMap<>();
+        /**
+         * When its last part was uploaded, in milliseconds.
+         */
         long changed;
 
         Version(String hash) {
@@ -87,16 +102,25 @@ public final class SyncRun {
         }
     }
 
+    /**
+     * How many items were really sent, without those the server had already.
+     */
     public int uploaded = 0;
     public int downloaded = 0;
     /**
      * Items that two computers had changed.
      */
     public final List<String> conflicts = new ArrayList<>();
+    /**
+     * Items that couldn't be synced. The log says why.
+     */
     public final List<String> failed = new ArrayList<>();
 
     private final SyncStorage storage;
     private final SyncState state;
+    /**
+     * Where contents are kept while they are copied.
+     */
     private final Path temp;
     private final long partSize;
 
@@ -104,6 +128,9 @@ public final class SyncRun {
         this(storage, state, temp, PART_SIZE);
     }
 
+    /**
+     * Only for tests, which use small parts.
+     */
     SyncRun(SyncStorage storage, SyncState state, Path temp, long partSize) {
         this.storage = storage;
         this.state = state;
@@ -111,6 +138,9 @@ public final class SyncRun {
         this.partSize = partSize;
     }
 
+    /**
+     * Sorts the server's files into items and versions. Names this launcher didn't make are left out.
+     */
     public static Map<String, Remote> getRemotes(SyncStorage storage) throws IOException {
         Map<String, Remote> remotes = new TreeMap<>();
         Map<String, Version> versions = new HashMap<>();
@@ -182,6 +212,10 @@ public final class SyncRun {
         }
     }
 
+    /**
+     * Decides what happens to one item. Whether a side changed is told by what both had in common last time, so clocks
+     * that are wrong don't matter.
+     */
     private void sync(SyncItem item, Remote remote) throws IOException {
         Version newest = remote.getNewest();
 
@@ -232,6 +266,10 @@ public final class SyncRun {
         }
     }
 
+    /**
+     * Sends the parts the server doesn't have yet, then deletes everything older. In this order, there is always a
+     * complete version.
+     */
     private void upload(String key, Path content, String hash, Remote remote) throws IOException {
         long size = Files.size(content);
         long parts = Math.max(1, (size + partSize - 1) / partSize);
@@ -256,6 +294,9 @@ public final class SyncRun {
         }
     }
 
+    /**
+     * Replaces the item on this computer with a version from the server.
+     */
     private void download(SyncItem item, Version version) throws IOException {
         Path content = temp.resolve("sync-download");
         try {
@@ -268,6 +309,9 @@ public final class SyncRun {
         }
     }
 
+    /**
+     * Copies the newest version into a file, without changing anything on this computer.
+     */
     public void fetch(Remote remote, Path target) throws IOException {
         if (remote.getNewest() == null) {
             throw new IOException("The upload of " + remote.key + " isn't complete");
@@ -275,6 +319,9 @@ public final class SyncRun {
         fetch(remote.getNewest(), target);
     }
 
+    /**
+     * Puts the parts together and checks that the result is what was uploaded.
+     */
     private void fetch(Version version, Path target) throws IOException {
         try (OutputStream out = Files.newOutputStream(target)) {
             for (String part : version.parts.values()) {
@@ -287,6 +334,9 @@ public final class SyncRun {
         }
     }
 
+    /**
+     * Deletes an item from the server, with all its versions. Copies on computers stay.
+     */
     public static void delete(SyncStorage storage, Remote remote) throws IOException {
         for (String path : remote.paths) {
             storage.delete(path);

@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,6 +35,11 @@ import org.mini2Dx.gettext.GetText;
 
 /** Shows a colour and a menu with others: basic ones, any other, or the one of the theme (null). */
 public final class ColourButton extends JButton {
+    /**
+     * @param text the button's text, also the title of the window with all colours
+     * @param current what is shown at the moment, asked each time the button is drawn
+     * @param onPick gets the new colour, or null for the theme's
+     */
     public ColourButton(String text, Supplier<Color> current, Consumer<Color> onPick) {
         super(text, new Swatch(current));
 
@@ -72,6 +77,9 @@ public final class ColourButton extends JButton {
         menu.add(item);
     }
 
+    /**
+     * A small square in a colour.
+     */
     private static final class Swatch implements Icon {
         private final Supplier<Color> colour;
 

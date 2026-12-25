@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,8 +38,17 @@ import com.google.gson.JsonParseException;
  * What this computer knows about sync, saved in configs/sync.json. This file is never synced itself.
  */
 public final class SyncState {
+    /**
+     * The state both sides were in after the last sync.
+     */
     static final class Known {
+        /**
+         * The hash of the content on the server.
+         */
         String version;
+        /**
+         * See {@link SyncItem#getFingerprint()}.
+         */
         String fingerprint;
 
         Known(String version, String fingerprint) {
@@ -52,7 +61,13 @@ public final class SyncState {
      * The key to the user's synced files, null while sync is off.
      */
     public String token;
+    /**
+     * What the user chose to sync. The kinds are in {@link com.atlauncher.managers.SyncManager}.
+     */
     public Set<String> kinds = new TreeSet<>(Arrays.asList("settings", "packs"));
+    /**
+     * In milliseconds, or 0 if there was none yet.
+     */
     public long lastSync;
     /**
      * Which version of each item this computer and the server had in common last.
@@ -61,6 +76,9 @@ public final class SyncState {
 
     private transient Path file;
 
+    /**
+     * Reads the file, or starts with sync turned off if there is none or it is broken.
+     */
     public static SyncState load(Path file) {
         SyncState state = null;
         if (Files.exists(file)) {
@@ -76,6 +94,9 @@ public final class SyncState {
         return state;
     }
 
+    /**
+     * Treats an item as if it had never been on this computer.
+     */
     public void forget(String key) {
         known.remove(key);
     }
@@ -89,6 +110,9 @@ public final class SyncState {
         known.clear();
     }
 
+    /**
+     * Writes a new file first and then swaps it, so that a crash can't leave half a file.
+     */
     public void save() throws IOException {
         Path fresh = file.resolveSibling(file.getFileName() + ".new");
         Files.deleteIfExists(fresh);

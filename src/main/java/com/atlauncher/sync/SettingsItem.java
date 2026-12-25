@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,6 +38,9 @@ import com.google.gson.JsonParseException;
  * computers or are secret. Never add commands either: whoever gets into the server could run programs with them.
  */
 public final class SettingsItem extends SyncItem {
+    /**
+     * Fields of {@link Settings}. The server gets them under the same names, so renaming one there loses it here.
+     */
     private static final String[] NAMES = { "language", "theme", "dateFormat", "instanceTitleFormat",
         "defaultInstanceSorting", "selectedTabOnStartup", "showPackNameAndVersion", "keepLauncherOpen",
         "enableConsole", "enableTrayMenu", "disableCustomFonts", "useRecycleBin", "defaultModPlatform",
@@ -66,6 +69,9 @@ public final class SettingsItem extends SyncItem {
         Files.write(file, getContent().getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Takes over what this version of the launcher knows and leaves the rest, which may come from a newer one.
+     */
     @Override
     public void read(Path file) throws IOException {
         try {
@@ -104,6 +110,9 @@ public final class SettingsItem extends SyncItem {
         return false;
     }
 
+    /**
+     * The settings as JSON, always in the same order, so that equal settings have the same fingerprint.
+     */
     private static String getContent() {
         JsonObject content = new JsonObject();
         try {

@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -89,6 +89,9 @@ public final class PackItem extends SyncItem {
         }
     }
 
+    /**
+     * Writes the modrinth.index.json of this instance. Disabled mods are left out.
+     */
     private String getContent() {
         ModrinthModpackManifest manifest = new ModrinthModpackManifest();
         manifest.formatVersion = 1;

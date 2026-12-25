@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,6 +33,9 @@ import org.junit.jupiter.api.Test;
 
 import com.atlauncher.data.LauncherVersion;
 
+/**
+ * Only a list signed with our key may be used for an update.
+ */
 public class LauncherUpdateTest {
     private static final String JSON = "{\"version\":\"3.5.0.1\",\"date\":\"2027-01-01\",\"stores\":[],\"files\":["
         + "{\"format\":\"windows-portable\",\"url\":\"/files/a.exe\",\"size\":5,\"sha256\":\"aa\"},"

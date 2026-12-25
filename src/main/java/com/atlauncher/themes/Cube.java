@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -42,15 +42,27 @@ import com.atlauncher.utils.Utils;
  * brand page, see website/src/brandColours.ts.
  */
 public final class Cube {
+    /**
+     * The colours in our picture files, see branding/make.mjs.
+     */
     private static final Color ORANGE = new Color(0xF57900);
     private static final Color GREY = new Color(0x6A6A6A);
+    /**
+     * The files that get other colours when the launcher loads them.
+     */
     private static final List<String> PICTURES = Arrays.asList("/assets/image/icon.png", "/assets/image/icon-osx.png",
         "/assets/image/default-image.png", "/assets/image/modpack-platform/kobyte.png");
+    /**
+     * Icons that were made already, by their file and colours, or by their theme.
+     */
     private static final Map<String, ImageIcon> ICONS = new ConcurrentHashMap<>();
 
     private Cube() {
     }
 
+    /**
+     * The block in the middle.
+     */
     public static Color getBlock() {
         return choose(App.settings == null ? null : App.settings.cubeBlockColour, "Cube.block", ORANGE);
     }
@@ -60,15 +72,26 @@ public final class Cube {
         return choose(App.settings == null ? null : App.settings.cubeCubesColour, "Cube.cubes", GREY);
     }
 
+    /**
+     * The user's own colour, else the theme's, else our logo's.
+     *
+     * @param own null if the user picked none
+     */
     private static Color choose(Color own, String key, Color fallback) {
         Color colour = own != null ? own : UIManager.getColor(key);
         return colour != null ? colour : fallback;
     }
 
+    /**
+     * @return if this picture shows the logo and has to be recoloured
+     */
     public static boolean isIn(String path) {
         return PICTURES.contains(path);
     }
 
+    /**
+     * A picture with the logo in its present colours, at its full size.
+     */
     public static ImageIcon getIcon(String path) {
         return ICONS.computeIfAbsent(path + getBlock().getRGB() + getCubes().getRGB(),
             key -> new ImageIcon(Utils.getImage(path)));
@@ -105,6 +128,9 @@ public final class Cube {
         });
     }
 
+    /**
+     * A copy of a picture with the logo, in its present colours.
+     */
     public static BufferedImage recolour(BufferedImage image) {
         return recolour(image, getBlock(), getCubes());
     }
@@ -132,6 +158,9 @@ public final class Cube {
             | part(grey, orange, isGrey, block.getBlue(), cubes.getBlue());
     }
 
+    /**
+     * One of red, green and blue.
+     */
     private static int part(int grey, double orange, double isGrey, int block, int cubes) {
         double cube = grey + ((double) cubes * grey / GREY.getRed() - grey) * isGrey;
         return (int) Math.min(255, Math.round(cube + block * orange));

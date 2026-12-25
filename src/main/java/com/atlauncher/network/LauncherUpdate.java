@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -45,11 +45,23 @@ import okhttp3.Response;
 @Json
 public class LauncherUpdate {
     private String version;
+    /**
+     * One for each way to get the launcher, such as the jar and the Windows setup.
+     */
     private List<ReleaseFile> files;
 
+    /**
+     * One download of a release.
+     */
     @Json
     public static class ReleaseFile {
+        /**
+         * The names are in scripts/release.mjs.
+         */
         private String format;
+        /**
+         * Without the server, because that is in our own constants.
+         */
         private String url;
         private long size;
         private String sha256;
@@ -67,15 +79,28 @@ public class LauncherUpdate {
         }
     }
 
+    /**
+     * @return if we have a key to check releases with; until then the launcher never looks for updates
+     */
     public static boolean isEnabled() {
         return !Constants.UPDATE_SERVER.isEmpty() && !Constants.UPDATE_PUBLIC_KEY.isEmpty();
     }
 
+    /**
+     * Downloads the newest release and checks who signed it.
+     *
+     * @throws GeneralSecurityException if it isn't signed with our key; never use it then
+     */
     public static LauncherUpdate getLatest() throws IOException, GeneralSecurityException {
         String url = Constants.UPDATE_SERVER + "/files/latest.json";
         return parse(get(url), get(url + ".sig"), Constants.UPDATE_PUBLIC_KEY);
     }
 
+    /**
+     * Checks the signature before anything is read from the file.
+     *
+     * @param publicKey the X.509 key in Base64, as in {@link Constants#UPDATE_PUBLIC_KEY}
+     */
     static LauncherUpdate parse(byte[] json, byte[] signature, String publicKey) throws GeneralSecurityException {
         PublicKey key = KeyFactory.getInstance("EC")
             .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKey)));
@@ -89,6 +114,9 @@ public class LauncherUpdate {
         return Gsons.DEFAULT.fromJson(new String(json, StandardCharsets.UTF_8), LauncherUpdate.class);
     }
 
+    /**
+     * Always asks the server, because an old list with a valid signature would hide an update.
+     */
     private static byte[] get(String url) throws IOException {
         Request request = new Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build();
         try (Response response = Network.CLIENT.newCall(request).execute()) {
@@ -99,6 +127,9 @@ public class LauncherUpdate {
         }
     }
 
+    /**
+     * The version of the release, which is never a beta.
+     */
     public LauncherVersion getVersion() {
         int[] parts = Arrays.stream(version.split("\\.")).mapToInt(Integer::parseInt).toArray();
         return new LauncherVersion(parts[0], parts[1], parts[2], parts[3]);

@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -66,10 +66,16 @@ import com.atlauncher.managers.LogManager;
  * barely react to clicks on Wayland. The desktop draws the menu itself, from the entries of our {@link TrayMenu}.
  */
 public final class LinuxTrayIcon {
+    /**
+     * The part of the desktop that collects the icons.
+     */
     private static final String WATCHER = "org.kde.StatusNotifierWatcher";
     private static final String ITEM = "org.kde.StatusNotifierItem";
     private static final String ITEM_PATH = "/StatusNotifierItem";
     private static final String MENU_PATH = "/MenuBar";
+    /**
+     * The type of an entry in D-Bus's own writing: its number, its properties and the entries below it.
+     */
     private static final String LAYOUT_SIGNATURE = "(ia{sv}av)";
 
     private LinuxTrayIcon() {
@@ -117,11 +123,17 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * Tells the desktop that there is an icon.
+     */
     private static void register(DBusConnection bus) throws DBusException {
         bus.getRemoteObject(WATCHER, "/StatusNotifierWatcher", StatusNotifierWatcher.class)
             .RegisterStatusNotifierItem(bus.getUniqueName());
     }
 
+    /**
+     * With the automatic colour, shows ours in colour if all the others are.
+     */
     private static void matchOtherIcons(DBusConnection bus, Item item) {
         if (item.colour != TrayIconColour.AUTOMATIC) {
             return;
@@ -213,11 +225,17 @@ public final class LinuxTrayIcon {
         return coloured * 5 < visible;
     }
 
+    /**
+     * What we call on the desktop. The names of methods are given by the protocol, here and below.
+     */
     @DBusInterfaceName(WATCHER)
     public interface StatusNotifierWatcher extends DBusInterface {
         void RegisterStatusNotifierItem(String service);
     }
 
+    /**
+     * What the desktop calls when the user does something with the icon.
+     */
     @DBusInterfaceName(ITEM)
     public interface StatusNotifierItem extends DBusInterface {
         void Activate(int x, int y);
@@ -228,6 +246,9 @@ public final class LinuxTrayIcon {
 
         void Scroll(int delta, String orientation);
 
+        /**
+         * Tells the desktop that the picture has changed.
+         */
         class NewIcon extends DBusSignal {
             public NewIcon(String path) throws DBusException {
                 super(path);
@@ -235,6 +256,9 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * What the desktop calls to draw the menu and to tell us what was clicked.
+     */
     @DBusInterfaceName("com.canonical.dbusmenu")
     public interface DBusMenu extends DBusInterface {
         Pair<UInt32, Layout> GetLayout(int parentId, int recursionDepth, List<String> propertyNames);
@@ -248,6 +272,9 @@ public final class LinuxTrayIcon {
         boolean AboutToShow(int id);
     }
 
+    /**
+     * Two values in one answer.
+     */
     public static final class Pair<A, B> extends Tuple {
         @Position(0)
         public final A first;
@@ -260,6 +287,9 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * An entry of the menu with everything below it.
+     */
     public static final class Layout extends Struct {
         @Position(0)
         public final int id;
@@ -275,6 +305,9 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * The properties of an entry, without those below it.
+     */
     public static final class ItemProperties extends Struct {
         @Position(0)
         public final int id;
@@ -287,6 +320,9 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * A picture as the protocol wants it: four bytes for each pixel, alpha first.
+     */
     public static final class Pixmap extends Struct {
         @Position(0)
         public final int width;
@@ -302,6 +338,9 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * An object whose properties other programs can read.
+     */
     private abstract static class ExportedObject implements Properties {
         protected final Map<String, Variant<?>> properties = new ConcurrentHashMap<>();
 
@@ -327,7 +366,13 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * The icon itself.
+     */
     public static final class Item extends ExportedObject implements StatusNotifierItem {
+        /**
+         * The one-colour picture in the resources, and the name the desktop finds it by.
+         */
         private static final String SYMBOL = "kobyte-launcher-symbolic";
         private static final Path SYMBOL_FOLDER = FileSystem.TEMP.resolve("tray");
 
@@ -346,6 +391,9 @@ public final class LinuxTrayIcon {
             properties.put("Menu", new Variant<>(new DBusPath(MENU_PATH)));
         }
 
+        /**
+         * Follows the user's setting. Call {@link #announce} afterwards.
+         */
         void setColour(TrayIconColour colour) {
             this.colour = colour;
             // the desktop gives the symbol the text colour of its panel; without a name, it takes the picture
@@ -354,11 +402,17 @@ public final class LinuxTrayIcon {
             setPicture();
         }
 
+        /**
+         * Draws the picture again, because the theme can change its colours.
+         */
         void setPicture() {
             properties.put("IconPixmap",
                 new Variant<>(Collections.singletonList(createPixmap(colour.getImage(64))), "a(iiay)"));
         }
 
+        /**
+         * The desktop can only read the symbol from a real file, not from our jar.
+         */
         private static boolean saveSymbol() {
             try (InputStream symbol = App.class.getResourceAsStream("/assets/image/" + SYMBOL + ".svg")) {
                 Files.createDirectories(SYMBOL_FOLDER);
@@ -412,10 +466,16 @@ public final class LinuxTrayIcon {
         }
     }
 
+    /**
+     * The menu of the icon, made from the Swing menu that other systems show.
+     */
     public static final class Menu extends ExportedObject implements DBusMenu {
         private final TrayMenu menu;
         // an entry's number is its place in this list, 0 is the menu itself
         private final List<Component> entries = new ArrayList<>();
+        /**
+         * Grows whenever the desktop has to read the entries again.
+         */
         private int revision = 0;
 
         public Menu(TrayMenu menu) {
@@ -476,10 +536,16 @@ public final class LinuxTrayIcon {
             return MENU_PATH;
         }
 
+        /**
+         * The entry with this number, or the menu if the desktop asks for one that is gone.
+         */
         private Component getEntry(int id) {
             return id >= 0 && id < entries.size() ? entries.get(id) : menu;
         }
 
+        /**
+         * @param depth how many levels below the entry are wanted, -1 for all
+         */
         private Layout createLayout(Component entry, int depth) {
             if (!entries.contains(entry)) {
                 entries.add(entry);
@@ -495,6 +561,9 @@ public final class LinuxTrayIcon {
             return new Layout(entries.indexOf(entry), describe(entry), children);
         }
 
+        /**
+         * The entries directly below this one.
+         */
         private static Component[] getChildren(Component entry) {
             if (entry instanceof JMenu) {
                 return ((JMenu) entry).getMenuComponents();
@@ -503,6 +572,9 @@ public final class LinuxTrayIcon {
             return entry instanceof JPopupMenu ? ((JPopupMenu) entry).getComponents() : new Component[0];
         }
 
+        /**
+         * What the desktop has to know to draw an entry.
+         */
         private static Map<String, Variant<?>> describe(Component entry) {
             Map<String, Variant<?>> properties = new HashMap<>();
 
@@ -522,6 +594,9 @@ public final class LinuxTrayIcon {
             return properties;
         }
 
+        /**
+         * D-Bus calls us on its own thread, but Swing's menu may only be read on Swing's. Waits until it is done.
+         */
         private static void onSwingThread(Runnable runnable) {
             try {
                 if (SwingUtilities.isEventDispatchThread()) {

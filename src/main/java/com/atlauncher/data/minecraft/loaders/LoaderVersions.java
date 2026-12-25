@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -48,6 +48,9 @@ import okhttp3.CacheControl;
  * Gets the versions of every mod loader and server directly from the projects that make them.
  */
 public final class LoaderVersions {
+    /**
+     * NeoForge's first versions were still a copy of Forge and are kept in another place.
+     */
     private static final String NEOFORGE_FIRST_MINECRAFT = "1.20.1";
 
     private LoaderVersions() {}
@@ -64,6 +67,9 @@ public final class LoaderVersions {
         }
     }
 
+    /**
+     * Like {@link #getChoosable}, but tells why it didn't work. Versions turned off in config.json are left out.
+     */
     public static List<LoaderVersion> fetchChoosable(LoaderType type, String minecraft) throws IOException {
         List<String> disabledVersions = ConfigManager.getConfigItem(
             "loaders." + type.name().toLowerCase(Locale.ENGLISH).replace("_", "") + ".disabledVersions",
@@ -106,6 +112,9 @@ public final class LoaderVersions {
         return metadata;
     }
 
+    /**
+     * The class that installs Forge, which changed how it works for Minecraft 1.5 and 1.13.
+     */
     public static String getForgeClassName(String minecraft) {
         String name = "ForgeLoader";
 
@@ -118,6 +127,9 @@ public final class LoaderVersions {
         return "com.atlauncher.data.minecraft.loaders.forge." + name;
     }
 
+    /**
+     * What the Paper loader needs to download a build of the server.
+     */
     public static Map<String, Object> getPaperMetadata(String minecraft, String build) throws Exception {
         JsonObject download = request(Constants.PAPER_META + minecraft + "/builds/" + build, JsonObject.class)
             .getAsJsonObject("downloads").getAsJsonObject("server:default");
@@ -131,6 +143,9 @@ public final class LoaderVersions {
         return metadata;
     }
 
+    /**
+     * What the Purpur loader needs to download a build of the server.
+     */
     public static Map<String, Object> getPurpurMetadata(String minecraft, String build) throws Exception {
         String url = Constants.PURPUR_META + minecraft + "/" + build;
 
@@ -143,6 +158,9 @@ public final class LoaderVersions {
         return metadata;
     }
 
+    /**
+     * Every version for a Minecraft version, newest first. Empty if the project doesn't support it.
+     */
     private static List<LoaderVersion> fetch(LoaderType type, String minecraft) throws IOException {
         try {
             switch (type) {
@@ -183,6 +201,12 @@ public final class LoaderVersions {
         }
     }
 
+    /**
+     * Turns Forge's list, which is oldest first, into versions.
+     *
+     * @param rawVersions names with Minecraft's version in front, such as 1.20.1-47.2.0
+     * @param recommended the version Forge recommends, or null
+     */
     static List<LoaderVersion> parseForge(List<String> rawVersions, String recommended) {
         List<LoaderVersion> versions = rawVersions.stream().map(raw -> {
             String version = raw.split("-")[1];
@@ -212,6 +236,9 @@ public final class LoaderVersions {
             .collect(Collectors.toList());
     }
 
+    /**
+     * The address of Fabric, Quilt or Legacy Fabric, which all answer in the same way.
+     */
     private static String getMetaUrl(LoaderType type) {
         return (type == LoaderType.FABRIC ? Constants.FABRIC_META
             : type == LoaderType.QUILT ? Constants.QUILT_META : Constants.LEGACY_FABRIC_META) + "versions/loader/";
@@ -237,6 +264,9 @@ public final class LoaderVersions {
         return response;
     }
 
+    /**
+     * The projects' servers are asked again after ten minutes.
+     */
     private static CacheControl cache() {
         return new CacheControl.Builder().maxStale(10, TimeUnit.MINUTES).build();
     }

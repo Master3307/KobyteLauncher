@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,6 +27,9 @@ import org.junit.jupiter.api.Test;
 
 import com.google.common.primitives.Bytes;
 
+/**
+ * Tells icons in one colour from coloured ones.
+ */
 public class LinuxTrayIconTest {
     @Test
     public void testOnlyIconsThatAreMostlyColouredCountAsColoured() {

@@ -1,6 +1,6 @@
 /*
- * ATLauncher - https://github.com/ATLauncher/ATLauncher
- * Copyright (C) 2013-2022 ATLauncher
+ * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
+ * Copyright (C) 2026 Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,6 +40,10 @@ public final class FileItem extends SyncItem {
     private final Path path;
     private final boolean folder;
 
+    /**
+     * @param folder if it is a folder, which is packed into one zip
+     * @param kind see {@link SyncItem#SyncItem}
+     */
     public FileItem(Path path, boolean folder, String kind, String... names) {
         super(kind, names);
         this.path = path;
@@ -51,6 +55,9 @@ public final class FileItem extends SyncItem {
         return folder ? Files.isDirectory(path) : Files.isRegularFile(path);
     }
 
+    /**
+     * From names, sizes and times only, because reading whole worlds each time would take too long.
+     */
     @Override
     public String getFingerprint() throws IOException {
         StringBuilder builder = new StringBuilder();
@@ -84,6 +91,9 @@ public final class FileItem extends SyncItem {
         unpackTo(file, path);
     }
 
+    /**
+     * Puts the downloaded one next to ours, as "World (2)". It is synced as its own item from then on.
+     */
     @Override
     public boolean keepBoth(Path file) throws IOException {
         String name = path.getFileName().toString();
@@ -101,6 +111,10 @@ public final class FileItem extends SyncItem {
         return true;
     }
 
+    /**
+     * Replaces a file or folder in one step, as far as the system allows it. If something goes wrong, the old one comes
+     * back.
+     */
     private void unpackTo(Path file, Path target) throws IOException {
         Files.createDirectories(target.getParent());
         Path fresh = target.resolveSibling(".sync-new");

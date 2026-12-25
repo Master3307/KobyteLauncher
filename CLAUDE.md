@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-This is a fork of ATLauncher, a Minecraft launcher (Java Swing desktop app), being turned into **Kobyte Launcher**. Visible names are Kobyte's. Java packages and licence headers are still ATLauncher's; its servers are no longer used. The roadmap is in `PLAN.md`, which is gitignored and may be missing; read it first if it exists. `upstream` is ATLauncher's repository, so keep changes to inherited files small to make merges easier.
+This is a fork of ATLauncher, a Minecraft launcher (Java Swing desktop app), being turned into **Kobyte Launcher**. Visible names are Kobyte's. Java packages and the licence headers of inherited files are still ATLauncher's, and new files get ours from `LICENSEHEADER`; its servers are no longer used. The roadmap is in `PLAN.md`, which is gitignored and may be missing; read it first if it exists. `upstream` is ATLauncher's repository, so keep changes to inherited files small to make merges easier.
 
 ## Commands
 
@@ -23,6 +23,7 @@ Website (from `website/`, pnpm only): `pnpm dev`, `pnpm build`, `pnpm preview`, 
 ## Constraints
 
 - Compiled with JDK 17 but limited to Java 8 APIs and bytecode. Several dependencies are pinned for this reason; see the comments in `build.gradle` before updating them.
+- Comment what we write in the usual form: Javadoc in Java, `/** */` in TypeScript and JavaScript, a line at the top of scripts and styles. Say what it is for, why, and what surprises, not what the code says anyway. In inherited files, only comment our own parts.
 - Wrap text shown to users in `GetText.tr("...")`. Classes with visible text implement `RelocalizationListener` and set it again in `onRelocalization()`.
 - Forks must not use ATLauncher's Microsoft client ID, CurseForge API key, Mixpanel token, CDN or packs. The IDs and addresses are in `constants/Constants.java`. The Microsoft ID and CurseForge key are empty until ours are approved: nobody can sign in, the window says "Demo", and CurseForge is off in `config.json`.
 - `CHANGELOG.md` lists unreleased changes only, in lines of about 100 characters. The version is in `src/main/resources/version` (`Reserved.Major.Minor.Revision[.Beta]`). It is our own numbering from 0.1.0.0 on; keep it when merging ATLauncher's 3.4 versions.
