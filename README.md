@@ -5,7 +5,7 @@
   </picture></a>
 </h1>
 
-<p align="center">Finds, installs and updates modpacks for Minecraft: Java Edition, and keeps each one separate</p>
+<p align="center">Install a modpack for Minecraft: Java Edition and play. The launcher takes care of the rest.</p>
 
 <p align="center">
   <a href="https://github.com/Master3307/KobyteLauncher/releases"><img src="https://img.shields.io/badge/status-in%20development-f57900?labelColor=1c1c1c&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0zNSAtNDAgNzAgODAiPjxwYXRoIGZpbGw9IiNmZmE2NGQiIGQ9Ik0wLTQwIDM0LjYtMjAgMCAwLTM0LjYtMjB6Ii8%2BPHBhdGggZmlsbD0iI2Y1NzkwMCIgZD0iTS0zNC42LTIwIDAgMFY0MEwtMzQuNiAyMHoiLz48cGF0aCBmaWxsPSIjYTg1NDAwIiBkPSJNMzQuNi0yMCAwIDBWNDBMMzQuNiAyMHoiLz48L3N2Zz4%3D" alt="Status: in development"></a>

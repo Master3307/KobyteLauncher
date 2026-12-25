@@ -74,8 +74,8 @@ The launcher is only in English so far.
 ## Keys and addresses
 
 They are in `src/main/java/com/atlauncher/constants/Constants.java`. The CurseForge key and the Microsoft client ID still
-belong to ATLauncher and must be replaced before the first release. Crash reports go to the address in `SENTRY_DSN`; while
-it is empty, none can be sent.
+belong to ATLauncher and must be replaced before the first release. Crash reports go to our own server, to the
+address in `SENTRY_DSN`.
 
 If you make your own fork, use your own keys and servers.
 
@@ -88,3 +88,11 @@ small ones and Revision when you only fix bugs. `.Beta` at the end marks a versi
 2. Build the files and add them to the release folder. `node scripts/release.mjs --help` shows the steps.
 3. Upload them with `server/deploy/deploy.sh files`.
 4. Start the "Application" workflow by hand on GitHub.
+
+## Add one of our own packs
+
+They appear in the launcher under Packs, in the Kobyte tab.
+
+1. Export the pack in the launcher in the Modrinth format. Only include files that may be shared.
+2. Open the dashboard at https://kobyte.master3307.org/admin/, choose Packs and upload the file. Nobody sees it yet.
+3. Check the page of the pack, add a picture and publish it. Later versions work the same way.

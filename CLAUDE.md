@@ -37,8 +37,9 @@ Paths are below `src/main/java/com/atlauncher/`.
 - **Installing:** every source (Modrinth, CurseForge, FTB, Technic, MultiMC, vanilla) has a subclass of `data/installables/Installable`. They all end in `workers/InstanceInstaller`, a large `SwingWorker` that also handles updates and servers. Mod loaders implement `data/minecraft/loaders/Loader`.
 - **Network:** use `network/Download` for files and `network/NetworkClient` for JSON; both use the shared OkHttp clients in `Network`. `LoaderVersions` gets the versions of every loader from its maker. A few files for old Minecraft versions are on our own server in `/files/launcher` (`release/launcher/` here). Platform APIs are in `utils/*Api.java`.
 - **Switches:** `ConfigManager.getConfigItem("some.key", default)` reads `src/main/resources/config.json`, which turns platforms, loaders and other features on or off. Nothing is loaded from a server.
-- **Sync:** optional, off by default. `managers/SyncManager` lists what can be synced, `sync/SyncRun` compares it with the server and keeps both when two computers changed the same thing, `sync/SyncApi` talks to `server/sync.mjs`. Never sync accounts, or anything that came from CurseForge's API.
-- **Tray:** `dbus/LinuxTrayIcon` speaks the desktop's own protocol on Linux, other systems use Java's tray. Both show `gui/TrayMenu`.
+- **Sync:** optional, off by default. `managers/SyncManager` lists what can be synced, `sync/SyncRun` compares it with the server and keeps both when two computers changed the same thing, `sync/SyncApi` talks to `server/sync.mjs`. `sync/BrowserSignIn` waits on 127.0.0.1 until the user allows the launcher on the website's `/app` page. Never sync accounts, or anything that came from CurseForge's API.
+- **Tray:** `dbus/LinuxTrayIcon` speaks the desktop's own protocol on Linux, other systems use Java's tray. Both show `gui/TrayMenu`; `data/TrayIconColour` is the setting for its colour.
+- **Our own packs:** the Kobyte tab on the Packs page reads `/files/packs/packs.json` on our server, which the dashboard (`server/admin.mjs`) writes. They are normal `.mrpack` files.
 - **No tracking:** `network/Analytics` is an empty stub, kept so the files calling it match upstream. When merging upstream, keep it empty and don't bring back pack or launch counters. Crash reports (`network/ErrorReporting`) need the user's consent (`Settings.enableErrorReporting`, off by default) and a `SENTRY_DSN`, which is empty for now.
 - **Updates and releases:** `network/LauncherUpdate` reads `/files/latest.json` from our own server and checks its signature; it is off while `Constants.UPDATE_PUBLIC_KEY` is empty. `scripts/release.mjs` signs and lists versions.
 - **UI:** Swing with FlatLaf. Newer tabs separate the view (`gui/tabs`) from a view model (`viewmodel/base` interfaces, `viewmodel/impl`) with RxJava; observe on `SwingSchedulers.edt()`. Older UI calls managers directly. `evnt/` has the listeners for theme, language and settings changes.
@@ -48,11 +49,15 @@ UI tests in `src/test/java/ui` start the whole launcher against a mock server th
 
 ## Server
 
-`server/` has the optional sync server (one file, Node.js only, `node --test server/sync.test.mjs`) and the setup of the container that serves https://kobyte.master3307.org. See `server/README.md`; `server/deploy/deploy.sh` publishes the website, so run it only when asked.
+`server/` needs only Node.js, no packages. `sync.mjs` is public: accounts, sync and crash reports (`crashes.mjs`). `admin.mjs` is the dashboard's server: it runs as its own user, signs in with password and app code, publishes packs (`mrpack.mjs` checks them) and asks the sync server for accounts and crashes over a local socket. `shared.mjs` has the parts both use. Test with `node --test server/*.test.mjs`; `node server/dev.mjs` starts both with made-up data in `testServer/`. `deploy/` sets up the container that serves https://kobyte.master3307.org. See `server/README.md`; `server/deploy/deploy.sh` publishes the website, so run it only when asked.
+
+## Dashboard and Android app
+
+`app/` (pnpm) has two pages that share the website's styles and parts: `admin/` is the dashboard, `phone/` the Android app, a Capacitor shell in `android/` around the website's manager. `#platform` in `website/src/manager/` is `web.ts` on the website and `phone/android.ts` in the app. See `app/README.md`.
 
 ## Website architecture
 
-`website/` is React rendered to plain HTML at build time. `prerender.js` renders each entry in `src/render.tsx` into `dist/<page>.html`, and the German version into `dist/de/`; `vite.config.ts` does the same for `pnpm dev`. Pages work without JavaScript. They only load `public/theme.js` (light/dark switch), and the download page also loads `/files/latest.json` and `versions.json` once `released` in `src/config.ts` is `true`.
+`website/` is React rendered to plain HTML at build time. `prerender.js` renders each entry in `src/render.tsx` into `dist/<page>.html`, and the German version into `dist/de/`; `vite.config.ts` does the same for `pnpm dev`. Pages work without JavaScript. They only load `public/theme.js` (light/dark switch), the download page also loads `/files/latest.json` and `versions.json` once `released` in `src/config.ts` is `true`, and `/app` ("My Kobyte", `src/manager/`) needs JavaScript.
 
 - Every page exists in English (`/`) and German (`/de`). Short texts are in `src/text.ts`; `Privacy` and `Support` have a separate `.de.tsx` file. Change both languages together.
 - Documentation pages are in `src/docs/`, with English and German side by side. Bold words are the launcher's own labels, so update them when a label or feature changes.
@@ -60,4 +65,4 @@ UI tests in `src/test/java/ui` start the whole launcher against a mock server th
 - The contact address is defined only in `package.json` (`bugs.email`), the disclaimer only in `components/Disclaimer.tsx`.
 - The privacy page describes what the launcher really does. When you change the hosts it contacts, stored data, sign-in or statistics, update `src/pages/Privacy.tsx`, `Privacy.de.tsx` and `privacyUpdated` in `src/config.ts`.
 - Mark undecided facts with `<Open>`. `pnpm check:live` fails until none are left.
-- No trackers, cookies, or fonts and scripts from other sites. Ask before adding a dependency.
+- No trackers, no cookies except the one for signing in, no fonts or scripts from other sites. Ask before adding a dependency.
