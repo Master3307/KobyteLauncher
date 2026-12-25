@@ -31,6 +31,13 @@ export function Home({ lang }: { lang: Lang }) {
       </div>
 
       <div className="wrap home-sections">
+        <section aria-labelledby="about-title">
+          <h2 id="about-title">{t.aboutTitle}</h2>
+          {t.about.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </section>
+
         <section aria-labelledby="features-title">
           <h2 id="features-title">{t.featuresTitle}</h2>
           <dl className="rows">
