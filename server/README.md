@@ -11,10 +11,22 @@ Everything that has to last is on the emergency HDD in `/mnt/emergency-hdd/Kobyt
 
 ## Update it
 
-From the home network. Each command prints a line to run on the Proxmox host.
+**The website updates itself.** After a push to `master`, GitHub runs the checks, saves the finished pages in the branch `site`
+and calls <https://kobyte.master3307.org/hook>. `hook.mjs` downloads that branch and puts it online, all within about two
+minutes. If something goes wrong, the old website stays: `pct exec 107 -- journalctl -u kobyte-hook`. It also looks once an hour
+by itself, in case the server was off when GitHub called.
+
+This only happens when something in `website/`, `app/` or `server/` changed (`.github/workflows/website.yml`). To go back to an
+older website, run its checks again on GitHub. Never edit the branch `site` by hand, it is replaced each time.
+
+The call is signed with the text in `/etc/kobyte/hook-secret` in the container. GitHub has the same one under Settings →
+Webhooks (content type `application/json`, only the event "push").
+
+**The servers and the dashboard don't**, because they can reach accounts and packs. From the home network, each command prints a
+line to run on the Proxmox host:
 
 ```sh
-server/deploy/deploy.sh         # website, sync server and dashboard
+server/deploy/deploy.sh         # sync server, dashboard, website updates
 server/deploy/deploy.sh files   # launcher versions, and files for old Minecraft versions, from release/
 ```
 
@@ -75,3 +87,4 @@ saves one, keeps at most 20 per crash and deletes them after 90 days.
     (mode `0400`), put the tunnel's ID into `deploy/cloudflared.yml` and run
     `cloudflared tunnel route dns ID kobyte.master3307.org`.
 4.  Run `deploy/deploy.sh`.
+5.  Add the webhook on GitHub, see "Update it".

@@ -49,7 +49,7 @@ UI tests in `src/test/java/ui` start the whole launcher against a mock server th
 
 ## Server
 
-`server/` needs only Node.js, no packages. `sync.mjs` is public: accounts, sync and crash reports (`crashes.mjs`). `admin.mjs` is the dashboard's server: it runs as its own user, signs in with password and app code, publishes packs (`mrpack.mjs` checks them) and asks the sync server for accounts and crashes over a local socket. `shared.mjs` has the parts both use. Test with `node --test server/*.test.mjs`; `node server/dev.mjs` starts both with made-up data in `testServer/`. `deploy/` sets up the container that serves https://kobyte.master3307.org. See `server/README.md`; `server/deploy/deploy.sh` publishes the website, so run it only when asked.
+`server/` needs only Node.js, no packages. `sync.mjs` is public: accounts, sync and crash reports (`crashes.mjs`). `admin.mjs` is the dashboard's server: it runs as its own user, signs in with password and app code, publishes packs (`mrpack.mjs` checks them) and asks the sync server for accounts and crashes over a local socket. `shared.mjs` has the parts they share. Test with `node --test server/*.test.mjs`; `node server/dev.mjs` starts both with made-up data in `testServer/`. `deploy/` sets up the container that serves https://kobyte.master3307.org. The live website updates itself: once the Website checks on `master` pass, GitHub saves the finished pages in the generated branch `site` and calls `hook.mjs`. So a push publishes it. `server/deploy/deploy.sh` updates the servers and the dashboard; run it only when asked. See `server/README.md`.
 
 ## Dashboard and Android app
 

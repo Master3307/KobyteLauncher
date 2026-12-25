@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy.sh         puts the website, the sync server and the dashboard online: https://kobyte.master3307.org
+# deploy.sh         updates the servers and the dashboard. The website updates itself after a push (server/hook.mjs).
 # deploy.sh files   uploads the launcher versions in release/ (made by scripts/release.mjs)
 # Only from the home network. It waits until the Proxmox host is told to expect this very file.
 set -euo pipefail
@@ -10,18 +10,14 @@ trap 'rm -rf "$work"' EXIT
 case $mode in
     site)
         node --test server/*.test.mjs >/dev/null
-        for part in website app; do
-            (
-                cd "$part"
-                pnpm -s typecheck
-                pnpm -s lint
-                pnpm -s --if-present test
-                pnpm -s build
-            ) >&2
-        done
+        (
+            cd app
+            pnpm -s typecheck
+            pnpm -s lint
+            pnpm -s build
+        ) >&2
         mkdir "$work/pack"
-        cp server/{sync,admin,shared,crashes,mrpack}.mjs server/deploy/{setup.sh,nginx.conf,kobyte-sync.service,kobyte-admin.service,cloudflared.yml,cloudflared.service} "$work/pack/"
-        cp -r website/dist "$work/pack/site"
+        cp server/{sync,admin,shared,crashes,mrpack,hook}.mjs server/deploy/{setup.sh,nginx.conf,kobyte-sync.service,kobyte-admin.service,kobyte-hook.service,cloudflared.yml,cloudflared.service} "$work/pack/"
         cp -r app/dist/admin "$work/pack/admin"
         tar -czf "$work/upload.tar.gz" --owner=0 --group=0 -C "$work/pack" .
         ;;

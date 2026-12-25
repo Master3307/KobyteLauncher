@@ -1,0 +1,27 @@
+[Unit]
+Description=Kobyte website updates
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Its own user: it must not reach anything people store or what the servers run.
+User=kobyte-hook
+StateDirectory=kobyte-hook
+InaccessiblePaths=/srv/kobyte
+LoadCredential=hook-secret:/etc/kobyte/hook-secret
+ExecStart=/opt/node/bin/node /opt/kobyte/hook.mjs
+Restart=always
+RestartSec=30
+MemoryMax=200M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
