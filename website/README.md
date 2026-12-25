@@ -24,7 +24,8 @@ pnpm check:live # fails while the privacy page still has open points
   longer need one and it could show old pages. Its name and light cube differ from the launcher and the Android app, so people
   can have all of them. The pictures `app-wide` and `app-narrow` are screenshots of the home page.
 - Search engines: the tags and `sitemap.xml` come from the page list in `src/render.tsx` at every build, so new pages are in it by
-  themselves
+  themselves. A page gets a new date there when its text differs from the last published one in the branch `site`.
+  `/sitemap` is the same list with links for people
 - Brand page: `src/pages/Brand.tsx`. Its files in `public/brand` and the list `src/brand.json` are made by
   `node ../branding/make.mjs` (all, takes some minutes) or `node ../branding/make.mjs cube grid` (only these). Colours, sizes,
   styles and movements are at the top of that script. Don't edit the files by hand. All of them together are about 110 MB, and every

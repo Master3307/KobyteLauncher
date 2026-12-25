@@ -1,0 +1,29 @@
+/* One panel for each language, like public/sitemap.css. */
+.sitemap > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
+  max-inline-size: none;
+  margin-block-start: 2rem;
+
+  section {
+    padding: 1.25rem;
+    border-block-start: 4px solid var(--accent);
+    background: var(--raised);
+  }
+  section[lang='de'] {
+    border-color: var(--line);
+  }
+  h2 {
+    margin-block: 0 0.75rem;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: block;
+    padding-block: 0.35rem;
+  }
+}

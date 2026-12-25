@@ -7,7 +7,7 @@ urlset {
   column-gap: 1.5rem;
   align-content: start;
   min-block-size: 100dvb;
-  max-inline-size: 70rem;
+  max-inline-size: 78rem;
   margin-inline: auto;
   padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem);
   background: light-dark(#ebebeb, #2e2e2e);
@@ -23,7 +23,7 @@ urlset::before {
   font: 2.25rem/1.2 'Oswald', 'Arial Narrow', sans-serif;
 }
 urlset::after {
-  content: 'This list is for search engines. Every page is there in English and in German.';
+  content: 'This list is for search engines. Every page is there in English and in German, with the day of its last change. The list with links: kobyte.master3307.org/sitemap';
   grid-column: 1 / -1;
   margin-block: 0.5rem 1.5rem;
   color: light-dark(#3b3b3b, #cecece);
@@ -53,29 +53,20 @@ url:nth-of-type(2) {
 url:nth-of-type(2)::before {
   content: 'Deutsch';
 }
-a {
-  color: light-dark(#7a3c00, #ffa64d);
-  text-decoration: none;
-  text-underline-offset: 0.2em;
-}
-a:hover,
-a:focus-visible {
-  text-decoration: underline;
-}
-span {
+lastmod {
+  float: inline-end;
+  margin-inline-start: 1rem;
   color: light-dark(#5e5e5e, #b0b0b0);
 }
-
+priority {
+  display: none;
+}
 @media (width < 40rem), (max-device-width: 40rem) {
   urlset {
     grid-template-columns: minmax(0, 1fr);
   }
   urlset::before {
     font-size: 1.625rem;
-  }
-  /* no room for the whole address */
-  span {
-    display: none;
   }
   /* first all English pages, then all German ones */
   url:nth-of-type(even) {

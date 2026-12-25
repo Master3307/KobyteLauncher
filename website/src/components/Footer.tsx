@@ -9,6 +9,7 @@ export function Footer({ lang, path }: { lang: Lang; path: string }) {
     ...navLinks(lang),
     { href: localPath(lang, '/terms'), label: text.footer.terms },
     { href: localPath(lang, '/brand'), label: text.footer.brand },
+    { href: localPath(lang, '/sitemap'), label: text.sitemap.title },
     { href: repoUrl, label: text.footer.source },
     { href: licenceUrl, label: text.footer.licence },
     { href: `mailto:${contactEmail}`, label: contactEmail },

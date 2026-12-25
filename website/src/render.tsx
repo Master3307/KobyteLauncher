@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Layout } from './components/Layout';
 import { licenceUrl, released, repoUrl, responsible, siteName, siteUrl } from './config';
@@ -10,10 +11,13 @@ import { MyKobyte } from './pages/MyKobyte';
 import { NotFound } from './pages/NotFound';
 import { Privacy } from './pages/Privacy';
 import { PrivacyDe } from './pages/Privacy.de';
+import { Sitemap } from './pages/Sitemap';
 import { Support } from './pages/Support';
 import { SupportDe } from './pages/Support.de';
 import { Terms } from './pages/Terms';
 import { type Lang, localPath, texts } from './text';
+
+const SitemapPage = ({ lang }: { lang: Lang }): ReactElement => <Sitemap lang={lang} pages={pages} />;
 
 const contents = [
   { path: '/', meta: 'home', en: Home, de: Home },
@@ -23,6 +27,7 @@ const contents = [
   { path: '/support', meta: 'support', en: Support, de: SupportDe },
   { path: '/terms', meta: 'terms', en: Terms, de: Terms },
   { path: '/brand', meta: 'brand', en: Brand, de: Brand },
+  { path: '/sitemap', meta: 'sitemap', en: SitemapPage, de: SitemapPage },
   { path: '/404', meta: 'notFound', en: NotFound, de: NotFound },
 ] as const;
 
@@ -57,19 +62,18 @@ const address = (lang: Lang, path: string) => siteUrl + localPath(lang, path);
 const languages = (path: string) =>
   [['en', address('en', path)], ['de', address('de', path)], ['x-default', address('en', path)]] as const;
 
-function searchTags({ lang, basePath, path, description }: Page) {
-  if (basePath === '/404') return '<meta name="robots" content="noindex" />';
-  const tags = [
-    `<link rel="canonical" href="${siteUrl}${path}" />`,
-    ...languages(basePath).map(([code, url]) => `<link rel="alternate" hreflang="${code}" href="${url}" />`),
 const jsonLd = (data: object) =>
   `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', '\\u003c')}</script>`;
 
+function searchTags({ lang, basePath, path, description }: Page) {
+  if (basePath === '/404') return '<meta name="robots" content="noindex" />';
+  const tags = [
+    '<meta name="robots" content="max-image-preview:large" />',
+    `<link rel="canonical" href="${siteUrl}${path}" />`,
+    ...languages(basePath).map(([code, url]) => `<link rel="alternate" hreflang="${code}" href="${url}" />`),
   ];
   if (basePath === '/') {
     const launcher = {
-    '<meta name="robots" content="max-image-preview:large" />',
-      '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       name: siteName,
       description,
@@ -106,17 +110,43 @@ const jsonLd = (data: object) =>
   return tags.join('\n    ');
 }
 
-/** The sitemap standard allows the script only before the first page. */
-export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
+/** What a visitor reads on a page: a new menu, script or colour is not a change of the page. */
+const readable = (html: string) =>
+  [/<title>.*?<\/title>/s, /<meta name="description".*?>/s, /<main.*<\/main>/s]
+    .map((part) => html.match(part)?.[0] ?? '')
+    .join(' ')
+    .replace(/<(?!meta)[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ');
+
+/** The day of a page's last change: the one in the last sitemap, as long as its text is the same. */
+export function lastChange(path: string, html: string, last: { html: string; sitemap: string }, today: string) {
+  const entry = last.sitemap.split('<url>').find((url) => url.includes(`<loc>${siteUrl}${path}</loc>`));
+  const day = entry?.match(/<lastmod>(.*?)<\/lastmod>/)?.[1];
+  return day && readable(html) === readable(last.html) ? day : today;
+}
+
+/** From 0 to 1, compared with our other pages. Google and Bing ignore it, smaller search engines may not. */
+function priority(path: string) {
+  if (path === '/') return 1;
+  if (path === '/download') return 0.9;
+  if (path.startsWith('/docs')) return 0.7;
+  return path === '/privacy' || path === '/terms' ? 0.3 : 0.5;
+}
+
+/** `changes` has the day of the last change for each path. Google reports every tag it doesn't know, so no others. */
+export const sitemap = (changes: Record<string, string> = {}) => `<?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/css" href="/sitemap.css"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-<xhtml:script src="/sitemap.js"/>
 ${pages
   .filter((page) => page.lang === 'en' && page.basePath !== '/404')
   .flatMap(({ basePath }) => {
     const links = languages(basePath).map(([code, url]) => `<xhtml:link rel="alternate" hreflang="${code}" href="${url}"/>`);
     // sitemap.css makes a column of each language, so always English, then German
-    return (['en', 'de'] as const).map((lang) => `<url><loc>${address(lang, basePath)}</loc>${links.join('')}</url>`);
+    return (['en', 'de'] as const).map((lang) => {
+      const day = changes[localPath(lang, basePath)];
+      const change = day ? `<lastmod>${day}</lastmod>` : '';
+      return `<url><loc>${address(lang, basePath)}</loc>${change}<priority>${priority(basePath)}</priority>${links.join('')}</url>`;
+    });
   })
   .join('\n')}
 </urlset>

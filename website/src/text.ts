@@ -4,7 +4,7 @@ const en = {
     home: {
       title: 'Kobyte Launcher: free Minecraft modpack launcher',
       description:
-        'A free, open-source launcher for Minecraft: Java Edition modpacks. In development, with a first demo.',
+        'Free, open-source launcher for Minecraft: Java Edition modpacks from Modrinth, FTB and Technic, on Windows, macOS and Linux. In development, with a first demo.',
     },
     download: {
       title: 'Download for Windows, macOS and Linux | Kobyte Launcher',
@@ -31,12 +31,13 @@ const en = {
       title: 'Logos, icons and banners | Kobyte Launcher',
       description: 'Logos, icons and banners of Kobyte Launcher, still and animated, free to use.',
     },
+    sitemap: { title: 'All pages of this website | Kobyte Launcher', description: 'Every page about Kobyte Launcher, in English and in German.' },
     notFound: { title: 'Page not found | Kobyte Launcher', description: 'This page does not exist.' },
   },
   nav: { label: 'Main', home: 'Home', download: 'Download', docs: 'Docs', manager: 'My Kobyte', privacy: 'Privacy', support: 'Support', dark: 'Dark mode' },
-  skipLink: 'Skip to content',
   keywords:
     'Minecraft launcher, Minecraft modpacks, modpack launcher, Minecraft mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, open source, Windows, macOS, Linux, Kobyte',
+  skipLink: 'Skip to content',
   footer: { label: 'Footer', source: 'Source code', licence: 'GPL-3.0 licence', terms: 'Terms', brand: 'Brand' },
   open: 'Still open:',
   brand: {
@@ -146,6 +147,7 @@ const en = {
       'There is only a demo so far, without sign-in, sync and automatic updates. These guides describe the finished launcher, and installing may still change.',
     groups: { start: 'Getting started', guides: 'Guides' },
   },
+  sitemap: { title: 'Sitemap', text: 'Every page of this website, in English and in German.' },
   notFound: {
     title: 'Page not found',
     text: 'This address does not exist. It may be misspelled, or the page may have moved.',
@@ -196,7 +198,7 @@ const de: typeof en = {
     home: {
       title: 'Kobyte Launcher: kostenloser Launcher für Minecraft-Modpacks',
       description:
-        'Ein kostenloser Open-Source-Launcher für Modpacks der Minecraft: Java Edition. In Entwicklung, mit einer ersten Demo.',
+        'Kostenloser Open-Source-Launcher für Minecraft-Modpacks (Java Edition) von Modrinth, FTB und Technic, für Windows, macOS und Linux. In Entwicklung, mit erster Demo.',
     },
     download: {
       title: 'Download für Windows, macOS und Linux | Kobyte Launcher',
@@ -223,6 +225,7 @@ const de: typeof en = {
       title: 'Logos, Icons und Banner | Kobyte Launcher',
       description: 'Logos, Icons und Banner von Kobyte Launcher, still und bewegt, frei zu benutzen.',
     },
+    sitemap: { title: 'Alle Seiten dieser Website | Kobyte Launcher', description: 'Jede Seite über Kobyte Launcher, auf Englisch und auf Deutsch.' },
     notFound: { title: 'Seite nicht gefunden | Kobyte Launcher', description: 'Diese Seite gibt es nicht.' },
   },
   nav: {
@@ -235,11 +238,11 @@ const de: typeof en = {
     privacy: 'Datenschutz',
     support: 'Hilfe',
   },
+  keywords:
+    'Minecraft Launcher, Minecraft Modpacks, Modpack Launcher, Minecraft Mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, Open Source, kostenlos, Windows, macOS, Linux, Kobyte',
   skipLink: 'Zum Inhalt springen',
   footer: { label: 'Fußzeile', source: 'Quellcode', licence: 'GPL-3.0-Lizenz', terms: 'Nutzungsbedingungen', brand: 'Logos und Bilder' },
   open: 'Noch offen:',
-  keywords:
-    'Minecraft Launcher, Minecraft Modpacks, Modpack Launcher, Minecraft Mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, Open Source, kostenlos, Windows, macOS, Linux, Kobyte',
   brand: {
     title: 'Logos und Bilder',
     intro: 'Alle Logos, Icons und Banner von Kobyte Launcher zum Ansehen und Herunterladen.',
@@ -347,6 +350,7 @@ const de: typeof en = {
       'Bisher gibt es nur eine Demo ohne Anmeldung, Sync und automatische Updates. Die Anleitung beschreibt den fertigen Launcher, und die Installation kann sich noch ändern. Fett gedruckt sind die englischen Bezeichnungen im Launcher.',
     groups: { start: 'Erste Schritte', guides: 'Anleitungen' },
   },
+  sitemap: { title: 'Sitemap', text: 'Jede Seite dieser Website, auf Englisch und auf Deutsch.' },
   notFound: {
     title: 'Seite nicht gefunden',
     text: 'Diese Adresse gibt es nicht. Vielleicht ist sie falsch geschrieben oder die Seite ist umgezogen.',

@@ -6,7 +6,7 @@ import { recolour, recolourSvg } from './brandColours';
 import { basics, themes } from './colours';
 import { contactEmail, released, signing } from './config';
 import { parseRelease, parseReleases } from './release';
-import { findPage, pages, renderPage, sitemap } from './render';
+import { findPage, lastChange, pages, renderPage, sitemap } from './render';
 
 const template = '<html lang="en"><title><!--title--></title><meta content="<!--description-->"><body><!--page--></body>';
 const html = (path: string) => renderPage(findPage(path)!, template);
@@ -110,17 +110,17 @@ describe('pages', () => {
       expect(head.includes(`rel="canonical" href="https://kobyte.master3307.org${page.path}"`)).toBe(!isError);
       expect(map.includes(`<loc>https://kobyte.master3307.org${page.path}</loc>`)).toBe(!isError);
     }
-    expect(map.indexOf('<xhtml:script')).toBeLessThan(map.indexOf('<url>'));
-    for (const file of ['sitemap.css', 'sitemap.js']) {
-      expect(map).toContain(`"/${file}"`);
-      expect(existsSync(`public/${file}`), file).toBe(true);
-    }
+    // Google reports any other tag as an error
+    const tags = new Set(sitemap({ '/': '2026-01-02' }).match(/(?<=<)[a-z][\w:]*/g));
+    expect([...tags].toSorted()).toEqual(['lastmod', 'loc', 'priority', 'url', 'urlset', 'xhtml:link']);
+    expect(map).toContain('"/sitemap.css"');
+    expect(existsSync('public/sitemap.css')).toBe(true);
+    for (const page of pages) expect(html('/sitemap').includes(`<a href="${page.path}" hrefLang`), page.path).toBe(page.basePath !== '/404');
     const data = renderPage(findPage('/de')!, index).match(/ld\+json">(.*?)<\/script>/)![1]!;
     expect(JSON.parse(data)).toMatchObject({ name: 'Kobyte Launcher', url: 'https://kobyte.master3307.org/de' });
     expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://kobyte.master3307.org/sitemap.xml');
   });
 
-  it('only mix colours while the orange block rises, or browsers go through black', () => {
   it('can be installed as an app, in both languages', () => {
     for (const lang of ['en', 'de'] as const) {
       const app = JSON.parse(readFileSync(`public/manifest-${lang}.json`, 'utf8'));
@@ -147,6 +147,7 @@ describe('pages', () => {
     expect(lastChange('/support', oldPage, last, '2026-05-05')).toBe('2026-05-05');
   });
 
+  it('only mix colours while the orange block rises, or browsers go through black', () => {
     const css = readFileSync('src/components/BlockShow.css', 'utf8');
     const rise = css.split('@keyframes colour-block {')[1]!.split('@keyframes')[0]!;
     expect(rise).toContain('100% {');
