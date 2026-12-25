@@ -37,6 +37,11 @@ describe('pages', () => {
     expect(html('/404')).toContain('href="/de" hrefLang="de"');
   });
 
+  it('draw the ground around the logo on the home page only', () => {
+    for (const path of ['/', '/de']) expect(html(path).match(/class="(top|left|right)" d="(M-?\d+ -?\d+l1 -?1v\d+l-1 -?1z)+"/g)).toHaveLength(3);
+    expect(html('/docs')).not.toContain('block-field');
+  });
+
   it('say which language they are in', () => {
     expect(html('/support')).toContain('<html lang="en">');
     expect(html('/de/support')).toContain('<html lang="de">');

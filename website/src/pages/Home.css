@@ -1,5 +1,19 @@
 .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   background: var(--sunken);
+
+  /* fades the ground out behind the text and before the next section */
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(transparent calc(100% - 8rem), var(--sunken) calc(100% - 0.5rem)),
+      linear-gradient(to right, var(--sunken) 15%, transparent 65%);
+    content: '';
+  }
 
   .wrap {
     display: grid;
@@ -26,18 +40,34 @@
     align-items: center;
     margin-block: 1.75rem 0;
   }
+  .hero-scene {
+    display: grid;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
   .hero-mark {
     inline-size: 100%;
     max-block-size: 26rem;
+  }
+  .block-field {
+    position: relative;
+    z-index: -1;
   }
 
   @media (width < 40rem) {
     .wrap {
       grid-template-columns: 1fr;
     }
-    .hero-mark {
+    .hero-scene {
       order: -1;
+    }
+    .hero-mark {
       max-block-size: 11rem;
+    }
+    &::after {
+      background: linear-gradient(transparent 10rem, var(--sunken) 19rem);
     }
   }
 
@@ -63,9 +93,24 @@
     .block:nth-child(7) {
       animation-delay: 0.48s;
     }
+    /* lands grey like the others, then rises a little too far, settles and turns orange */
     .block-last {
-      animation-duration: 0.7s;
-      animation-delay: 0.65s;
+      animation:
+        place-block 0.45s cubic-bezier(0.3, 0, 0.3, 1) 0.56s backwards,
+        raise-block 0.9s cubic-bezier(0.5, 0, 0.2, 1.4) 1.25s backwards;
+
+      polygon {
+        animation: colour-block 0.8s ease-in-out 1.25s backwards;
+      }
+      .top {
+        --grey: var(--block-top);
+      }
+      .left {
+        --grey: var(--block-left);
+      }
+      .right {
+        --grey: var(--block-right);
+      }
     }
   }
 }
@@ -74,6 +119,19 @@
   from {
     opacity: 0;
     transform: translateY(-2.5rem);
+  }
+}
+
+@keyframes raise-block {
+  from {
+    translate: 0 22px;
+  }
+}
+
+@keyframes colour-block {
+  from {
+    fill: var(--grey);
+    stroke: var(--grey);
   }
 }
 

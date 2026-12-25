@@ -1,4 +1,5 @@
 import author from '../author.json';
+import { BlockField } from '../components/BlockField';
 import { BlockMark } from '../components/BlockMark';
 import { Disclaimer } from '../components/Disclaimer';
 import { claudeUrl, licenceUrl, projectsUrl, repoUrl, siteName } from '../config';
@@ -21,7 +22,10 @@ export function Home({ lang }: { lang: Lang }) {
               <a href={localPath(lang, '/download')}>{t.releaseStatus}</a>
             </p>
           </div>
-          <BlockMark className="hero-mark" />
+          <div className="hero-scene">
+            <BlockField className="hero-mark" />
+            <BlockMark className="hero-mark" />
+          </div>
         </div>
       </div>
 
