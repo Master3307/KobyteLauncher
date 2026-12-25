@@ -38,9 +38,9 @@ export function BlockMark({ className, show }: { className: string; show?: boole
             {last && show && (
               <g className="block-light">
                 <linearGradient id="block-beam" x2="0" y1="1" y2="0">
-                  <stop stopColor="#ffe3bf" />
-                  <stop offset="0.4" stopColor="#ffa64d" stopOpacity="0.7" />
-                  <stop offset="1" stopColor="#f57900" stopOpacity="0" />
+                  <stop stopColor="color-mix(in srgb, var(--accent-light) 35%, #ffffff)" />
+                  <stop offset="0.4" stopColor="var(--accent-light)" stopOpacity="0.7" />
+                  <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
                 </linearGradient>
                 <circle className="block-glow" cy="-10" r="60" fill="url(#block-glow)" />
                 <path className="block-beam" fill="url(#block-beam)" d={`M${-DX}-${DY}L0 0 ${DX}-${DY}V-140H${-DX}z`} />

@@ -115,9 +115,9 @@ export function BlockField({ className }: { className: string }) {
         ))}
       </g>
       <radialGradient id="block-glow">
-        <stop stopColor="#ffa64d" />
-        <stop offset="0.45" stopColor="#f57900" stopOpacity="0.45" />
-        <stop offset="1" stopColor="#f57900" stopOpacity="0" />
+        <stop stopColor="var(--accent-light)" />
+        <stop offset="0.45" stopColor="var(--accent)" stopOpacity="0.45" />
+        <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
       </radialGradient>
       <circle className="block-glow" cy="-10" r="95" fill="url(#block-glow)" />
     </svg>

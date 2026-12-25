@@ -99,6 +99,12 @@ const en = {
   manager: {
     title: 'My Kobyte',
     intro: 'Everything the launcher has synced for you.',
+    colours: {
+      title: 'Colours of this website',
+      intro: 'Take those of a launcher theme or mix your own. They apply to every page and stay in this browser. You don’t need an account.',
+      block: 'Block, buttons and links',
+      cubes: 'Other cubes',
+    },
     update: 'There is a new version of this app.',
     guide: ['How sync works', '/docs/sync'],
     noScript: 'This page needs JavaScript. Everything here is also in the launcher, under Settings and then Sync.',
@@ -287,6 +293,12 @@ const de: typeof en = {
   manager: {
     title: 'Mein Kobyte',
     intro: 'Alles, was der Launcher für dich synchronisiert hat.',
+    colours: {
+      title: 'Farben dieser Website',
+      intro: 'Nimm die eines Launcher-Themes oder misch deine eigenen. Sie gelten auf jeder Seite und bleiben in diesem Browser. Ein Konto brauchst du dafür nicht.',
+      block: 'Block, Buttons und Links',
+      cubes: 'Andere Würfel',
+    },
     update: 'Es gibt eine neue Version dieser App.',
     guide: ['So funktioniert Sync', '/de/docs/sync'],
     noScript: 'Diese Seite braucht JavaScript. Alles hier gibt es auch im Launcher, unter Settings und dann Sync.',

@@ -1,3 +1,4 @@
+import { basics } from '../colours';
 import pictures from '../brand.json';
 import { repoUrl } from '../config';
 import { type Lang, texts } from '../text';
@@ -12,14 +13,12 @@ const inks = ['orange', 'plain', 'custom'] as const;
 const motions = ['still', 'float', 'build'] as const;
 const styles = ['normal', 'blurred', 'nologo', 'minimal'] as const;
 
-const orange = ['#ffa64d', '#f57900', '#a85400'];
+const orange = [['Amber', '#ffa64d'], ['Kobyte Orange', '#f57900'], ['Copper', '#a85400']] as const;
 const colours = {
-  dark: [...orange, '#6a6a6a', '#4a4a4a', '#333333', '#1c1c1c'],
-  light: [...orange, '#f7f7f7', '#d2d2d2', '#b2b2b2', '#e6e6e6'],
-};
+  dark: [...orange, ['Stone', '#6a6a6a'], ['Slate', '#4a4a4a'], ['Basalt', '#333333'], ['Coal', '#1c1c1c']],
+  light: [...orange, ['Quartz', '#f7f7f7'], ['Marble', '#d2d2d2'], ['Granite', '#b2b2b2'], ['Chalk', '#e6e6e6']],
+} as const;
 
-// their names are in text.ts, in this order
-const basics = ['#e02b2b', '#f57900', '#f2b600', '#1f9d45', '#0fa796', '#1aa7ec', '#2563eb', '#7c3aed', '#e0389a', '#8b5a2b', '#f0f0f0', '#262626'];
 const start = '#2563eb';
 
 /** All versions of one picture. Where a style doesn't exist, the normal one stands in for it. */
@@ -180,9 +179,10 @@ export function Brand({ lang }: { lang: Lang }) {
       <h2>{text.colours}</h2>
       {looks.map((look) => (
         <ul key={look} className="version colours" data-look={look}>
-          {colours[look].map((colour) => (
+          {colours[look].map(([name, colour]) => (
             <li key={colour}>
               <span style={{ background: colour }} />
+              <strong>{name}</strong>
               <code>{colour}</code>
             </li>
           ))}

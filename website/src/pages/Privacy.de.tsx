@@ -202,7 +202,8 @@ export function PrivacyDe() {
       <p>
         Ob sie hell oder dunkel erscheint, richtet sich nach deinem Gerät. Wählst du oben mit dem Schalter das andere,
         merkt sich dein Browser diese Wahl („light“ oder „dark“, sonst nichts). Sie wird nie an mich gesendet. Schaltest
-        du zurück, wird sie gelöscht.
+        du zurück, wird sie gelöscht. Für eigene Farben aus „Mein Kobyte“ gilt dasselbe: Dein Browser merkt sich nur die
+        Farben, bis du wieder „Kobyte“ wählst.
       </p>
       <p>
         Die Website läuft auf meinem eigenen Server, und alle Zugriffe gehen über Cloudflare. Um eine Seite

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { OlderVersions, ReleaseDetails } from './components/DownloadCard';
 import { recolour, recolourSvg } from './brandColours';
+import { basics, themes } from './colours';
 import { contactEmail, released, signing } from './config';
 import { parseRelease, parseReleases } from './release';
 import { findPage, pages, renderPage } from './render';
@@ -151,5 +152,17 @@ describe('latest.json', () => {
     ['a bad date', { ...release, date: '2027-13-40' }],
   ])('is refused with %s', (_, data) => {
     expect(() => parseRelease(data)).toThrow('latest.json is not valid');
+  });
+});
+
+describe('own colours', () => {
+  it.each(themes)('%s has the colours of its launcher theme', (_, file, block, cubes) => {
+    const theme = readFileSync(`../src/main/resources/com/atlauncher/themes/${file}.properties`, 'utf8');
+    expect(theme).toContain(`Cube.block=${block}\nCube.cubes=${cubes}\n`);
+  });
+
+  it('have the same basic ones as the launcher', () => {
+    const button = readFileSync('../src/main/java/com/atlauncher/gui/components/ColourButton.java', 'utf8');
+    expect([...button.matchAll(/0x([0-9A-F]{6})/g)].map(([, colour]) => `#${colour!.toLowerCase()}`)).toEqual(basics);
   });
 });

@@ -48,6 +48,56 @@
   });
 })();
 
+// The website's own colours, picked in My Kobyte (src/manager/Colours.tsx): the block's and maybe the other cubes'.
+// base.css makes the rest from them.
+(() => {
+  const root = document.documentElement;
+  const show = (saved) => {
+    const isValid = /^#[\da-f]{6}( #[\da-f]{6})?$/.test(saved);
+    for (const [index, part] of ['block', 'cubes'].entries()) {
+      const colour = isValid && saved.split(' ')[index];
+      root.toggleAttribute(`data-${part}`, Boolean(colour));
+      root.style.setProperty(`--own-${part}`, colour || '');
+    }
+  };
+  const showIcon = async () => {
+    const icon = document.querySelector('link[rel=icon]');
+    if (!root.hasAttribute('data-block')) {
+      icon.href = '/favicon.svg';
+      return;
+    }
+    const style = getComputedStyle(root);
+    const names = { '#f57900': 'accent', '#ffa64d': 'accent-light', '#a85400': 'accent-dark' };
+    if (root.hasAttribute('data-cubes')) Object.assign(names, { '#6a6a6a': 'block-top', '#4a4a4a': 'block-left', '#333': 'block-right' });
+    const svg = await (await fetch('/favicon.svg')).text();
+    const own = svg.replace(/#[\da-f]{3,6}/g, (colour) => (names[colour] ? style.getPropertyValue(`--${names[colour]}`) : colour));
+    icon.href = `data:image/svg+xml,${encodeURIComponent(own)}`;
+  };
+  let saved = null;
+  try {
+    saved = localStorage.getItem('colours');
+  } catch {
+    // Storage is blocked: the colours then last until the page is left.
+  }
+  show(saved);
+  document.addEventListener('DOMContentLoaded', () => saved && showIcon());
+  addEventListener('colours', ({ detail }) => {
+    try {
+      if (detail) localStorage.setItem('colours', detail);
+      else localStorage.removeItem('colours');
+    } catch {
+      // see above
+    }
+    show(detail);
+    showIcon();
+  });
+  addEventListener('storage', (event) => {
+    if (event.key !== 'colours' && event.key !== null) return;
+    show(event.newValue);
+    showIcon();
+  });
+})();
+
 // Fast clicks count as a double click, which would select the nearest text.
 document.addEventListener('mousedown', (event) => {
   if (event.target.closest('.hero-scene')) event.preventDefault();

@@ -70,17 +70,17 @@
       .top {
         --grey: var(--block-top);
         --hot: var(--accent);
-        --bright: #ffd9a8;
+        --bright: color-mix(in srgb, var(--accent-light) 50%, #ffffff);
       }
       .left {
         --grey: var(--block-left);
         --hot: var(--accent-dark);
-        --bright: #ffb566;
+        --bright: color-mix(in srgb, var(--accent-light) 86%, #ffffff);
       }
       .right {
         --grey: var(--block-right);
-        --hot: #7a2e00;
-        --bright: #e07a1a;
+        --hot: color-mix(in srgb, var(--accent-dark) 70%, #000000);
+        --bright: color-mix(in srgb, var(--accent) 88%, #808080);
       }
     }
     .block-glow {

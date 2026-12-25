@@ -27,6 +27,7 @@
   --accent: #f57900;
   --accent-light: #ffa64d;
   --accent-dark: #a85400;
+  --on-accent: #000000;
   --link: light-dark(#7a3c00, #ffa64d);
   --warn: light-dark(#b7791f, #f6e05e);
   --block-top: light-dark(#f7f7f7, #6a6a6a);
@@ -42,6 +43,24 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+}
+/*
+ * Own colours from My Kobyte. public/theme.js sets both on the whole page, and My Kobyte on its examples. Links keep the hue but
+ * have a fixed lightness, and text on the colour is black or white, so everything stays readable with any colour.
+ */
+[data-block] {
+  --accent: var(--own-block);
+  --accent-light: color-mix(in srgb, var(--own-block) 70%, #ffffff);
+  --accent-dark: color-mix(in srgb, var(--own-block) 69%, #000000);
+  --on-accent: oklch(from var(--own-block) clamp(0, (0.57 - l) * 1000, 1) 0 0);
+  --link: light-dark(oklch(from var(--own-block) 0.4 min(c, 0.15) h), oklch(from var(--own-block) 0.8 min(c, 0.15) h));
+}
+[data-cubes] {
+  --block-top: var(--own-cubes);
+  --block-left: color-mix(in srgb, var(--own-cubes) 70%, #000000);
+  --block-right: color-mix(in srgb, var(--own-cubes) 48%, #000000);
+  --ground-left: color-mix(in srgb, var(--own-cubes) 15%, light-dark(#dadada, #262626));
+  --ground-right: color-mix(in srgb, var(--own-cubes) 15%, light-dark(#c4c4c4, #202020));
 }
 
 *,
@@ -113,7 +132,7 @@ main:focus {
   display: inline-block;
   padding: 0.7rem 1.25rem;
   background: var(--accent);
-  color: #000000;
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
 
@@ -133,5 +152,63 @@ button {
     &:active {
       scale: 0.96;
     }
+  }
+}
+
+/* Colours to pick from, on the brand page and in My Kobyte */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: 0.4rem;
+    padding: 0;
+  }
+  label {
+    position: relative;
+    min-inline-size: 2rem;
+    block-size: 2rem;
+    outline: 1px solid light-dark(rgb(0 0 0 / 25%), rgb(255 255 255 / 25%));
+    outline-offset: -1px;
+    cursor: pointer;
+    user-select: none;
+
+    &:has(:checked, :focus-visible) {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+  }
+  [type='radio'] {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .as-before,
+  .any {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding-inline: 0.7rem;
+    background: var(--sunken);
+  }
+  /* it is in use when none of the others is */
+  &:not(:has(:checked)) .any {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  [type='color'] {
+    inline-size: 1.75rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 }

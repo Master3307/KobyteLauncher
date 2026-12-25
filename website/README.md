@@ -21,7 +21,7 @@ pnpm check:live # fails while the privacy page still has open points
 - Picture for shared links: `social-card.html`, saved as `public/social-en.png` and `social-de.png` (see below)
 - Brand page: `src/pages/Brand.tsx`. Its files in `public/brand` and the list `src/brand.json` are made by
   `node ../branding/make.mjs` (all, takes some minutes) or `node ../branding/make.mjs cube grid` (only these). Colours, sizes,
-  styles and movements are at the top of that script. Don't edit the files by hand. All of them together are about 70 MB, and every
+  styles and movements are at the top of that script. Don't edit the files by hand. All of them together are about 110 MB, and every
   new version stays in the repository's history, so only make again what changed
 - Own colours on the brand page: `src/customBrand.ts` (window, downloads) and `src/brandColours.ts` (which colour becomes which)
 - Light/dark switch: `public/theme.js`, a plain script that runs before the page is drawn. It also replays the logo on the home page

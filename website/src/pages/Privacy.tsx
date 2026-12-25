@@ -194,7 +194,8 @@ export function Privacy() {
       <p>
         Light or dark mode follows your device. If you pick the other one with the button at the top, your browser
         remembers that choice (“light” or “dark”, nothing else). It is never sent to me. Pick your device’s mode again
-        and it is gone.
+        and it is gone. The same goes for own colours from “My Kobyte”: your browser remembers only the colours, until you
+        pick “Kobyte” again.
       </p>
       <p>
         It runs on my own server, with all traffic passing through Cloudflare. To deliver a page, both process

@@ -1,6 +1,12 @@
 const manager = document.getElementById('manager');
 if (manager) Promise.all([import('react-dom/client'), import('./manager/Manager')]).then(([{ createRoot }, { Manager }]) => createRoot(manager).render(<Manager />));
 
+const colours = document.getElementById('colours');
+if (colours)
+  Promise.all([import('react-dom/client'), import('./manager/Colours')]).then(([{ createRoot }, { Colours }]) =>
+    createRoot(colours).render(<Colours lang={document.documentElement.lang === 'de' ? 'de' : 'en'} />),
+  );
+
 const card = document.getElementById('download-card');
 if (card)
   Promise.all([import('react-dom/client'), import('./components/DownloadCard')]).then(([{ createRoot }, { DownloadCard }]) =>

@@ -1,6 +1,6 @@
 import { type Lang, texts } from '../text';
 
-/** src/manager fills it in the browser. */
+/** src/manager fills both parts in the browser. */
 export function MyKobyte({ lang }: { lang: Lang }) {
   const text = texts[lang].manager;
   return (
@@ -12,6 +12,7 @@ export function MyKobyte({ lang }: { lang: Lang }) {
       <div id="manager" className="manager">
         <noscript>{text.noScript}</noscript>
       </div>
+      <div id="colours" />
     </div>
   );
 }
