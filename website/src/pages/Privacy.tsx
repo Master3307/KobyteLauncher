@@ -7,13 +7,14 @@ const date = new Date(privacyUpdated).toLocaleDateString('en-GB', { dateStyle: '
 
 const services = [
   { name: 'Microsoft and Xbox Live', hosts: hosts.microsoft, why: 'Signing in' },
-  { name: 'Mojang', hosts: hosts.mojang, why: 'Your game licence, player name and skin, and the game’s own files' },
-  { name: 'Modrinth', hosts: hosts.modrinth, why: 'Searching for and downloading mods and packs' },
+  { name: 'Mojang', hosts: hosts.mojang, why: 'Your game licence, player name and skin, the game’s own files, and the skins of players whose names you enter' },
+  { name: 'Modrinth', hosts: hosts.modrinth, why: 'Searching for and downloading mods and packs, and checking for updates with fingerprints (hashes) of your mod files' },
   { name: 'CurseForge', hosts: hosts.curseforge, why: 'Searching for and downloading mods and packs' },
   { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Searching for and downloading packs' },
   { name: 'Technic', hosts: hosts.technic, why: 'Searching for and downloading packs' },
   { name: 'Mod loaders', hosts: hosts.loaders, why: 'Version lists, and downloading the loader or server you picked' },
-  { name: 'My own server', hosts: hosts.kobyte, why: 'Our own packs, a few files that very old Minecraft versions need, and sync and crash reports if you turn them on' },
+  { name: 'My own server', hosts: hosts.kobyte, why: 'Our own packs, a few files that very old Minecraft versions need, the list of known malware for the mod scan (the whole list, so I never learn which mods you have), and sync and crash reports if you turn them on' },
+  { name: 'OptiFine, MinecraftCapes and LabyMod', hosts: hosts.capes, why: 'Only when you look up a player’s cape there. They get that player’s name or ID' },
   { name: 'mclo.gs', hosts: hosts.paste, why: 'Only when you choose to upload a log' },
 ];
 
@@ -36,7 +37,7 @@ export function Privacy() {
         and only when you sign in to your Kobyte account. You can delete everything yourself at any time.
       </p>
       <p>
-        {siteName} has not been released yet, and this website is a preview. The demo can’t sign in to Microsoft and doesn’t
+        There is only an early version of {siteName} so far. It can’t sign in to Microsoft and doesn’t
         contact CurseForge.
       </p>
       <ul>
@@ -111,7 +112,10 @@ export function Privacy() {
         use your account in Minecraft, so never share it.
       </p>
       <h3>Statistics and crash reports</h3>
-      <p>The launcher has no usage statistics and no tracking.</p>
+      <p>
+        The launcher has no usage statistics and no tracking. It writes down what it did, such as scans, updates and
+        backups, in <code>logs/activity</code> on your computer. These files are never sent.
+      </p>
       <p>
         Crash reports are off unless you turn on “Send Crash Reports Automatically” in the settings under Logging (your
         consent, Article 6(1)(a) GDPR). You can turn it off again there at any time.
@@ -144,7 +148,8 @@ export function Privacy() {
       </dl>
       <p>
         Modpacks and server software can also be downloaded from other addresses that the pack’s author or the
-        software’s makers chose.
+        software’s makers chose. If you scan a link with <strong>Scan Mods</strong>, the launcher downloads the file from
+        there and, for a modpack, its mods. The same goes for links to skins and packs that you paste.
       </p>
 
       <h2 id="sync">Sync</h2>
@@ -153,7 +158,8 @@ export function Privacy() {
         will work.
       </p>
       <p>
-        You choose what is synced: settings, the lists of your packs, worlds, configs and screenshots. These files are
+        You choose what is synced: settings, the lists of your packs, your skins, worlds, configs with your
+        server list, and screenshots. These files are
         stored on my own server, so that your other computers can get them (Article 6(1)(b) GDPR). They travel through
         Cloudflare, like this website.
       </p>
@@ -219,23 +225,20 @@ export function Privacy() {
 
       <h2 id="downloads">Downloads</h2>
       <p>
-        There are no downloads yet. They will come from the same server as this website, through Cloudflare, so the
-        same data is processed and the same log rules apply. No account is needed.
+        The launcher’s files are on GitHub Releases. This website doesn’t contact GitHub, only your browser does when you
+        download one. GitHub then processes your data under the{' '}
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+          GitHub Privacy Statement
+        </a>
+        . No account is needed.
       </p>
       <p>
-        The launcher does not check for updates yet. Once it does, it will load the list of versions from there, without
+        The launcher does not check for updates yet. Once it does, it will load the list of versions from my own server, without
         an ID or anything else about you.
       </p>
       <p>
         For our own packs, I count how often each version was downloaded. Only that number is saved, nothing about who
         downloaded it or when.
-      </p>
-      <p>
-        The demo is on GitHub Releases. If you download it there, GitHub processes your data under the{' '}
-        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-          GitHub Privacy Statement
-        </a>
-        .
       </p>
 
       <h2 id="delete">Deleting your data</h2>

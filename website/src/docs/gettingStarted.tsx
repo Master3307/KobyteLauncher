@@ -274,7 +274,7 @@ export const gettingStarted: Doc[] = [
           body: (
             <ol>
               <li>
-                Open the <strong>Packs</strong> tab and search for a pack.
+                Open the <strong>Add Pack</strong> tab and search for a pack.
               </li>
               <li>
                 Choose <strong>New Instance</strong> on the pack. On some packs the button is called{' '}
@@ -292,7 +292,7 @@ export const gettingStarted: Doc[] = [
           body: (
             <ol>
               <li>
-                Open the <strong>Create Pack</strong> tab and enter a name.
+                Open the <strong>Add Pack</strong> tab, choose <strong>Create Or Import</strong> and enter a name.
               </li>
               <li>Pick a Minecraft version.</li>
               <li>
@@ -317,7 +317,7 @@ export const gettingStarted: Doc[] = [
           body: (
             <ol>
               <li>
-                Öffne den Tab <strong>Packs</strong> und such nach einem Modpack.
+                Öffne den Tab <strong>Add Pack</strong> und such nach einem Modpack.
               </li>
               <li>
                 Wähle beim Modpack <strong>New Instance</strong>. Bei manchen heißt der Knopf <strong>Install</strong>.
@@ -334,7 +334,7 @@ export const gettingStarted: Doc[] = [
           body: (
             <ol>
               <li>
-                Öffne den Tab <strong>Create Pack</strong> und gib einen Namen ein.
+                Öffne den Tab <strong>Add Pack</strong>, wähle <strong>Create Or Import</strong> und gib einen Namen ein.
               </li>
               <li>Wähle eine Minecraft-Version.</li>
               <li>
@@ -381,17 +381,19 @@ export const gettingStarted: Doc[] = [
           body: (
             <>
               <p>
-                Choose <strong>Edit Mods</strong> on the instance and tick the mods you mean. Then choose:
+                Choose <strong>Edit Mods</strong> on the instance. The check mark in the column <strong>Enabled</strong> switches a
+                mod on or off. To change several at once, tick the boxes on the left and choose:
               </p>
               <ul>
                 <li>
-                  <strong>Check For Updates</strong> to look for newer versions
+                  <strong>Check For Updates</strong> to look for newer versions. The launcher only picks versions that
+                  work together, and says why it leaves one out
                 </li>
                 <li>
-                  <strong>Disable Selected</strong> to switch mods off without deleting them
+                  <strong>Disable</strong> to switch mods off without deleting them
                 </li>
                 <li>
-                  <strong>Remove Selected</strong> to delete them
+                  <strong>Remove</strong> to delete them
                 </li>
               </ul>
               <p>Make a backup before you update or remove mods. A world can break when a mod it uses is missing.</p>
@@ -403,8 +405,10 @@ export const gettingStarted: Doc[] = [
           title: 'Add a file you already have',
           body: (
             <p>
-              Open <strong>Edit Mods</strong>, choose <strong>Add Mod</strong> and pick the file. Only use files from
-              people you trust, because a mod can do anything on your computer that you can.
+              Open <strong>Edit Mods</strong>, choose <strong>Add Files</strong> and pick the files, or drop them on the
+              window. <strong>Share Mods</strong> saves the mods as one file for others, and <strong>Add From Pack</strong>{' '}
+              adds the mods of such a file. Only use files from people you trust, because a mod can do anything on your
+              computer that you can.
             </p>
           ),
         },
@@ -438,17 +442,19 @@ export const gettingStarted: Doc[] = [
           body: (
             <>
               <p>
-                Wähle bei der Instanz <strong>Edit Mods</strong> und hake die Mods an, um die es geht. Dann wähle:
+                Wähle bei der Instanz <strong>Edit Mods</strong>. Das Häkchen in der Spalte <strong>Enabled</strong> schaltet eine
+                Mod an oder aus. Für mehrere auf einmal hakst du links die Kästchen an und wählst:
               </p>
               <ul>
                 <li>
-                  <strong>Check For Updates</strong>, um nach neueren Versionen zu suchen
+                  <strong>Check For Updates</strong>, um nach neueren Versionen zu suchen. Der Launcher nimmt nur
+                  Versionen, die zusammenpassen, und sagt, warum er eine auslässt
                 </li>
                 <li>
-                  <strong>Disable Selected</strong>, um Mods auszuschalten, ohne sie zu löschen
+                  <strong>Disable</strong>, um Mods auszuschalten, ohne sie zu löschen
                 </li>
                 <li>
-                  <strong>Remove Selected</strong>, um sie zu löschen
+                  <strong>Remove</strong>, um sie zu löschen
                 </li>
               </ul>
               <p>
@@ -462,8 +468,10 @@ export const gettingStarted: Doc[] = [
           title: 'Eine vorhandene Datei hinzufügen',
           body: (
             <p>
-              Öffne <strong>Edit Mods</strong>, wähle <strong>Add Mod</strong> und such die Datei aus. Nimm nur Dateien
-              von Leuten, denen du vertraust, denn eine Mod kann auf deinem Computer alles tun, was du auch kannst.
+              Öffne <strong>Edit Mods</strong>, wähle <strong>Add Files</strong> und such die Dateien aus, oder zieh sie auf
+              das Fenster. <strong>Share Mods</strong> speichert die Mods als eine Datei für andere, und{' '}
+              <strong>Add From Pack</strong> fügt die Mods aus so einer Datei hinzu. Nimm nur Dateien von Leuten, denen du
+              vertraust, denn eine Mod kann auf deinem Computer alles tun, was du auch kannst.
             </p>
           ),
         },
@@ -512,11 +520,18 @@ export const gettingStarted: Doc[] = [
           id: 'crash',
           title: 'If the game crashes',
           body: (
-            <p>
-              The console window shows what happened. <strong>Copy Log</strong> copies the text.{' '}
-              <strong>Upload Log</strong> puts it on a public website, so read it first and don’t upload anything
-              private.
-            </p>
+            <>
+              <p>
+                Choose <strong>Check Pack</strong> on the instance. It looks for missing and doubled mods, broken settings
+                and damaged files, and <strong>Fix All</strong> repairs what it can. <strong>Change Keys</strong> finds keys that
+                several mods use.
+              </p>
+              <p>
+                The console window shows what happened. <strong>Copy Log</strong> copies the text.{' '}
+                <strong>Upload Log</strong> puts it on a public website, so read it first and don’t upload anything
+                private.
+              </p>
+            </>
           ),
         },
       ],
@@ -560,11 +575,18 @@ export const gettingStarted: Doc[] = [
           id: 'crash',
           title: 'Wenn das Spiel abstürzt',
           body: (
-            <p>
-              Das Konsolenfenster zeigt, was passiert ist. <strong>Copy Log</strong> kopiert den Text.{' '}
-              <strong>Upload Log</strong> stellt ihn auf eine öffentliche Website. Lies ihn also vorher und lade nichts
-              Privates hoch.
-            </p>
+            <>
+              <p>
+                Wähle bei der Instanz <strong>Check Pack</strong>. Das sucht fehlende und doppelte Mods, kaputte Einstellungen
+                und beschädigte Dateien, und <strong>Fix All</strong> repariert, was geht. <strong>Change Keys</strong> findet
+                Tasten, die mehrere Mods benutzen.
+              </p>
+              <p>
+                Das Konsolenfenster zeigt, was passiert ist. <strong>Copy Log</strong> kopiert den Text.{' '}
+                <strong>Upload Log</strong> stellt ihn auf eine öffentliche Website. Lies ihn also vorher und lade nichts
+                Privates hoch.
+              </p>
+            </>
           ),
         },
       ],
@@ -583,12 +605,12 @@ export const gettingStarted: Doc[] = [
           body: (
             <ul>
               <li>
-                <strong>With a modpack:</strong> open the <strong>Packs</strong> tab and choose{' '}
+                <strong>With a modpack:</strong> open the <strong>Add Pack</strong> tab and choose{' '}
                 <strong>Create Server</strong> on the pack. Not every pack has this.
               </li>
               <li>
-                <strong>Without a modpack:</strong> open the <strong>Create Pack</strong> tab, pick the version and
-                loader, and choose <strong>Create Server</strong>. Paper and Purpur are for plugins and only work for
+                <strong>Without a modpack:</strong> open the <strong>Add Pack</strong> tab, choose{' '}
+                <strong>Create Or Import</strong>, pick the version and loader, and choose <strong>Create Server</strong>. Paper and Purpur are for plugins and only work for
                 servers.
               </li>
             </ul>
@@ -641,12 +663,12 @@ export const gettingStarted: Doc[] = [
           body: (
             <ul>
               <li>
-                <strong>Mit Modpack:</strong> Öffne den Tab <strong>Packs</strong> und wähle beim Modpack{' '}
+                <strong>Mit Modpack:</strong> Öffne den Tab <strong>Add Pack</strong> und wähle beim Modpack{' '}
                 <strong>Create Server</strong>. Das gibt es nicht bei jedem.
               </li>
               <li>
-                <strong>Ohne Modpack:</strong> Öffne den Tab <strong>Create Pack</strong>, wähle Version und Loader und
-                dann <strong>Create Server</strong>. Paper und Purpur sind für Plugins und gehen nur bei Servern.
+                <strong>Ohne Modpack:</strong> Öffne den Tab <strong>Add Pack</strong>, wähle <strong>Create Or Import</strong>,
+                Version und Loader und dann <strong>Create Server</strong>. Paper und Purpur sind für Plugins und gehen nur bei Servern.
               </li>
             </ul>
           ),

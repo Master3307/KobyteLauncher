@@ -7,13 +7,14 @@ const date = new Date(privacyUpdated).toLocaleDateString('de-DE', { dateStyle: '
 
 const services = [
   { name: 'Microsoft und Xbox Live', hosts: hosts.microsoft, why: 'Anmeldung' },
-  { name: 'Mojang', hosts: hosts.mojang, why: 'Deine Spiellizenz, dein Spielername und Skin sowie die Dateien des Spiels' },
-  { name: 'Modrinth', hosts: hosts.modrinth, why: 'Mods und Modpacks suchen und herunterladen' },
+  { name: 'Mojang', hosts: hosts.mojang, why: 'Deine Spiellizenz, dein Spielername und Skin, die Dateien des Spiels und die Skins von Spielern, deren Namen du eingibst' },
+  { name: 'Modrinth', hosts: hosts.modrinth, why: 'Mods und Modpacks suchen und herunterladen, und mit Fingerabdrücken (Hashes) deiner Mod-Dateien nach Updates suchen' },
   { name: 'CurseForge', hosts: hosts.curseforge, why: 'Mods und Modpacks suchen und herunterladen' },
   { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Modpacks suchen und herunterladen' },
   { name: 'Technic', hosts: hosts.technic, why: 'Modpacks suchen und herunterladen' },
   { name: 'Mod-Loader', hosts: hosts.loaders, why: 'Versionslisten, und den gewählten Loader oder Server herunterladen' },
-  { name: 'Mein eigener Server', hosts: hosts.kobyte, why: 'Unsere eigenen Modpacks, einige Dateien für sehr alte Minecraft-Versionen, und Sync und Absturzberichte, wenn du sie einschaltest' },
+  { name: 'Mein eigener Server', hosts: hosts.kobyte, why: 'Unsere eigenen Modpacks, einige Dateien für sehr alte Minecraft-Versionen, die Liste bekannter Schadsoftware für den Mod-Scan (immer die ganze Liste, ich erfahre also nie, welche Mods du hast), und Sync und Absturzberichte, wenn du sie einschaltest' },
+  { name: 'OptiFine, MinecraftCapes und LabyMod', hosts: hosts.capes, why: 'Nur wenn du dort den Umhang eines Spielers nachschlägst. Sie bekommen dessen Namen oder ID' },
   { name: 'mclo.gs', hosts: hosts.paste, why: 'Nur wenn du selbst ein Log hochlädst' },
 ];
 
@@ -33,7 +34,7 @@ export function PrivacyDe() {
         nur ein Cookie, und nur wenn du dich mit deinem Kobyte-Konto anmeldest. Du kannst jederzeit alles selbst löschen.
       </p>
       <p>
-        {siteName} ist noch nicht veröffentlicht, und diese Website ist eine Vorschau. Die Demo kann dich nicht bei Microsoft
+        Von {siteName} gibt es bisher nur eine frühe Version. Sie kann dich nicht bei Microsoft
         anmelden und verbindet sich nicht mit CurseForge.
       </p>
       <ul>
@@ -114,7 +115,11 @@ export function PrivacyDe() {
         lesen kann, könnte dein Konto in Minecraft benutzen. Gib sie deshalb nie weiter.
       </p>
       <h3>Statistik und Absturzberichte</h3>
-      <p>Der Launcher erstellt keine Nutzungsstatistik und verfolgt dich nicht.</p>
+      <p>
+        Der Launcher erstellt keine Nutzungsstatistik und verfolgt dich nicht. Was er getan hat, zum Beispiel Prüfungen,
+        Updates und Sicherungen, schreibt er auf deinem Computer in <code>logs/activity</code>. Diese Dateien werden nie
+        gesendet.
+      </p>
       <p>
         Absturzberichte sind aus, solange du nicht in den Einstellungen unter „Logging“ die Option „Send Crash Reports
         Automatically“ einschaltest (deine Einwilligung, Artikel 6 Absatz 1 Buchstabe a DSGVO). Dort kannst du sie
@@ -148,7 +153,8 @@ export function PrivacyDe() {
       </dl>
       <p>
         Modpacks und Serversoftware können auch von anderen Adressen kommen, die ihre Autoren oder Hersteller festgelegt
-        haben.
+        haben. Prüfst du einen Link mit <strong>Scan Mods</strong>, lädt der Launcher die Datei von dort herunter und bei
+        einem Modpack auch dessen Mods. Dasselbe gilt für Links zu Skins und Modpacks, die du einfügst.
       </p>
 
       <h2 id="sync">Sync</h2>
@@ -157,7 +163,8 @@ export function PrivacyDe() {
         So wird es funktionieren.
       </p>
       <p>
-        Du wählst, was synchronisiert wird: Einstellungen, die Listen deiner Modpacks, Welten, Configs und Screenshots.
+        Du wählst, was synchronisiert wird: Einstellungen, die Listen deiner Modpacks, deine Skins, Welten,
+        Configs mit deiner Serverliste und Screenshots.
         Diese Dateien liegen auf meinem eigenen Server, damit deine anderen Computer sie holen können (Artikel 6 Absatz 1
         Buchstabe b DSGVO). Sie gehen wie diese Website über Cloudflare.
       </p>
@@ -226,23 +233,20 @@ export function PrivacyDe() {
 
       <h2 id="downloads">Downloads</h2>
       <p>
-        Es gibt noch keine Downloads. Sie werden vom selben Server kommen wie diese Website, ebenfalls über Cloudflare.
-        Dabei werden dieselben Daten verarbeitet, und für Logs gelten dieselben Regeln. Ein Konto brauchst du nicht.
+        Die Dateien des Launchers liegen auf GitHub Releases. Diese Website verbindet sich nicht mit GitHub, nur dein
+        Browser tut das, wenn du etwas herunterlädst. GitHub verarbeitet deine Daten dann nach der{' '}
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+          Datenschutzerklärung von GitHub
+        </a>
+        . Ein Konto brauchst du nicht.
       </p>
       <p>
-        Der Launcher sucht noch nicht nach Updates. Wenn er es später tut, lädt er von dort die Liste der Versionen, ohne
+        Der Launcher sucht noch nicht nach Updates. Wenn er es später tut, lädt er von meinem eigenen Server die Liste der Versionen, ohne
         eine ID oder andere Angaben über dich.
       </p>
       <p>
         Bei unseren eigenen Modpacks zähle ich, wie oft jede Version heruntergeladen wurde. Gespeichert wird nur diese
         Zahl, nicht wer sie heruntergeladen hat oder wann.
-      </p>
-      <p>
-        Die Demo liegt auf GitHub Releases. Wenn du sie dort herunterlädst, verarbeitet GitHub deine Daten nach der{' '}
-        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-          Datenschutzerklärung von GitHub
-        </a>
-        .
       </p>
 
       <h2 id="delete">Deine Daten löschen</h2>

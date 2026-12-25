@@ -13,61 +13,149 @@ export const guides: Doc[] = [
     path: '/docs/skins',
     group: 'guides',
     en: {
-      title: 'Change your skin',
-      description: 'Upload a new skin for your Minecraft account from inside the launcher.',
+      title: 'Collect, edit and wear skins',
+      description: 'Keep all your skins in one place, look at them from every side, paint new ones and share them.',
       sections: [
         {
-          id: 'steps',
-          title: 'Upload a skin',
+          id: 'add',
+          title: 'Collect skins',
           body: (
-            <>
-              <ol>
-                <li>
-                  Open the <strong>Accounts</strong> tab and choose your account.
-                </li>
-                <li>
-                  Right-click the picture of your character and choose <strong>Change Skin</strong>.
-                </li>
-                <li>
-                  Pick a .png file, choose <strong>Classic</strong> for wide arms or <strong>Slim</strong> for thin arms,
-                  and choose <strong>Upload</strong>.
-                </li>
-              </ol>
-              <p>
-                The new skin is used everywhere you play with this account. If the launcher still shows the old one,
-                right-click again and choose <strong>Reload Skin</strong>.
-              </p>
-            </>
+            <p>
+              Open the <strong>Skins</strong> tab and choose <strong>Add Skins</strong>. You can add
+              files, a whole folder, links, or the skin of a player by name. You can also drop files on
+              the page. For skins from Essential, right-click the skin in its wardrobe, choose “Copy
+              Link” and paste it here.
+            </p>
+          ),
+        },
+        {
+          id: 'met',
+          title: 'Skins of players you met',
+          body: (
+            <p>
+              <strong>Players You Met</strong> shows the skins Minecraft kept from servers you played
+              on. Someone made them, so ask before you share one.
+            </p>
+          ),
+        },
+        {
+          id: 'wear',
+          title: 'Wear a skin or cape',
+          body: (
+            <p>
+              Choose a skin and then <strong>Wear</strong>. Under <strong>Cape</strong> you see your own
+              capes and can change them. Capes from OptiFine, MinecraftCapes and LabyMod can be looked
+              at, but only their mods can change them. Wearing needs your Minecraft account to be signed
+              in.
+            </p>
+          ),
+        },
+        {
+          id: 'edit',
+          title: 'Paint and edit',
+          body: (
+            <p>
+              <strong>Edit</strong> and <strong>Paint A New One</strong> open the editor. You can paint
+              on the player or on the flat skin, and give every skin a name, author, tags and notes.{' '}
+              <strong>Glow</strong> and <strong>Blinking Eyes</strong> are seen by players with the mod
+              Entity Texture Features.
+            </p>
+          ),
+        },
+        {
+          id: 'share',
+          title: 'Share',
+          body: (
+            <p>
+              Choose one or more skins and then <strong>Share</strong>. You pick what others may see,
+              such as the name but not your notes. They get one .kobyteskins file, which <strong>Add
+              Skins</strong> opens. For other programs, use <strong>Save As PNG</strong>.
+            </p>
+          ),
+        },
+        {
+          id: 'web',
+          title: 'In the browser',
+          body: (
+            <p>
+              <a href="/app">My Kobyte</a> has the same collection when you sync it. You can add, paint,
+              share and delete skins there, too. Only wearing them needs the launcher.
+            </p>
           ),
         },
       ],
     },
     de: {
-      title: 'Skin ändern',
-      description: 'Lade direkt im Launcher einen neuen Skin für dein Minecraft-Konto hoch.',
+      title: 'Skins sammeln, bearbeiten und anziehen',
+      description: 'Alle Skins an einem Ort: von jeder Seite ansehen, neue malen und mit anderen teilen.',
       sections: [
         {
-          id: 'steps',
-          title: 'Einen Skin hochladen',
+          id: 'add',
+          title: 'Skins sammeln',
           body: (
-            <>
-              <ol>
-                <li>
-                  Öffne den Tab <strong>Accounts</strong> und wähle dein Konto.
-                </li>
-                <li>
-                  Klick mit der rechten Maustaste auf das Bild deiner Figur und wähle <strong>Change Skin</strong>.
-                </li>
-                <li>
-                  Such eine .png-Datei aus, wähle <strong>Classic</strong> für breite oder <strong>Slim</strong> für
-                  schmale Arme und dann <strong>Upload</strong>.
-                </li>
-              </ol>
-              <p>
-                Der neue Skin gilt überall, wo du mit diesem Konto spielst. Zeigt der Launcher noch den alten, klick
-                noch einmal mit rechts und wähle <strong>Reload Skin</strong>.
-              </p>
-            </>
+            <p>
+              Öffne den Tab <strong>Skins</strong> und wähle <strong>Add Skins</strong>. Du kannst
+              Dateien, einen ganzen Ordner, Links oder den Skin eines Spielers über seinen Namen
+              hinzufügen, oder Dateien auf die Seite ziehen. Bei Skins aus Essential klickst du den Skin
+              dort mit rechts an, wählst „Copy Link“ und fügst den Link hier ein.
+            </p>
+          ),
+        },
+        {
+          id: 'met',
+          title: 'Skins von Spielern, die du getroffen hast',
+          body: (
+            <p>
+              <strong>Players You Met</strong> zeigt die Skins, die Minecraft von deinen Servern
+              behalten hat. Jemand hat sie gemacht, also frag, bevor du einen weitergibst.
+            </p>
+          ),
+        },
+        {
+          id: 'wear',
+          title: 'Skin oder Umhang anziehen',
+          body: (
+            <p>
+              Wähle einen Skin und dann <strong>Wear</strong>. Unter <strong>Cape</strong> siehst du
+              deine eigenen Umhänge und kannst sie wechseln. Umhänge von OptiFine, MinecraftCapes und
+              LabyMod kannst du ansehen, ändern kann sie nur die jeweilige Mod. Zum Anziehen musst du
+              mit deinem Minecraft-Konto angemeldet sein.
+            </p>
+          ),
+        },
+        {
+          id: 'edit',
+          title: 'Malen und bearbeiten',
+          body: (
+            <p>
+              <strong>Edit</strong> und <strong>Paint A New One</strong> öffnen den Editor. Du malst auf
+              dem Spieler oder auf dem flachen Skin und gibst jedem Skin Name, Autor, Stichwörter und
+              Notizen. <strong>Glow</strong> und <strong>Blinking Eyes</strong> sehen Spieler mit der
+              Mod Entity Texture Features.
+            </p>
+          ),
+        },
+        {
+          id: 'share',
+          title: 'Teilen',
+          body: (
+            <p>
+              Wähle einen oder mehrere Skins und dann <strong>Share</strong>. Du entscheidest, was
+              andere sehen, zum Beispiel den Namen, aber nicht deine Notizen. Heraus kommt eine
+              .kobyteskins-Datei, die <strong>Add Skins</strong> öffnet. Für andere Programme gibt es{' '}
+              <strong>Save As PNG</strong>.
+            </p>
+          ),
+        },
+        {
+          id: 'web',
+          title: 'Im Browser',
+          body: (
+            <p>
+              <a href="/de/app">Mein Kobyte</a> hat dieselbe Sammlung, wenn du sie synchronisierst. Auch
+              dort kannst du Skins hinzufügen, malen, teilen und löschen. Nur zum Anziehen brauchst du
+              den Launcher.
+            </p>
           ),
         },
       ],
@@ -85,15 +173,22 @@ export const guides: Doc[] = [
           title: 'Import',
           body: (
             <>
-              <ol>
-                <li>Export the instance in the other launcher as a Modrinth pack (.mrpack) or MultiMC zip.</li>
+              <p>
+                Open the <strong>Add Pack</strong> tab and choose <strong>Create Or Import</strong>. Then choose:
+              </p>
+              <ul>
                 <li>
-                  Open the <strong>Instances</strong> tab here and choose <strong>Import</strong>.
+                  <strong>From Another Launcher</strong> to copy instances from a launcher on this computer, without exporting
+                  them first
                 </li>
                 <li>
-                  Pick the file, or paste a link to it, and choose <strong>Import</strong>.
+                  <strong>Choose Files</strong> or <strong>Choose Folder</strong> for a Kobyte or Modrinth pack (.mrpack), a MultiMC or Prism
+                  zip, or the folder of an instance. You can also drop them on the page
                 </li>
-              </ol>
+                <li>
+                  <strong>Import</strong> after pasting a link to a pack on Modrinth or a file on another website
+                </li>
+              </ul>
               <p>CurseForge packs need access to CurseForge, which this launcher does not have yet.</p>
             </>
           ),
@@ -107,14 +202,17 @@ export const guides: Doc[] = [
                 <li>
                   Choose <strong>Export</strong> on the instance.
                 </li>
-                <li>Pick a format. Modrinth is a good choice for sharing with other launchers.</li>
+                <li>
+                  Pick a format. The Kobyte pack is an .mrpack that other launchers open, too. In this one it also brings
+                  the picture, the memory and the mods you switched off.
+                </li>
                 <li>
                   Tick the folders to include and choose <strong>Export</strong>.
                 </li>
               </ol>
               <p>
                 If you share the file, leave out folders with private things, such as your worlds or screenshots.
-                Instances without a mod loader can’t be exported.
+                The formats of CurseForge and MultiMC need a mod loader.
               </p>
             </>
           ),
@@ -130,15 +228,22 @@ export const guides: Doc[] = [
           title: 'Importieren',
           body: (
             <>
-              <ol>
-                <li>Exportiere die Instanz im anderen Launcher als Modrinth-Pack (.mrpack) oder MultiMC-Zip.</li>
+              <p>
+                Öffne den Tab <strong>Add Pack</strong> und wähle <strong>Create Or Import</strong>. Dann wähle:
+              </p>
+              <ul>
                 <li>
-                  Öffne hier den Tab <strong>Instances</strong> und wähle <strong>Import</strong>.
+                  <strong>From Another Launcher</strong>, um Instanzen aus einem Launcher auf diesem Computer zu kopieren, ohne
+                  sie vorher zu exportieren
                 </li>
                 <li>
-                  Such die Datei aus oder füge einen Link dazu ein und wähle <strong>Import</strong>.
+                  <strong>Choose Files</strong> oder <strong>Choose Folder</strong> für ein Kobyte- oder Modrinth-Pack (.mrpack), ein Zip von
+                  MultiMC oder Prism oder den Ordner einer Instanz. Du kannst sie auch auf die Seite ziehen
                 </li>
-              </ol>
+                <li>
+                  <strong>Import</strong>, nachdem du einen Link zu einem Modpack auf Modrinth oder zu einer Datei eingefügt hast
+                </li>
+              </ul>
               <p>Für CurseForge-Packs braucht der Launcher Zugang zu CurseForge. Den hat er noch nicht.</p>
             </>
           ),
@@ -152,14 +257,17 @@ export const guides: Doc[] = [
                 <li>
                   Wähle bei der Instanz <strong>Export</strong>.
                 </li>
-                <li>Wähle ein Format. Modrinth eignet sich gut für andere Launcher.</li>
+                <li>
+                  Wähle ein Format. Das Kobyte-Pack ist eine .mrpack-Datei, die auch andere Launcher öffnen. In diesem
+                  bringt sie dazu Bild, Arbeitsspeicher und ausgeschaltete Mods mit.
+                </li>
                 <li>
                   Hake die Ordner an, die mit sollen, und wähle <strong>Export</strong>.
                 </li>
               </ol>
               <p>
                 Wenn du die Datei weitergibst, lass Ordner mit Privatem weg, zum Beispiel Welten oder Screenshots.
-                Instanzen ohne Mod-Loader lassen sich nicht exportieren.
+                Die Formate von CurseForge und MultiMC brauchen einen Mod-Loader.
               </p>
             </>
           ),
@@ -196,6 +304,32 @@ export const guides: Doc[] = [
             </>
           ),
         },
+        {
+          id: 'minecraft',
+          title: 'Change the Minecraft version',
+          body: (
+            <>
+              <ol>
+                <li>
+                  Choose <strong>Edit Instance</strong>, then <strong>Change Minecraft Version</strong>.
+                </li>
+                <li>
+                  Pick a version and choose <strong>Check</strong>. The launcher shows which mods work there, which
+                  might still work and which don’t.
+                </li>
+                <li>
+                  Choose <strong>Create Copy</strong>. Your instance and its worlds stay as they are. If you don’t want
+                  a copy, tick <strong>Change this instance, without a copy</strong> first. The launcher then saves a
+                  full backup before it changes anything.
+                </li>
+              </ol>
+              <p>
+                Worlds can only go to a newer Minecraft, never back. If you pick an older one, newer worlds stay behind
+                in the old instance.
+              </p>
+            </>
+          ),
+        },
       ],
     },
     de: {
@@ -222,6 +356,153 @@ export const guides: Doc[] = [
                 du von jeder Mod die Fabric-Version.
               </p>
             </>
+          ),
+        },
+        {
+          id: 'minecraft',
+          title: 'Minecraft-Version ändern',
+          body: (
+            <>
+              <ol>
+                <li>
+                  Wähle <strong>Edit Instance</strong> und dann <strong>Change Minecraft Version</strong>.
+                </li>
+                <li>
+                  Such dir eine Version aus und wähle <strong>Check</strong>. Der Launcher zeigt, welche Mods dort
+                  laufen, welche vielleicht laufen und welche nicht.
+                </li>
+                <li>
+                  Wähle <strong>Create Copy</strong>. Deine Instanz und ihre Welten bleiben, wie sie sind. Wenn du
+                  keine Kopie willst, setz vorher das Häkchen bei{' '}
+                  <strong>Change this instance, without a copy</strong>. Der Launcher speichert dann ein volles
+                  Backup, bevor er etwas ändert.
+                </li>
+              </ol>
+              <p>
+                Welten können nur in ein neueres Minecraft, nie zurück. Nimmst du ein älteres, bleiben neuere Welten in
+                der alten Instanz.
+              </p>
+            </>
+          ),
+        },
+      ],
+    },
+  },
+  {
+    path: '/docs/mod-safety',
+    group: 'guides',
+    en: {
+      title: 'Stay safe from malicious mods',
+      description: 'A mod can do everything a program can. The launcher looks for signs of malware before it starts one.',
+      sections: [
+        {
+          id: 'scan',
+          title: 'What the launcher checks',
+          body: (
+            <>
+              <p>
+                Before a game starts, the launcher scans new and changed mods. If something looks dangerous, a red window
+                says what it found, and you can only trust the mod after ten seconds.
+              </p>
+              <p>
+                To check something yourself, open <strong>Tools</strong> and use <strong>Scan Mods</strong>. It scans your
+                library or one instance, files and folders on your computer, or a link, such as the page of a mod or pack
+                on Modrinth. A pack is scanned with all mods it would install. Files from a link are only read, never
+                started, and deleted afterwards. Links to CurseForge don’t work yet.
+              </p>
+              <p>
+                Mods that are malware beyond doubt are blocked, and the game doesn’t start with them. You can change that
+                with <strong>Block Malware?</strong> in the settings under <strong>Mods</strong>, but there is hardly
+                ever a good reason to.
+              </p>
+              <p>No scan finds everything, and a warning can be a false alarm. This doesn’t replace an antivirus.</p>
+            </>
+          ),
+        },
+        {
+          id: 'habits',
+          title: 'How to avoid them',
+          body: (
+            <ul>
+              <li>Get mods from Modrinth or CurseForge, or from the page of the people who make them.</li>
+              <li>Don’t open mods or packs that somebody sends you in a chat, even if you know them.</li>
+              <li>Be careful if a mod wants you to turn off your antivirus.</li>
+            </ul>
+          ),
+        },
+        {
+          id: 'infected',
+          title: 'If you started one',
+          body: (
+            <ol>
+              <li>Disconnect the computer from the internet.</li>
+              <li>
+                Change your passwords on another device, starting with your email and Microsoft account, and sign out
+                everywhere.
+              </li>
+              <li>Reinstall the system. Deleting the mod isn’t enough, because malware often copies itself.</li>
+            </ol>
+          ),
+        },
+      ],
+    },
+    de: {
+      title: 'Schutz vor schädlichen Mods',
+      description: 'Eine Mod kann alles, was ein Programm kann. Der Launcher sucht vor dem Start nach Anzeichen für Schadsoftware.',
+      sections: [
+        {
+          id: 'scan',
+          title: 'Was der Launcher prüft',
+          body: (
+            <>
+              <p>
+                Vor dem Start prüft der Launcher neue und geänderte Mods. Sieht etwas gefährlich aus, sagt ein rotes
+                Fenster, was er gefunden hat, und du kannst der Mod erst nach zehn Sekunden vertrauen.
+              </p>
+              <p>
+                Selbst prüfst du etwas unter <strong>Tools</strong> mit <strong>Scan Mods</strong>: deine Bibliothek oder
+                eine Instanz, Dateien und Ordner auf deinem Computer oder einen Link, zum Beispiel die Seite einer Mod
+                oder eines Modpacks auf Modrinth. Ein Modpack wird mit allen Mods geprüft, die es installieren würde.
+                Dateien von einem Link werden nur gelesen, nie gestartet und danach gelöscht. Links zu CurseForge gehen
+                noch nicht.
+              </p>
+              <p>
+                Mods, die ohne Zweifel Schadsoftware sind, werden blockiert, und das Spiel startet nicht mit ihnen. Das
+                änderst du in den Einstellungen unter <strong>Mods</strong> mit <strong>Block Malware?</strong>, einen
+                guten Grund dafür gibt es aber fast nie.
+              </p>
+              <p>
+                Keine Prüfung findet alles, und eine Warnung kann ein Fehlalarm sein. Ein Virenschutz wird dadurch nicht
+                ersetzt.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'habits',
+          title: 'So vermeidest du sie',
+          body: (
+            <ul>
+              <li>Hol dir Mods von Modrinth, CurseForge oder der Seite der Leute, die sie machen.</li>
+              <li>Öffne keine Mods oder Modpacks, die dir jemand im Chat schickt, auch nicht von Bekannten.</li>
+              <li>Sei vorsichtig, wenn du für eine Mod deinen Virenschutz ausschalten sollst.</li>
+            </ul>
+          ),
+        },
+        {
+          id: 'infected',
+          title: 'Wenn du eine gestartet hast',
+          body: (
+            <ol>
+              <li>Trenn den Computer vom Internet.</li>
+              <li>
+                Ändere deine Passwörter auf einem anderen Gerät, zuerst für E-Mail und Microsoft-Konto, und melde dich
+                überall ab.
+              </li>
+              <li>
+                Installiere das System neu. Die Mod zu löschen reicht nicht, weil sich Schadsoftware oft selbst kopiert.
+              </li>
+            </ol>
           ),
         },
       ],
@@ -339,7 +620,7 @@ export const guides: Doc[] = [
     group: 'guides',
     en: {
       title: 'Sync your computers',
-      description: 'Keep settings, pack lists and worlds the same on all your computers. Sync is not open yet.',
+      description: 'Keep settings, pack lists, skins and worlds the same on all your computers. Sync is not open yet.',
       sections: [
         {
           id: 'start',
@@ -386,8 +667,8 @@ export const guides: Doc[] = [
           title: 'See it in the browser or on your phone',
           body: (
             <p>
-              <a href="/app">My Kobyte</a> on this website shows your packs, worlds and used space. You can download or
-              delete them there, change your name, password and picture, and remove devices. The Android app does the same.
+              <a href="/app">My Kobyte</a> on this website shows your packs, worlds, skins and used space. You can
+              download or delete them there, <a href="/docs/skins">paint and share skins</a>, change your name, password and picture, and remove devices. The Android app does the same.
             </p>
           ),
         },
@@ -439,7 +720,7 @@ export const guides: Doc[] = [
     de: {
       title: 'Computer synchronisieren',
       description:
-        'Halte Einstellungen, Modpack-Listen und Welten auf allen Computern gleich. Sync ist noch nicht offen.',
+        'Halte Einstellungen, Modpack-Listen, Skins und Welten auf allen Computern gleich. Sync ist noch nicht offen.',
       sections: [
         {
           id: 'start',
@@ -486,8 +767,8 @@ export const guides: Doc[] = [
           title: 'Im Browser oder auf dem Handy ansehen',
           body: (
             <p>
-              <a href="/de/app">Mein Kobyte</a> auf dieser Website zeigt deine Modpacks, Welten und den belegten Platz. Dort
-              kannst du sie herunterladen oder löschen, Name, Passwort und Bild ändern und Geräte abmelden. Die Android-App
+              <a href="/de/app">Mein Kobyte</a> auf dieser Website zeigt deine Modpacks, Welten, Skins und den belegten
+              Platz. Dort kannst du sie herunterladen oder löschen, <a href="/de/docs/skins">Skins malen und teilen</a>, Name, Passwort und Bild ändern und Geräte abmelden. Die Android-App
               kann dasselbe.
             </p>
           ),
