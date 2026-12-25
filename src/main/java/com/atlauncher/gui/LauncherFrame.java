@@ -63,8 +63,8 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
 
     public LauncherFrame(boolean show) {
         LogManager.info("Launcher opening");
-        LogManager.info("Made By Bob*");
-        LogManager.info("*(Not Actually)");
+        LogManager.info(Constants.LAUNCHER_NAME + " by MrKoby07* :D");
+        LogManager.info("*and a lot of Claude AI");
 
         App.launcher.setParentFrame(this);
         setTitle(Constants.LAUNCHER_NAME + (MicrosoftAuthAPI.canSignIn() ? "" : " Demo"));
