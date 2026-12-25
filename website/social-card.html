@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- The picture shown when someone shares a link. After a change, make both pictures again (see README.md). -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Open Sans';
+        src: url('src/fonts/OpenSans-Regular.woff2');
+      }
+      @font-face {
+        font-family: 'Oswald';
+        src: url('src/fonts/Oswald-Regular.woff2');
+      }
+      body {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 40px;
+        align-items: center;
+        box-sizing: border-box;
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        padding: 0 70px 0 80px;
+        border-bottom: 14px solid #f57900;
+        background: #1b1b1b;
+        color: #fff;
+        font: 38px/1.4 'Open Sans';
+      }
+      h1 {
+        margin: 0 0 24px;
+        font: 104px/1.1 'Oswald';
+      }
+      p {
+        margin: 0;
+        color: #cecece;
+        text-wrap: balance;
+      }
+      .address {
+        margin-top: 36px;
+        color: #ffa64d;
+        font-size: 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <h1>Kobyte Launcher</h1>
+      <p id="tagline">Set up Minecraft modpacks, keep each one separate, and take them with you.</p>
+      <p class="address">kobyte.master3307.org</p>
+    </div>
+    <img src="public/favicon.svg" width="400" alt="" />
+    <script>
+      if (location.hash === '#de') document.getElementById('tagline').textContent = 'Richte Minecraft-Modpacks ein, halte sie getrennt und nimm sie überallhin mit.';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,65 @@
+# Kobyte Launcher website
+
+React and TypeScript, turned into plain HTML files at build time. Needs Node.js 26 and pnpm.
+
+```sh
+pnpm install
+pnpm dev        # preview while editing
+pnpm build      # get the Discord picture and write the site to dist/
+pnpm preview    # preview dist/
+pnpm lint && pnpm typecheck && pnpm test
+pnpm check:live # fails while the privacy page still has open points
+```
+
+- Settings, links and the release switch: `src/config.ts`
+- Contact address and issue tracker: `bugs` in `package.json`
+- Short texts in both languages: `src/text.ts`. Long pages: `src/pages/`, German ones end in `.de.tsx`
+- English is at `/`, German at `/de`. Change both languages together
+- Documentation pages: `src/docs/`, both languages next to each other
+- Discord picture: `fetch-avatar.js` saves it at build time through the profile API of the HomeSite repo, so visitors
+  never connect to Discord. It changes on the website with the next build
+- Picture for shared links: `social-card.html`, saved as `public/social-en.png` and `social-de.png` (see below)
+- Light/dark switch: `public/theme.js`, a plain script that runs before the page is drawn
+- Disclaimer: `src/components/Disclaimer.tsx`
+
+## Picture for shared links
+
+After changing `social-card.html`, make both pictures again:
+
+```sh
+for lang in en de; do
+  chromium --headless --allow-file-access-from-files --hide-scrollbars --window-size=1200,630 \
+    --screenshot="public/social-$lang.png" "file://$PWD/social-card.html#$lang"
+done
+```
+
+## Web server
+
+The live site is set up in [server/](../server/README.md). Elsewhere, serve `dist/` as static files. Try `$uri`, then `$uri.html`, and use `/404.html` with status 404 for
+everything else. In nginx: `try_files $uri $uri.html $uri/ =404;` and `error_page 404 /404.html;`,
+plus `error_page 404 /de/404.html;` in a `location /de/` block with the same `try_files`.
+
+## Releases
+
+Once `released` is `true`, the download page reads `/files/latest.json`, so new releases need no rebuild. `versions.json` next to it is a list of all releases in
+the same form. `scripts/release.mjs` writes both:
+
+```json
+{
+  "version": "1.0.0",
+  "date": "2027-01-31",
+  "files": [
+    {
+      "format": "jar",
+      "url": "/files/kobyte-1.0.0.jar",
+      "signatureUrl": "/files/kobyte-1.0.0.jar.sig",
+      "size": 12300000,
+      "sha256": "64 hex characters"
+    }
+  ],
+  "stores": [{ "format": "linux-flathub", "url": "https://flathub.org/apps/APP_ID" }]
+}
+```
+
+Formats for `files`: `windows-setup`, `windows-portable`, `macos-app`, `linux-deb`, `linux-rpm`, `jar`. Formats for
+`stores`: `linux-aur`, `linux-aur-bin`, `linux-flathub`. Leave out what a version does not have. The release needs a matching `v1.0.0` tag on GitHub.

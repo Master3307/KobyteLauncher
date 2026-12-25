@@ -1,0 +1,135 @@
+/* Fonts and greys come from the launcher's default theme, the orange from its ArcOrange theme. */
+@font-face {
+  font-family: 'Open Sans';
+  src: url('./fonts/OpenSans-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  font-weight: 700;
+  src: url('./fonts/OpenSans-Bold.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Oswald';
+  src: url('./fonts/Oswald-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ebebeb, #2e2e2e);
+  --sunken: light-dark(#cecece, #1b1b1b);
+  --raised: light-dark(#ffffff, #3b3b3b);
+  --line: light-dark(#767676, #767676);
+  --ink: light-dark(#1b1b1b, #ffffff);
+  --ink-soft: light-dark(#3b3b3b, #cecece);
+  --accent: #f57900;
+  --accent-light: #ffa64d;
+  --accent-dark: #a85400;
+  --link: light-dark(#7a3c00, #ffa64d);
+  --warn: light-dark(#b7791f, #f6e05e);
+  --block-top: light-dark(#5c5c5c, #6a6a6a);
+  --block-left: light-dark(#3b3b3b, #4a4a4a);
+  --block-right: light-dark(#2e2e2e, #333333);
+  --display: 'Oswald', 'Arial Narrow', sans-serif;
+}
+/* Set by public/theme.js */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvb;
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1.0625rem/1.65 'Open Sans', system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 400;
+  text-wrap: balance;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  line-height: 1.2;
+}
+h1 {
+  margin-block: 0 1rem;
+  font-size: clamp(2.25rem, 1.75rem + 2.5vw, 3.25rem);
+}
+h2 {
+  font-size: clamp(1.625rem, 1.45rem + 0.9vw, 2.125rem);
+}
+h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+p {
+  text-wrap: pretty;
+}
+li {
+  margin-block-end: 0.35rem;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+code {
+  overflow-wrap: anywhere;
+  font-size: 0.9375em;
+}
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+main:focus {
+  outline: none;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.25rem;
+  background: var(--accent);
+  color: #000000;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--accent-light);
+  }
+}
+.button,
+button {
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  button {
+    transition: scale 120ms;
+
+    &:active {
+      scale: 0.96;
+    }
+  }
+}

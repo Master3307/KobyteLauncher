@@ -1,0 +1,116 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { OlderVersions, ReleaseDetails } from './components/DownloadCard';
+import { contactEmail, released, signing } from './config';
+import { parseRelease, parseReleases } from './release';
+import { findPage, pages, renderPage } from './render';
+
+const template = '<html lang="en"><title><!--title--></title><meta content="<!--description-->"><body><!--page--></body>';
+const html = (path: string) => renderPage(findPage(path)!, template);
+
+describe('pages', () => {
+  it.each(pages.map((page) => page.path))('%s has its text, disclaimer and links in the HTML', (path) => {
+    const page = html(path);
+    expect(page).not.toContain('<!--');
+    expect(page.match(/<h1/g)).toHaveLength(1);
+    expect(page).toContain('NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT');
+    expect(page).toContain(`href="mailto:${contactEmail}"`);
+    for (const [, target] of page.matchAll(/href="(\/[^"]*)"/g)) expect(findPage(target!), target).toBeDefined();
+    for (const [, id] of page.matchAll(/href="#([^"]*)"/g)) expect(page).toContain(`id="${id}"`);
+  });
+
+  it('show the disclaimer once', () => {
+    for (const { path } of pages)
+      expect(html(path).match(/NOT AN OFFICIAL MINECRAFT PRODUCT/g), path).toHaveLength(1);
+  });
+
+  it('have unique titles and descriptions', () => {
+    expect(new Set(pages.map((page) => page.title)).size).toBe(pages.length);
+    expect(new Set(pages.map((page) => page.description)).size).toBe(pages.length);
+  });
+
+  it('link to the same page in the other language', () => {
+    expect(html('/privacy')).toContain('href="/de/privacy" hrefLang="de"');
+    expect(html('/de/privacy')).toContain('href="/privacy" hrefLang="en"');
+    expect(html('/de')).toContain('href="/" hrefLang="en"');
+    expect(html('/404')).toContain('href="/de" hrefLang="de"');
+  });
+
+  it('say which language they are in', () => {
+    expect(html('/support')).toContain('<html lang="en">');
+    expect(html('/de/support')).toContain('<html lang="de">');
+  });
+
+  it('offer downloads only after a release, and then with signature instructions', () => {
+    if (released) expect(signing).not.toBeNull();
+    else expect(html('/download')).toContain('In development');
+    expect(html('/download')).not.toContain(' download=');
+  });
+
+  it('have a picture and text for shared links', () => {
+    const index = readFileSync('index.html', 'utf8');
+    for (const page of pages) {
+      const head = renderPage(page, index).split('</head>')[0]!;
+      expect(head).not.toContain('<!--');
+      expect(head).toContain(`property="og:title" content="${page.title}"`);
+      const picture = head.match(/property="og:image" content="https:\/\/kobyte\.master3307\.org([^"]*)"/)?.[1];
+      expect(existsSync(`public${picture}`), picture).toBe(true);
+    }
+  });
+
+  it('switch between light and dark in a way that survives the build', () => {
+    expect(readFileSync('public/theme.js', 'utf8')).toContain('dataset.theme');
+    for (const theme of ['light', 'dark'])
+      expect(readFileSync('src/base.css', 'utf8')).toContain(`:root[data-theme='${theme}'] {\n  color-scheme: ${theme};`);
+  });
+
+  it('use files that exist', () => {
+    for (const { path } of pages)
+      for (const [, src] of html(path).matchAll(/src="([^"]*)"/g)) expect(existsSync(`public${src}`), src).toBe(true);
+    expect(existsSync('public/favicon.svg')).toBe(true);
+  });
+});
+
+describe('latest.json', () => {
+  const file = {
+    format: 'jar',
+    url: '/files/kobyte-1.0.0.jar',
+    signatureUrl: '/files/kobyte-1.0.0.jar.sig',
+    size: 12_300_000,
+    sha256: 'a'.repeat(64),
+  };
+  const store = { format: 'linux-flathub', url: 'https://flathub.org/apps/org.example.App' };
+  const release = { version: '1.0.0', date: '2027-01-31', files: [file], stores: [store] };
+
+  it('is shown with version, date, size and checksum', () => {
+    const card = renderToStaticMarkup(<ReleaseDetails lang="en" release={parseRelease(release)} />);
+    for (const part of ['1.0.0', '31 January 2027', '12.3 MB', file.sha256, file.url, store.url]) expect(card).toContain(part);
+
+    const german = renderToStaticMarkup(<ReleaseDetails lang="de" release={parseRelease(release)} />);
+    for (const part of ['31. Januar 2027', '12,3 MB']) expect(german).toContain(part);
+  });
+
+  it('lists older versions with their downloads', () => {
+    const older = parseReleases([{ ...release, version: '0.9.0' }]);
+    const list = renderToStaticMarkup(<OlderVersions lang="en" versions={older} />);
+    for (const part of ['0.9.0', file.url, file.sha256, file.signatureUrl]) expect(list).toContain(part);
+    expect(() => parseReleases([release, null])).toThrow();
+  });
+
+  it.each([
+    ['nothing', null],
+    ['no files', { ...release, files: [] }],
+    ['an empty file entry', { ...release, files: [null] }],
+    ['a script link', { ...release, files: [{ ...file, url: 'javascript:alert(1)' }] }],
+    ['another website', { ...release, files: [{ ...file, url: '//example.com/x' }] }],
+    ['a short checksum', { ...release, files: [{ ...file, sha256: 'abc' }] }],
+    ['an unknown format', { ...release, files: [{ ...file, format: 'exe' }] }],
+    ['the same format twice', { ...release, files: [file, file] }],
+    ['a store page as a file', { ...release, files: [{ ...file, format: 'linux-aur' }] }],
+    ['a store on another website', { ...release, stores: [{ ...store, url: 'https://example.com/apps/x' }] }],
+    ['a bad date', { ...release, date: '2027-13-40' }],
+  ])('is refused with %s', (_, data) => {
+    expect(() => parseRelease(data)).toThrow('latest.json is not valid');
+  });
+});

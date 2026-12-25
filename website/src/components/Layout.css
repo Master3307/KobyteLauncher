@@ -1,0 +1,67 @@
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -10rem;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--raised);
+  color: var(--ink);
+
+  &:focus {
+    inset-block-start: 0.5rem;
+  }
+}
+
+.wrap {
+  inline-size: min(100% - 2.5rem, 68rem);
+  margin-inline: auto;
+}
+
+/* Text pages: one readable column. */
+.article {
+  padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+
+  > * {
+    max-inline-size: 44rem;
+  }
+  h2 {
+    margin-block: 3rem 0.75rem;
+  }
+  h3 {
+    margin-block: 1.75rem 0.25rem;
+  }
+}
+
+/* Rows like the launcher's instance list, split by its separator colour. */
+.rows {
+  margin-block: 0 1.5rem;
+  border-block-start: 1px solid var(--line);
+
+  div {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: 0 2rem;
+    align-items: baseline;
+    padding-block: 0.9rem;
+    border-block-end: 1px solid var(--line);
+  }
+  dt {
+    font-family: var(--display);
+    font-size: 1.25rem;
+  }
+  dd {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+  @media (width < 40rem) {
+    div {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.in-short {
+  padding: 1rem 1.25rem;
+  border-inline-start: 4px solid var(--accent);
+  background: var(--raised);
+}

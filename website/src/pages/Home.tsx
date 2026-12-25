@@ -1,0 +1,86 @@
+import author from '../author.json';
+import { BlockMark } from '../components/BlockMark';
+import { Disclaimer } from '../components/Disclaimer';
+import { claudeUrl, licenceUrl, projectsUrl, repoUrl, siteName } from '../config';
+import { type Lang, localPath, texts } from '../text';
+
+export function Home({ lang }: { lang: Lang }) {
+  const { home: t, footer } = texts[lang];
+  return (
+    <>
+      <div className="hero">
+        <div className="wrap">
+          <div>
+            <h1>{siteName}</h1>
+            <p className="tagline">{t.tagline}</p>
+            <p>{t.status}</p>
+            <p className="hero-links">
+              <a className="button" href={repoUrl}>
+                {t.viewSource}
+              </a>
+              <a href={localPath(lang, '/download')}>{t.releaseStatus}</a>
+            </p>
+          </div>
+          <BlockMark className="hero-mark" />
+        </div>
+      </div>
+
+      <div className="wrap home-sections">
+        <section aria-labelledby="features-title">
+          <h2 id="features-title">{t.featuresTitle}</h2>
+          <dl className="rows">
+            {t.features.map(([name, description]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{t.notReady}</p>
+        </section>
+
+        <section aria-labelledby="source-title">
+          <h2 id="source-title">{t.sourceTitle}</h2>
+          <p>{t.sourceText}</p>
+          <ul>
+            <li>
+              <a href={repoUrl}>{footer.source}</a>
+            </li>
+            <li>
+              <a href={licenceUrl}>{footer.licence}</a>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="author-title">
+          <h2 id="author-title">{t.authorTitle}</h2>
+          <div className="author">
+            <div className="author-picture">
+              <img className="author-face" src="/author/avatar.webp" width="96" height="96" alt="" loading="lazy" />
+              {author.frame && <img src="/author/frame.png" width="116" height="116" alt="" loading="lazy" />}
+            </div>
+            <div>
+              <h3>MrKoby07</h3>
+              <p>{t.authorText}</p>
+              <a className="button" href={projectsUrl}>
+                {t.projects}
+              </a>
+            </div>
+          </div>
+          <div className="author">
+            <div className="author-picture">
+              <img src="/author/claude.webp" width="96" height="96" alt="" loading="lazy" />
+            </div>
+            <div>
+              <h3>Claude AI</h3>
+              <p>{t.claudeText}</p>
+              <a href={claudeUrl}>{t.claudeLink}</a>
+            </div>
+          </div>
+        </section>
+
+        <Disclaimer lang={lang} />
+      </div>
+    </>
+  );
+}

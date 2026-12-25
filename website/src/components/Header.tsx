@@ -1,0 +1,55 @@
+import { siteName } from '../config';
+import { type Lang, localPath, texts } from '../text';
+import { BlockMark } from './BlockMark';
+
+export const navLinks = (lang: Lang) =>
+  [
+    { path: '/', label: texts[lang].nav.home },
+    { path: '/download', label: texts[lang].nav.download },
+    { path: '/docs', label: texts[lang].nav.docs },
+    { path: '/privacy', label: texts[lang].nav.privacy },
+    { path: '/support', label: texts[lang].nav.support },
+  ].map((link) => ({ ...link, href: localPath(lang, link.path) }));
+
+export function Header({ lang, path }: { lang: Lang; path: string }) {
+  const other = lang === 'en' ? 'de' : 'en';
+  return (
+    <header className="site-header">
+      <div className="wrap">
+        <a className="brand" href={localPath(lang, '/')}>
+          <BlockMark className="brand-mark" />
+          {siteName}
+        </a>
+        <nav aria-label={texts[lang].nav.label}>
+          <ul>
+            {navLinks(lang).map((link) => (
+              <li key={link.path}>
+                <a href={link.href} aria-current={link.path === path ? 'page' : path.startsWith(`${link.path}/`) ? 'true' : undefined}>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              {/* The same page in the other language; an unknown address leads to its home page. */}
+              <a className="language" href={localPath(other, path === '/404' ? '/' : path)} hrefLang={other} lang={other}>
+                {other === 'de' ? 'Deutsch' : 'English'}
+              </a>
+            </li>
+            <li>
+              {/* public/theme.js shows it and makes it work. Without JavaScript, the page follows the device. */}
+              <button type="button" className="theme-switch" role="switch" aria-checked="false" aria-label={texts[lang].nav.dark} title={texts[lang].nav.dark} hidden>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <g className="sun" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
+                    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                  </g>
+                  <path className="moon" fill="currentColor" d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6Z" />
+                </svg>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}

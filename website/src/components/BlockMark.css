@@ -1,0 +1,25 @@
+.block-mark {
+  polygon {
+    stroke: var(--sunken);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .top {
+    fill: var(--block-top);
+  }
+  .left {
+    fill: var(--block-left);
+  }
+  .right {
+    fill: var(--block-right);
+  }
+  .block-last .top {
+    fill: var(--accent-light);
+  }
+  .block-last .left {
+    fill: var(--accent);
+  }
+  .block-last .right {
+    fill: var(--accent-dark);
+  }
+}

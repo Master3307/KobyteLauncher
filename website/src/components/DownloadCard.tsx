@@ -1,0 +1,177 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { released, releasesUrl, repoUrl, signing } from '../config';
+import { type Format, parseRelease, parseReleases, type Release, systems } from '../release';
+import { type Lang, texts } from '../text';
+
+export function DownloadCard({ lang }: { lang: Lang }) {
+  return released ? <LatestRelease lang={lang} /> : <InDevelopment lang={lang} />;
+}
+
+function InDevelopment({ lang }: { lang: Lang }) {
+  const t = texts[lang].download;
+  return (
+    <div className="download-card">
+      <h2>{t.inDevelopment}</h2>
+      <p>{t.inDevelopmentText}</p>
+      <h3>{t.planned}</h3>
+      <FormatGrid lang={lang} renderItem={(format) => t.formats[format]} />
+    </div>
+  );
+}
+
+/** Without JavaScript the first state stays on the page, so it has to link to GitHub Releases. */
+function LatestRelease({ lang }: { lang: Lang }) {
+  const t = texts[lang].download;
+  const [release, setRelease] = useState<Release | 'loading' | 'failed'>('loading');
+
+  const [versions, setVersions] = useState<Release[]>([]);
+
+  useEffect(() => {
+    getJson('/files/latest.json')
+      .then((data) => setRelease(parseRelease(data)))
+      .catch(() => setRelease('failed'));
+    // If this fails, the link to every version on GitHub is still there.
+    getJson('/files/versions.json')
+      .then((data) => setVersions(parseReleases(data)))
+      .catch(console.error);
+  }, []);
+
+  if (typeof release === 'string') {
+    return (
+      <output className="download-card">
+        {release === 'loading' ? t.loading : t.failed} <a href={releasesUrl}>GitHub Releases</a>
+      </output>
+    );
+  }
+  return (
+    <>
+      <ReleaseDetails lang={lang} release={release} />
+      <OlderVersions lang={lang} versions={versions.filter(({ version }) => version !== release.version)} />
+    </>
+  );
+}
+
+async function getJson(url: string): Promise<unknown> {
+  const response = await fetch(url, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response.json();
+}
+
+const formatDate = (date: string, lang: Lang) =>
+  new Date(date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+export function OlderVersions({ lang, versions }: { lang: Lang; versions: Release[] }) {
+  const t = texts[lang].download;
+  if (versions.length === 0) return null;
+  return (
+    <section className="older-versions" aria-labelledby="older-versions">
+      <h2 id="older-versions">{t.older}</h2>
+      <p>{t.olderText}</p>
+      {versions.map(({ version, date, files }) => (
+        <details key={version}>
+          <summary>
+            {version} (<time dateTime={date}>{formatDate(date, lang)}</time>)
+          </summary>
+          <ul className="download-files">
+            {files.map((file) => (
+              <li key={file.format}>
+                <a href={file.url} download="">
+                  {t.formats[file.format]}
+                </a>{' '}
+                (<a href={file.signatureUrl}>{t.signature}</a>)
+                <br />
+                SHA-256: <code>{file.sha256}</code>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </section>
+  );
+}
+
+/** One column per system. Formats without an item are left out, and so are systems without any. */
+function FormatGrid({ lang, renderItem }: { lang: Lang; renderItem: (format: Format) => ReactNode }) {
+  return (
+    <div className="download-grid">
+      {systems.map(({ id, formats }) => {
+        const items = formats.map((format) => ({ format, content: renderItem(format) })).filter(({ content }) => content);
+        return (
+          items.length > 0 && (
+            <section key={id} aria-labelledby={`download-${id}`}>
+              <h4 id={`download-${id}`}>{texts[lang].download.systems[id]}</h4>
+              <ul>
+                {items.map(({ format, content }) => (
+                  <li key={format}>{content}</li>
+                ))}
+              </ul>
+            </section>
+          )
+        );
+      })}
+    </div>
+  );
+}
+
+export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release }) {
+  const t = texts[lang].download;
+  const locale = lang === 'de' ? 'de-DE' : 'en-GB';
+  const tag = `v${release.version}`;
+  return (
+    <div className="download-card">
+      <h2>
+        {t.version} {release.version}
+      </h2>
+      <p>
+        {t.released} <time dateTime={release.date}>{formatDate(release.date, lang)}</time>
+      </p>
+      <h3>{t.choose}</h3>
+      <FormatGrid
+        lang={lang}
+        renderItem={(format) => {
+          const file = release.files.find((entry) => entry.format === format);
+          const store = release.stores.find((entry) => entry.format === format);
+          if (!file && !store) return null;
+          return (
+            <a className="button" href={(file ?? store)!.url} download={file ? '' : undefined}>
+              {t.formats[format]}
+            </a>
+          );
+        }}
+      />
+      <h3>{t.check}</h3>
+      {signing && (
+        <p>
+          {t.checkSignature} <code>{signing.command}</code>
+          <br />
+          <a href={signing.keyUrl}>{t.publicKey}</a>
+        </p>
+      )}
+      <ul className="download-files">
+        {release.files.map((file) => (
+          <li key={file.format}>
+            <strong>{file.url.split('/').pop()}</strong> (
+            {(file.size / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 })} MB),{' '}
+            <a href={file.signatureUrl}>{t.signature}</a>
+            <br />
+            SHA-256: <code>{file.sha256}</code>
+          </li>
+        ))}
+      </ul>
+      <ul>
+        <li>
+          <a href={`${releasesUrl}/tag/${tag}`}>{t.notes}</a>
+        </li>
+        <li>
+          <a href={`${repoUrl}/tree/${tag}`}>{t.source}</a>
+        </li>
+        <li>
+          <a href={releasesUrl}>{t.older}</a>
+        </li>
+        <li>
+          <a href={`${releasesUrl}/tag/${tag}`}>{t.mirror}</a>
+        </li>
+      </ul>
+    </div>
+  );
+}

@@ -1,0 +1,230 @@
+import { Open } from '../components/Open';
+import { contactEmail, privacyUpdated, responsible, siteName } from '../config';
+import type { Lang } from '../text';
+import { hosts } from './privacyHosts';
+
+const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
+
+const date = new Date(privacyUpdated).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+const services = [
+  { name: 'Microsoft and Xbox Live', hosts: hosts.microsoft, why: 'Signing in' },
+  { name: 'Mojang', hosts: hosts.mojang, why: 'Your game licence, player name and skin, and the game’s own files' },
+  { name: 'Modrinth', hosts: hosts.modrinth, why: 'Searching for and downloading mods and packs' },
+  { name: 'CurseForge', hosts: hosts.curseforge, why: 'Searching for and downloading mods and packs' },
+  { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Searching for and downloading packs' },
+  { name: 'Technic', hosts: hosts.technic, why: 'Searching for and downloading packs' },
+  { name: 'Mod loaders', hosts: hosts.loaders, why: 'Downloading the loader you picked' },
+  { name: 'ATLauncher', hosts: hosts.atlauncher, why: 'Version lists, pack details, Minecraft news and launcher files' },
+  { name: 'ATLauncher paste service', hosts: hosts.paste, why: 'Only when you choose to upload a log' },
+];
+
+export function Privacy({ lang }: { lang: Lang }) {
+  return (
+    <div className="wrap article">
+      <h1>Your data, plainly explained</h1>
+      <p>
+        This is a hobby project. I keep only what is needed to make it work, never sell anything and show no ads. Here
+        is everything, in plain words.
+      </p>
+      <p className="in-short">
+        <strong>In short:</strong> your instances, settings and accounts stay on your computer. The launcher has no
+        statistics or tracking, and crash reports are off unless you turn them on. This website has no accounts and no
+        cookies. You can delete everything yourself at any time.
+      </p>
+      <p>
+        {siteName} has not been released yet, and this website is a preview. Points marked “Still open” will be settled
+        before the first release.
+      </p>
+      <ul>
+        <li>
+          <a href="#responsible">Who is responsible</a>
+        </li>
+        <li>
+          <a href="#launcher">Launcher</a>
+        </li>
+        <li>
+          <a href="#website">Website</a>
+        </li>
+        <li>
+          <a href="#downloads">Downloads</a>
+        </li>
+        <li>
+          <a href="#delete">Deleting your data</a>
+        </li>
+        <li>
+          <a href="#rights">Your rights</a>
+        </li>
+        <li>
+          <a href="#more">Good to know</a>
+        </li>
+      </ul>
+
+      <h2 id="responsible">Who is responsible</h2>
+      <p>
+        {responsible} makes the launcher, runs this website and is responsible for your data. Questions, a copy of your
+        data, or anything else: write to {mail}.
+      </p>
+      <p>
+        This is a Gmail address, so Google processes the messages you send. I use them only to answer you (Article
+        6(1)(f) GDPR) and delete them when you ask.
+      </p>
+
+      <h2 id="launcher">Launcher</h2>
+      <h3>What is stored on your computer</h3>
+      <p>All of this is in the launcher’s own folder on your computer. None of it is sent to a Kobyte server.</p>
+      <ul>
+        <li>
+          <strong>Your instances:</strong> mods, worlds, screenshots and settings of each one, and the backups you make.
+        </li>
+        <li>
+          <strong>Your settings:</strong> theme, language, memory, folders and everything else you set up.
+        </li>
+        <li>
+          <strong>Your accounts:</strong> your player name and ID, and the tokens that keep you signed in.
+        </li>
+        <li>
+          <strong>Logs:</strong> what the launcher and the game did, to help find problems.
+        </li>
+      </ul>
+      <h3>Microsoft sign-in</h3>
+      <p>
+        You sign in on Microsoft’s own website, so the launcher never sees your password. It asks for two permissions:
+      </p>
+      <ul>
+        <li>
+          <code>XboxLive.signin</code>, to sign in to Xbox Live, which Minecraft requires
+        </li>
+        <li>
+          <code>offline_access</code>, to keep you signed in
+        </li>
+      </ul>
+      <p>
+        The resulting Microsoft, Xbox and Minecraft tokens are saved with your player name and ID in{' '}
+        <code>configs/accounts.json</code>. That file is <strong>not encrypted</strong>. Anyone who can read it could
+        use your account in Minecraft, so never share it.
+      </p>
+      <h3>Statistics and crash reports</h3>
+      <p>The launcher has no usage statistics and no tracking.</p>
+      <p>
+        Crash reports are off unless you turn on “Send Crash Reports Automatically” in the settings under Logging (your
+        consent, Article 6(1)(a) GDPR). You can turn it off again there at any time.
+      </p>
+      <p>
+        A report contains the error message, where the error happened in the code, and your launcher, Java and operating
+        system versions. Error messages can contain folder names, and those can include your user name. A report has no
+        ID that identifies you.
+      </p>
+      <Open lang={lang}>
+        which service receives crash reports and how long it keeps them. Until that is decided, the launcher cannot send
+        any, and the setting is greyed out.
+      </Open>
+      <h3>Services the launcher contacts</h3>
+      <p>
+        Every service the launcher connects to receives your IP address and the launcher’s name and version. Its own
+        privacy policy applies.
+      </p>
+      <dl className="rows">
+        {services.map((service) => (
+          <div key={service.name}>
+            <dt>{service.name}</dt>
+            <dd>
+              {service.why}
+              <br />
+              <small>{service.hosts}</small>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        Modpacks and server software can also be downloaded from other addresses that the pack’s author or the
+        software’s makers chose.
+      </p>
+
+      <h2 id="website">Website</h2>
+      <p>
+        The website has no accounts, forms, advertising or statistics. It sets no cookies and loads nothing from other
+        websites.
+      </p>
+      <p>
+        Light or dark mode follows your device. If you pick the other one with the button at the top, your browser
+        remembers that choice (“light” or “dark”, nothing else). It is never sent to me. Pick your device’s mode again
+        and it is gone.
+      </p>
+      <p>
+        It runs on my own server, with all traffic passing through Cloudflare. To deliver a page, both process
+        your IP address, the time, the address you open and what your browser says about itself. This is needed to show
+        the site and keep it secure (Article 6(1)(f) GDPR).
+      </p>
+      <p>
+        If your browser can’t reach the website, it may report that error to Cloudflare. Cloudflare is a company in the
+        United States. It states that it is certified under the EU–U.S. Data Privacy
+        Framework. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.
+      </p>
+      <p>
+        My server doesn’t write down visits. Only when something goes wrong, the error is logged with your IP address and
+        deleted after 7 days. Backups of the server are not made.
+      </p>
+
+      <h2 id="downloads">Downloads</h2>
+      <p>
+        There are no downloads yet. They will come from the same server as this website, through Cloudflare, so the
+        same data is processed and the same log rules apply. No account is needed.
+      </p>
+      <p>
+        The launcher does not check for updates yet. Once it does, it will load the list of versions from there, without
+        an ID or anything else about you.
+      </p>
+      <p>
+        GitHub Releases will be a second source. If you use it, GitHub processes your data under the{' '}
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+          GitHub Privacy Statement
+        </a>
+        .
+      </p>
+
+      <h2 id="delete">Deleting your data</h2>
+      <p>You don’t need to ask me for any of this, and it takes effect right away.</p>
+      <ul>
+        <li>
+          <strong>An account:</strong> open the Accounts tab, choose it and select “Delete”. This removes its tokens. To
+          also withdraw access at Microsoft, see the{' '}
+          <a href="https://account.live.com/consent/Manage">apps with access to your Microsoft account</a>.
+        </li>
+        <li>
+          <strong>An instance:</strong> select “Delete” on it. This also deletes its worlds.
+        </li>
+        <li>
+          <strong>Everything:</strong> delete the launcher’s folder. Without a backup, your worlds are gone too.
+        </li>
+        <li>
+          <strong>Emails to me:</strong> ask, and I delete them.
+        </li>
+      </ul>
+      <p>
+        Some things stay because they are not with me: what you wrote on GitHub, logs you uploaded, and what Microsoft,
+        Mojang and the other services above keep about you. Ask them to delete it.
+      </p>
+
+      <h2 id="rights">Your rights</h2>
+      <p>
+        Under the GDPR you can ask for access to your data, for its correction, deletion or transfer, and for its use
+        to be restricted. You can object to its use. If you agreed to something, such as crash reports, you can take that back
+        at any time. You can also complain to a{' '}
+        <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en">data protection authority</a>.
+      </p>
+
+      <h2 id="more">Good to know</h2>
+      <ul>
+        <li>I don’t sell your data, show ads or take payments.</li>
+        <li>I pass data on only to the services named on this page, or if the law requires it.</li>
+        <li>GitHub Issues are public. Don’t write anything private there.</li>
+        <li>Are you under 16? Ask a parent before you turn on crash reports (Article 8 GDPR).</li>
+        <li>Links on this website lead to other websites with their own privacy rules.</li>
+      </ul>
+      <p>
+        Last changed on <time dateTime={privacyUpdated}>{date}</time>. Questions? Write to {mail}.
+      </p>
+    </div>
+  );
+}

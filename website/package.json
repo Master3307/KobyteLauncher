@@ -1,0 +1,36 @@
+{
+  "name": "kobyte-website",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "bugs": {
+    "url": "https://github.com/Master3307/KobyteLauncher/issues",
+    "email": "hirmerkorbinian122@gmail.com"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "dev": "vite",
+    "build": "node fetch-avatar.js && vite build && node prerender.js",
+    "preview": "vite preview",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "check:live": "! grep -rl data-open dist"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

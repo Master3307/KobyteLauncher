@@ -1,0 +1,74 @@
+/* The page list comes after the text in the HTML, so on phones it is below it. */
+.docs:has(.docs-nav) {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0 3rem;
+
+  .article {
+    grid-area: 1 / 2;
+  }
+  .docs-nav {
+    grid-area: 1 / 1;
+    padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  }
+  @media (width < 52rem) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .article,
+    .docs-nav {
+      grid-area: auto;
+    }
+    .docs-nav {
+      padding-block-start: 0;
+    }
+  }
+}
+
+.docs-nav {
+  h2 {
+    margin-block: 0 0.5rem;
+    font-size: 1.25rem;
+  }
+  ul {
+    margin: 0 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: block;
+    padding: 0.4rem 0.75rem;
+    border-inline-start: 3px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+    &[aria-current] {
+      border-color: var(--accent);
+      background: var(--raised);
+    }
+  }
+}
+
+.docs-note {
+  padding: 0.75rem 1rem;
+  border-inline-start: 4px solid var(--accent);
+  background: var(--raised);
+}
+
+.docs-contents {
+  p {
+    margin-block: 0 0.25rem;
+    font-weight: 700;
+  }
+  ul {
+    margin-block-start: 0;
+  }
+}
+
+.docs pre {
+  padding: 0.75rem 1rem;
+  background: var(--sunken);
+  overflow-x: auto;
+}

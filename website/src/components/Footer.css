@@ -1,0 +1,24 @@
+.site-footer {
+  margin-block-start: auto;
+  padding-block: 2rem;
+  background: var(--sunken);
+  font-size: 0.9375rem;
+
+  p {
+    max-inline-size: 48rem;
+    margin-block: 0 1rem;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: inline-block;
+    padding-block: 0.25rem;
+    color: var(--ink);
+  }
+}

@@ -1,0 +1,4 @@
+.open {
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--warn);
+}
