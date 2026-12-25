@@ -64,6 +64,8 @@ export function renderPage({ lang, basePath, path, title, description, Content }
     .replaceAll('<!--description-->', () => description)
     .replace('<!--url-->', () => siteUrl + path)
     .replace('<!--locale-->', () => (lang === 'de' ? 'de_DE' : 'en_GB'))
-    .replace('<!--image-->', () => `${siteUrl}/social-${lang}.png`)
+    .replace('<!--other-locale-->', () => (lang === 'de' ? 'en_GB' : 'de_DE'))
+    // Cloudflare lets other websites show pictures only from a folder with this name.
+    .replaceAll('<!--image-->', () => `${siteUrl}/hotlink-ok/social-${lang}.png`)
     .replace('<!--page-->', () => body);
 }

@@ -96,6 +96,7 @@ describe('pages', () => {
       expect(head).toContain(`property="og:title" content="${page.title}"`);
       const picture = head.match(/property="og:image" content="https:\/\/kobyte\.master3307\.org([^"]*)"/)?.[1];
       expect(existsSync(`public${picture}`), picture).toBe(true);
+      expect(picture).toMatch(/^\/hotlink-ok\//);
     }
   });
 

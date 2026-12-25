@@ -18,7 +18,8 @@ pnpm check:live # fails while the privacy page still has open points
 - Documentation pages: `src/docs/`, both languages next to each other
 - Discord picture: `fetch-avatar.js` saves it at build time through the profile API of the HomeSite repo, so visitors
   never connect to Discord. It changes on the website with the next build
-- Picture for shared links: `social-card.html`, saved as `public/social-en.png` and `social-de.png` (see below)
+- Picture for shared links: `social-card.html`, saved as `public/hotlink-ok/social-en.png` and `social-de.png` (see below).
+  Cloudflare lets other websites show pictures only from a folder with this name
 - Brand page: `src/pages/Brand.tsx`. Its files in `public/brand` and the list `src/brand.json` are made by
   `node ../branding/make.mjs` (all, takes some minutes) or `node ../branding/make.mjs cube grid` (only these). Colours, sizes,
   styles and movements are at the top of that script. Don't edit the files by hand. All of them together are about 110 MB, and every
@@ -34,7 +35,7 @@ After changing `social-card.html`, make both pictures again:
 ```sh
 for lang in en de; do
   chromium --headless --allow-file-access-from-files --hide-scrollbars --window-size=1200,630 \
-    --screenshot="public/social-$lang.png" "file://$PWD/social-card.html#$lang"
+    --screenshot="public/hotlink-ok/social-$lang.png" "file://$PWD/social-card.html#$lang"
 done
 ```
 
