@@ -135,7 +135,20 @@ public enum OS {
      * This checks to see if the user is using the Mac application.
      */
     public static boolean isUsingMacApp() {
-        return OS.isMac() && Files.isDirectory(FileSystem.BASE_DIR.getParent().resolve("MacOS"));
+        return OS.isMac() && getMacApp() != null;
+    }
+
+    /**
+     * The .app that the launcher runs from, or null if it is just the jar.
+     */
+    public static Path getMacApp() {
+        // build.gradle sets this to Contents/Java in the app
+        return getMacApp(Paths.get(System.getProperty("user.dir")));
+    }
+
+    static Path getMacApp(Path jarFolder) {
+        Path contents = jarFolder.toAbsolutePath().getParent();
+        return contents != null && Files.isDirectory(contents.resolve("MacOS")) ? contents.getParent() : null;
     }
 
     /**

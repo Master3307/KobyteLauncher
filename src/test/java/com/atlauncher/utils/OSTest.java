@@ -18,13 +18,18 @@
 package com.atlauncher.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mockStatic;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
 import com.atlauncher.utils.javafinder.JavaInfo;
@@ -35,6 +40,16 @@ public class OSTest {
     @BeforeEach
     public void initialize() {
         installedJavas = new ArrayList<>();
+    }
+
+    @Test
+    public void testThatTheMacAppIsFoundFromItsJavaFolder(@TempDir Path folder) throws IOException {
+        Path app = folder.resolve("KobyteLauncher.app");
+        Files.createDirectories(app.resolve("Contents/MacOS"));
+
+        assertEquals(app.toAbsolutePath(), OS.getMacApp(app.resolve("Contents/Java")));
+        assertNull(OS.getMacApp(folder.resolve("just-the-jar")));
+        assertNull(OS.getMacApp(folder.getRoot()));
     }
 
     @Test

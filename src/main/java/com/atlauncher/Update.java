@@ -47,7 +47,7 @@ public class Update {
         if (OS.isMac() && OS.isUsingMacApp()) {
             arguments.add("open");
             arguments.add("-n");
-            arguments.add(FileSystem.BASE_DIR.getParent().getParent().toAbsolutePath().toString());
+            arguments.add(OS.getMacApp().toString());
             arguments.add("--args");
         } else {
             String path = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";

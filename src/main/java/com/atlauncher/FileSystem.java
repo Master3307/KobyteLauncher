@@ -276,6 +276,11 @@ public final class FileSystem {
             return App.workingDir;
         }
 
+        // Not inside the app, or replacing it with a new version would delete all instances.
+        if (OS.isUsingMacApp()) {
+            return OS.storagePath();
+        }
+
         if (OS.isLinux()) {
             try {
                 return Paths.get(
