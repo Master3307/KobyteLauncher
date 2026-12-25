@@ -22,7 +22,8 @@ pnpm check:live # fails while the privacy page still has open points
   Cloudflare lets other websites show pictures only from a folder with this name
 - Installing the website as an app: `public/manifest-en.json` and `manifest-de.json`. No service worker, because browsers no
   longer need one and it could show old pages. Its name and light cube differ from the launcher and the Android app, so people
-  can have all of them. The pictures `app-wide` and `app-narrow` are screenshots of the home page.
+  can have all of them. `keywords` is not in the standard, but the extension "PWAs for Firefox" uses it. The pictures
+  `app-wide` and `app-narrow` are screenshots of the home page.
 - Search engines: the tags and `sitemap.xml` come from the page list in `src/render.tsx` at every build, so new pages are in it by
   themselves. A page gets a new date there when its text differs from the last published one in the branch `site`.
   `/sitemap` is the same list with links for people
