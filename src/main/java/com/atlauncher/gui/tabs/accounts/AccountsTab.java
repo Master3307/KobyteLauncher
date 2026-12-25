@@ -45,7 +45,6 @@ import com.atlauncher.gui.dialogs.LoginWithMicrosoftDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.Tab;
-import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.MicrosoftAuthAPI;
@@ -156,20 +155,12 @@ public class AccountsTab extends HierarchyPanel implements Tab {
         loginWithMicrosoftButton.setIcon(Utils.getIconImage(
             App.THEME.getResourcePath("image/providers", "sign-in-with-microsoft")));
         loginWithMicrosoftButton.addActionListener(e -> {
-            // TODO This should be handled by some reaction via listener
-            int numberOfAccountsBefore = viewModel.accountCount();
-
             LoginWithMicrosoftDialog loginWithMicrosoftDialog = new LoginWithMicrosoftDialog();
             loginWithMicrosoftDialog.setVisible(true);
 
-            if (numberOfAccountsBefore != viewModel.accountCount()) {
-                // account was added, so get the skin
-                if (loginWithMicrosoftDialog.account != null) {
-                    loginWithMicrosoftDialog.account.updateSkin();
-                }
-
-                viewModel.pushNewAccounts();
-                accountsComboBox.setSelectedItem(AccountManager.getSelectedAccount());
+            // account was added and is selected by now, so get the skin
+            if (loginWithMicrosoftDialog.account != null) {
+                viewModel.updateSkin();
             }
         });
         buttons.add(deleteButton);
@@ -181,29 +172,11 @@ public class AccountsTab extends HierarchyPanel implements Tab {
         contextMenu = new JPopupMenu();
 
         changeSkin = new JMenuItem(GetText.tr("Change Skin"));
-        changeSkin.addActionListener(e -> {
-            viewModel.changeSkin();
-
-            // TODO Have this done via listener
-            // To describe, userSkin icon should be reactive, not active.
-            MicrosoftAccount account = viewModel.getSelectedAccount();
-            if (account != null) {
-                userSkin.setIcon(account.getMinecraftSkin());
-            }
-        });
+        changeSkin.addActionListener(e -> viewModel.changeSkin());
         contextMenu.add(changeSkin);
 
         updateSkin = new JMenuItem(GetText.tr("Reload Skin"));
-        updateSkin.addActionListener(e -> {
-            viewModel.updateSkin();
-
-            // TODO Have this done via listener
-            // To describe, userSkin icon should be reactive, not active.
-            MicrosoftAccount account = viewModel.getSelectedAccount();
-            if (account != null) {
-                userSkin.setIcon(account.getMinecraftSkin());
-            }
-        });
+        updateSkin.addActionListener(e -> viewModel.updateSkin());
         contextMenu.add(updateSkin);
 
         JMenuItem updateUsername = new JMenuItem(GetText.tr("Update Username"));
@@ -301,14 +274,17 @@ public class AccountsTab extends HierarchyPanel implements Tab {
                 userSkin.setIcon(account.getMinecraftSkin());
             }
         });
-        viewModel.onAccountsNamesChanged(accounts -> {
+        addDisposable(viewModel.onAccountsNamesChanged(accounts -> {
+            // filling the list selects its first entry, so remember what was selected
+            int selected = viewModel.getSelectedIndex();
             accountsComboBox.removeAllItems();
             accountsComboBox.addItem(new ComboItem<>(null,
                 MicrosoftAuthAPI.canSignIn() ? GetText.tr("Add An Account") : GetText.tr("No Account")));
             for (String account : accounts) {
                 accountsComboBox.addItem(new ComboItem<>(null, account));
             }
-        });
+            accountsComboBox.setSelectedIndex(selected);
+        }));
     }
 
     @Override

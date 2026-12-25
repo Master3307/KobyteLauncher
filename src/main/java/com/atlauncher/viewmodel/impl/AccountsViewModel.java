@@ -17,6 +17,7 @@
  */
 package com.atlauncher.viewmodel.impl;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -29,23 +30,37 @@ import com.atlauncher.managers.AccountManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.viewmodel.base.IAccountsViewModel;
+import com.gitlab.doomsdayrs.lib.rxswing.schedulers.SwingSchedulers;
+
+import io.reactivex.rxjava3.disposables.Disposable;
 
 public class AccountsViewModel implements IAccountsViewModel {
-    @Override
-    public int accountCount() {
-        return AccountManager.getAccounts().size();
-    }
-
-    private List<MicrosoftAccount> accounts() {
-        return AccountManager.getAccounts();
-    }
+    /**
+     * The accounts that the view shows, in its order
+     */
+    private List<MicrosoftAccount> accounts = Collections.emptyList();
 
     private Consumer<List<String>> _onAccountsChanged;
 
     @Override
-    public void onAccountsNamesChanged(Consumer<List<String>> onAccountsChanged) {
+    public Disposable onAccountsNamesChanged(Consumer<List<String>> onAccountsChanged) {
         _onAccountsChanged = onAccountsChanged;
+        accounts = AccountManager.getAccounts();
+        selectedAccountIndex = -1;
         pushNewAccounts();
+
+        // signing in adds accounts from another thread
+        return AccountManager.getAccountsObservable().skip(1).observeOn(SwingSchedulers.edt()).subscribe(newAccounts -> {
+            if (newAccounts.size() > accounts.size()) {
+                // show the new one, which is always the last
+                selectedAccountIndex = newAccounts.size() - 1;
+            } else if (newAccounts.size() < accounts.size()) {
+                selectedAccountIndex = -1;
+            }
+
+            accounts = newAccounts;
+            pushNewAccounts();
+        });
     }
 
     /**
@@ -54,7 +69,7 @@ public class AccountsViewModel implements IAccountsViewModel {
     @Override
     public void pushNewAccounts() {
         _onAccountsChanged.accept(
-                accounts().stream()
+                accounts.stream()
                         .map(account -> account.minecraftUsername)
                         .collect(Collectors.toList()));
     }
@@ -80,7 +95,8 @@ public class AccountsViewModel implements IAccountsViewModel {
     @Nullable
     @Override
     public MicrosoftAccount getSelectedAccount() {
-        return accounts().get(selectedAccountIndex);
+        return selectedAccountIndex >= 0 && selectedAccountIndex < accounts.size() ? accounts.get(selectedAccountIndex)
+                : null;
     }
 
     @Override
@@ -127,6 +143,7 @@ public class AccountsViewModel implements IAccountsViewModel {
         if (account != null) {
             ChangeSkinDialog changeSkinDialog = new ChangeSkinDialog(account);
             changeSkinDialog.setVisible(true);
+            selected.accept(account);
         }
     }
 
@@ -136,6 +153,7 @@ public class AccountsViewModel implements IAccountsViewModel {
         if (account != null) {
             Analytics.trackEvent(AnalyticsEvent.simpleEvent("account_update_skin"));
             account.updateSkin();
+            selected.accept(account);
         }
     }
 
@@ -145,7 +163,6 @@ public class AccountsViewModel implements IAccountsViewModel {
         if (account != null) {
             Analytics.trackEvent(AnalyticsEvent.simpleEvent("account_delete"));
             AccountManager.removeAccount(account);
-            pushNewAccounts();
         }
     }
 }

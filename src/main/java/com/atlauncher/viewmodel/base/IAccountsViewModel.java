@@ -24,6 +24,8 @@ import javax.annotation.Nullable;
 
 import com.atlauncher.data.MicrosoftAccount;
 
+import io.reactivex.rxjava3.disposables.Disposable;
+
 /**
  * The view model for Accounts tab, handles all background activity
  */
@@ -35,25 +37,19 @@ public interface IAccountsViewModel {
     void pushNewAccounts();
 
     /**
-     * Called when an account has been selected, update UI accordingly
+     * Called when an account has been selected or its skin has changed, update UI accordingly
      *
      * @param onAccountSelected function to call
      */
     void onAccountSelected(Consumer<MicrosoftAccount> onAccountSelected);
 
     /**
-     * Get the count of accounts in the launcher
-     * 
-     * @return count of accounts
-     */
-    int accountCount();
-
-    /**
-     * Called when accounts list should be updated
+     * Called with the names of all accounts, now and each time an account is added or removed
      *
      * @param onAccountsChanged function to call
+     * @return ends the calls, for when the view is gone
      */
-    void onAccountsNamesChanged(Consumer<List<String>> onAccountsChanged);
+    Disposable onAccountsNamesChanged(Consumer<List<String>> onAccountsChanged);
 
     /**
      * Set the currently selected account, will cause [onAccountSelected] to
