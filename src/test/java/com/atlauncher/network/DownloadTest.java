@@ -19,17 +19,26 @@ package com.atlauncher.network;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.modrinth.ModrinthDownloadMetadata;
+import com.atlauncher.utils.Hashing;
 
 import okhttp3.Headers;
+import okhttp3.OkHttpClient;
 
 public class DownloadTest {
     @Test
@@ -116,5 +125,32 @@ public class DownloadTest {
             new ModrinthDownloadMetadata(ModrinthDownloadMetadata.Reason.UPDATE, "1.20.1", "fabric"));
 
         assertEquals("custom-meta", headers.get(Constants.MODRINTH_DOWNLOAD_METADATA_HEADER));
+    }
+
+    @Test
+    public void anOutdatedCopyIsReplaced(@TempDir Path folder) throws Exception {
+        Path cached = Files.write(folder.resolve("cached.jar"), "new".getBytes());
+        Path copy = Files.write(folder.resolve("copy.jar"), "old".getBytes());
+
+        Download.build().setUrl("https://example.invalid/file.jar").downloadTo(cached).copyTo(copy)
+            .hash(Hashing.sha1(cached).toString()).downloadFile();
+
+        assertEquals("new", new String(Files.readAllBytes(copy)));
+    }
+
+    @Test
+    public void timeoutsAreRetriedOnlyAFewTimes(@TempDir Path folder) {
+        AtomicInteger calls = new AtomicInteger();
+        OkHttpClient client = new OkHttpClient.Builder().addInterceptor(chain -> {
+            // the check for the size and the download itself both ask
+            if (calls.incrementAndGet() > 50) {
+                throw new IOException("Still trying");
+            }
+            throw new SocketTimeoutException();
+        }).build();
+
+        assertThrows(SocketTimeoutException.class, () -> Download.build().setUrl("https://example.invalid/file.jar")
+            .downloadTo(folder.resolve("file.jar")).withHttpClient(client).downloadFile());
+        assertEquals(4, calls.get());
     }
 }

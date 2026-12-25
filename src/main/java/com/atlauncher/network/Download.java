@@ -52,7 +52,6 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 
-// TODO: fuck this file, it's shit, I hate it
 public final class Download {
     public static final int MAX_ATTEMPTS = 3;
 
@@ -430,22 +429,7 @@ public final class Download {
                 return false;
             }
 
-            if (this.fingerprint != null) {
-                try {
-                    if (Hashing.murmur(this.to) == this.fingerprint) {
-                        return false;
-                    }
-                } catch (IOException e) {
-                    LogManager.error("Error getting murmur hash");
-                    return false;
-                }
-            } else if (this.md5() && Hashing.md5(this.to).equals(Hashing.toHashCode(this.getHash()))) {
-                return false;
-            } else if (this.sha256() && Hashing.sha256(this.to).equals(Hashing.toHashCode(this.getHash()))) {
-                return false;
-            } else if (this.sha512() && Hashing.sha512(this.to).equals(Hashing.toHashCode(this.getHash()))) {
-                return false;
-            } else if (Hashing.sha1(this.to).equals(Hashing.toHashCode(this.getHash()))) {
+            if (matches(this.to)) {
                 return false;
             }
 
@@ -472,27 +456,39 @@ public final class Download {
         }
     }
 
-    private boolean hashMatches() {
-        if (Files.exists(this.to)) {
-            if (this.fingerprint != null) {
-                try {
-                    return Hashing.murmur(this.to) == this.fingerprint;
-                } catch (IOException e) {
-                    LogManager.error("Error getting murmur hash");
-                    return false;
-                }
-            } else if (this.md5()) {
-                return Hashing.md5(this.to).equals(Hashing.toHashCode(this.getHash()));
-            } else if (this.sha256()) {
-                return Hashing.sha256(this.to).equals(Hashing.toHashCode(this.getHash()));
-            } else if (this.sha512()) {
-                return Hashing.sha512(this.to).equals(Hashing.toHashCode(this.getHash()));
-            } else {
-                return Hashing.sha1(this.to).equals(Hashing.toHashCode(this.getHash()));
+    /**
+     * The hash of a file, of the same kind as the one we expect
+     */
+    private HashCode hashOf(Path file) {
+        if (this.md5()) {
+            return Hashing.md5(file);
+        } else if (this.sha256()) {
+            return Hashing.sha256(file);
+        } else if (this.sha512()) {
+            return Hashing.sha512(file);
+        }
+
+        return Hashing.sha1(file);
+    }
+
+    /**
+     * If this file is there and is what we expect
+     */
+    private boolean matches(Path file) {
+        if (!Files.exists(file)) {
+            return false;
+        }
+
+        if (this.fingerprint != null) {
+            try {
+                return Hashing.murmur(file) == this.fingerprint;
+            } catch (IOException e) {
+                LogManager.error("Error getting murmur hash");
+                return false;
             }
         }
 
-        return false;
+        return hashOf(file).equals(Hashing.toHashCode(this.getHash()));
     }
 
     private boolean downloadRec(int attempt) {
@@ -524,7 +520,7 @@ public final class Download {
         // download the file to disk
         this.downloadDirect();
 
-        boolean hashMatches = hashMatches();
+        boolean hashMatches = matches(this.to);
 
         // if hash matches we're good
         if (hashMatches) {
@@ -548,11 +544,11 @@ public final class Download {
 
     public void copy() {
         if (this.copyTo != null) {
-            if (Files.exists(this.copyTo)) {
-                if (hashMatches()) {
-                    return;
-                }
+            if (matches(this.copyTo)) {
+                return;
+            }
 
+            if (Files.exists(this.copyTo)) {
                 FileUtils.delete(this.copyTo);
             }
 
@@ -578,35 +574,7 @@ public final class Download {
         }
 
         if (!this.needToDownload()) {
-            if (this.copyTo != null) {
-                if (this.fingerprint != null) {
-                    try {
-                        if (Hashing.murmur(this.copyTo) != this.fingerprint) {
-                            this.copy();
-                        }
-                    } catch (IOException ignored) {
-                        // ignored
-                    }
-                } else {
-                    HashCode fileHash = Hashing.EMPTY_HASH_CODE;
-                    if (Files.exists(this.copyTo)) {
-                        if (this.md5()) {
-                            fileHash = Hashing.md5(this.copyTo);
-                        } else if (this.sha256()) {
-                            fileHash = Hashing.sha256(this.copyTo);
-                        } else if (this.sha512()) {
-                            fileHash = Hashing.sha512(this.copyTo);
-                        } else {
-                            fileHash = Hashing.sha1(this.copyTo);
-                        }
-                    }
-
-                    if (!fileHash.equals(Hashing.toHashCode(this.getHash()))) {
-                        this.copy();
-                    }
-                }
-            }
-
+            this.copy();
             runPostProcessors();
             return;
         }
@@ -620,7 +588,7 @@ public final class Download {
                 if (e instanceof SocketTimeoutException && tries < 3) {
                     LogManager.warn(String.format("Failed to download %s from %s due to timeout. Attempting again.",
                         this.to.getFileName().toString(), this.url));
-                    downloadFile(tries++);
+                    downloadFile(tries + 1);
                     return;
                 }
 
@@ -681,9 +649,7 @@ public final class Download {
                     LogManager.error("Error downloading " + this.to.getFileName() + " from " + this.url + ". Expected"
                         + " hash of " + expected.toString() + " ("
                         + (this.size == 0 ? "with unknown size" : "with size of" + this.size) + ") but got "
-                        + (this.md5() ? Hashing.md5(this.to)
-                        : (this.sha256() ? Hashing.sha256(this.to)
-                            : (this.sha512() ? Hashing.sha512(this.to) : Hashing.sha1(this.to))))
+                        + hashOf(this.to)
                         + " (with size of " + (Files.exists(this.to) ? Files.size(this.to) : 0)
                         + ") instead. Copied to FailedDownloads folder & cancelling install! ("
                         + App.settings.connectionTimeout + "/" + App.settings.concurrentConnections + ")");
@@ -693,33 +659,8 @@ public final class Download {
                 }
             }
 
-            if (downloaded && this.copyTo != null) {
-                if (this.fingerprint != null) {
-                    try {
-                        if (Hashing.murmur(this.copyTo) != this.fingerprint) {
-                            this.copy();
-                        }
-                    } catch (IOException ignored) {
-                        // ignored
-                    }
-                } else {
-                    HashCode fileHash2 = Hashing.EMPTY_HASH_CODE;
-                    if (Files.exists(this.copyTo)) {
-                        if (this.md5()) {
-                            fileHash2 = Hashing.md5(this.copyTo);
-                        } else if (this.sha256()) {
-                            fileHash2 = Hashing.sha256(this.copyTo);
-                        } else if (this.sha512()) {
-                            fileHash2 = Hashing.sha512(this.copyTo);
-                        } else {
-                            fileHash2 = Hashing.sha1(this.copyTo);
-                        }
-                    }
-
-                    if (!fileHash2.equals(expected)) {
-                        this.copy();
-                    }
-                }
+            if (downloaded) {
+                this.copy();
             }
         }
 
