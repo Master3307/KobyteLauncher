@@ -12,7 +12,7 @@ SCRIPT = {
     'site': 'rm -rf /root/kobyte && mkdir /root/kobyte && tar -xzf /root/upload.tar.gz -C /root/kobyte && bash /root/kobyte/setup.sh',
     # The lists come last, so they never name a file that is not there yet. Nothing is deleted.
     'files': 'cd /srv/kobyte/files && tar -xzf /root/upload.tar.gz --no-same-owner --exclude=./latest.json* --exclude=./versions.json'
-             ' && tar -xzf /root/upload.tar.gz --no-same-owner && chmod 644 ./* && echo Uploaded',
+             ' && tar -xzf /root/upload.tar.gz --no-same-owner && chmod -R u=rwX,go=rX . && echo Uploaded',
 }[mode]
 done = False
 
