@@ -82,5 +82,5 @@ document.addEventListener('click', async (event) => {
     // switched back on
     return;
   }
-  setTimeout(() => copy.replaceWith(untouched), 1300);
+  setTimeout(() => copy.replaceWith(untouched), 1130);
 });

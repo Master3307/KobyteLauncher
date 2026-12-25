@@ -10,7 +10,8 @@
  * each face.
  * 0 s     the light of the orange block fails
  * 0.45 s  without it, the block drops back into its gap
- * 1.25 s  the blocks fly off the way they came, the last one first
+ * 1 s     everything waits for 2.613 s, in case someone clicks the block again
+ * 3.613 s the blocks fly off the way they came, the last one first. The delay below is this plus the last --at
  * A click before that adds "waking" instead: the block just gets its colour back, rises and floats.
  */
 .block-light,
@@ -123,11 +124,11 @@
   }
   .hero-scene.leaving {
     .block {
-      animation: drop-block 0.5s calc(1.97s - var(--at, 0s)) reverse forwards;
+      animation: drop-block 0.5s calc(4.333s - var(--at, 0s)) reverse forwards;
     }
     .block-last {
       animation:
-        drop-block 0.5s calc(1.97s - var(--at)) reverse forwards,
+        drop-block 0.5s calc(4.333s - var(--at)) reverse forwards,
         sink-block 1s forwards;
 
       polygon {
