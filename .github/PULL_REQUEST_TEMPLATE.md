@@ -1,5 +1,5 @@
 **IMPORTANT: Please do not create a Pull Request without first discussing it with the maintainers.**
-*Please visit [our Discord](https://atl.pw/discord) to discuss your changes with the maintainers in the #development channel.*
+*Please open an [issue](https://github.com/Master3307/KobyteLauncher/issues) to discuss your changes first.*
 
 ### Description of the Change
 

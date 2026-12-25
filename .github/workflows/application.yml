@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - master
+  # a release is only made when someone starts this workflow by hand
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -130,14 +132,14 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ATLauncher
+          name: KobyteLauncher
           path: dist/*
 
   release:
     runs-on: ubuntu-latest
     needs: [test, build, package]
     timeout-minutes: 5
-    if: ${{ github.ref == 'refs/heads/master' && !endsWith(needs.package.outputs.version, '.Beta') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && !endsWith(needs.package.outputs.version, '.Beta') }}
     permissions:
       contents: write
     steps:
@@ -154,18 +156,6 @@ jobs:
           cat fixed-changelog.md >> $GITHUB_OUTPUT
           echo 'EOF' >> $GITHUB_OUTPUT
 
-      - name: Create ATLauncher Version
-        uses: ATLauncher/release-atlauncher-action@master
-        timeout-minutes: 30
-        with:
-          api-key: ${{ secrets.ATLAUNCHER_API_KEY }}
-          version: ${{ needs.package.outputs.clean-version }}
-          changelog: ${{ steps.changelog.outputs.cleaned }}
-          files: |
-            ./ATLauncher/ATLauncher-${{ needs.package.outputs.clean-version }}.exe
-            ./ATLauncher/ATLauncher-${{ needs.package.outputs.clean-version }}.zip
-            ./ATLauncher/ATLauncher-${{ needs.package.outputs.clean-version }}.jar
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -177,19 +167,9 @@ jobs:
           prerelease: false
           draft: false
           files: |
-            ./ATLauncher/ATLauncher-${{ needs.package.outputs.clean-version }}.exe
-            ./ATLauncher/ATLauncher-${{ needs.package.outputs.clean-version }}.zip
-            ./ATLauncher/ATLauncher-${{ needs.package.outputs.clean-version }}.jar
-
-      - name: Create Sentry release
-        uses: getsentry/action-release@v1
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-        with:
-          environment: production
-          version: "${{ needs.package.outputs.clean-version }}"
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.exe
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.zip
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.jar
 
       - name: Update version
         run: |
@@ -198,7 +178,7 @@ jobs:
           # Changelog
 
           This changelog only contains the changes that are unreleased. For changes for individual releases, please visit the
-          [releases](https://github.com/ATLauncher/ATLauncher/releases) page on GitHub.
+          [releases](https://github.com/Master3307/KobyteLauncher/releases) page on GitHub.
 
           ## $NEW_VERSION
 
@@ -215,17 +195,3 @@ jobs:
         with:
           add: "CHANGELOG.md src/main/resources/version"
           message: "chore: bump version"
-
-      - name: Add comment, remove label and then close issues labeled with 'awaiting-release'
-        uses: ./.github/actions/label-cleanup
-        with:
-          label: "awaiting-release"
-          comment: "This has been fixed with version ${{ needs.package.outputs.clean-version }}"
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
-
-      - name: Package up AUR versions
-        uses: peter-evans/repository-dispatch@v3
-        with:
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
-          event-type: aur-publish
-          client-payload: '{"version": "${{ needs.package.outputs.clean-version }}"}'

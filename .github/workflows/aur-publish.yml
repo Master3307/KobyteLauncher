@@ -1,8 +1,14 @@
 name: aur-publish
 
 on:
-  repository_dispatch:
-    types: [aur-publish]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version that is already on GitHub Releases, such as 3.4.44.0"
+        required: true
+      release:
+        description: "Package release number"
+        default: "1"
 
 jobs:
   aur-publish:
@@ -10,30 +16,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Publish atlauncher AUR package
+      - name: Publish kobytelauncher AUR package
         uses: ./.github/actions/publish-to-aur
         with:
-          version: ${{ github.event.client_payload.version }}
-          release: ${{ github.event.client_payload.release || '1' }}
-          workingDir: ./packaging/aur/atlauncher
-          packageName: atlauncher
+          version: ${{ inputs.version }}
+          release: ${{ inputs.release }}
+          workingDir: ./packaging/aur/kobytelauncher
+          packageName: kobytelauncher
           aurUsername: ${{ secrets.AUR_USERNAME }}
           aurEmail: ${{ secrets.AUR_EMAIL }}
           aurSshPrivateKey: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          aurCommitMessage: Update to version ${{ github.event.client_payload.version }}
+          aurCommitMessage: Update to version ${{ inputs.version }}
           packagesToInstall: jdk17-openjdk openal
 
-      - name: Publish atlauncher-bin AUR package
+      - name: Publish kobytelauncher-bin AUR package
         uses: ./.github/actions/publish-to-aur
         with:
-          version: ${{ github.event.client_payload.version }}
-          release: ${{ github.event.client_payload.release || '1' }}
-          workingDir: ./packaging/aur/atlauncher-bin
-          packageName: atlauncher-bin
+          version: ${{ inputs.version }}
+          release: ${{ inputs.release }}
+          workingDir: ./packaging/aur/kobytelauncher-bin
+          packageName: kobytelauncher-bin
           aurUsername: ${{ secrets.AUR_USERNAME }}
           aurEmail: ${{ secrets.AUR_EMAIL }}
           aurSshPrivateKey: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          aurCommitMessage: Update to version ${{ github.event.client_payload.version }}
+          aurCommitMessage: Update to version ${{ inputs.version }}
           packagesToInstall: jdk17-openjdk openal unzip
 
       - name: Commit changed files

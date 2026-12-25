@@ -5,13 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this bug report!
+        Thanks for reporting a bug!
 
-        # STOP AND READ THE BELOW FIRST
-
-        If you haven't been directed here by a member of the team, please visit our [Discord](https://atl.pw/discord) to verify that your bug is correct and should be reported here. Bug reports submitted here without first being verified by ATLauncher staff may get closed.
-
-        Failing to follow the above will result in issues being closed and directed to our [Discord](https://atl.pw/discord) first.
+        Is it a security problem? Please [send it by email](https://github.com/Master3307/KobyteLauncher/blob/master/SECURITY.md) instead, not here.
 
   - type: textarea
     id: what-happened
@@ -19,7 +15,7 @@ body:
       label: What happened?
       description: Also tell us, what did you expect to happen?
       placeholder: |
-        1. Open ATLauncher
+        1. Open Kobyte Launcher
         2. I then did .....
         3. And then .... error happens
         4. I expected .....
@@ -38,7 +34,7 @@ body:
     id: logs
     attributes:
       label: Relevant log output
-      description: Please copy and paste any relevant log output.
+      description: Please copy and paste any relevant log output. Read it first and remove anything private, such as your user name in folder paths.
       render: shell
 
   - type: textarea
@@ -51,7 +47,7 @@ body:
     id: launcher-bug-confirm
     attributes:
       label: Is this actually a launcher bug?
-      description: GitHub issues is not the place for issues with your game or for issues with the launcher (such as failing to install or download mods/modpacks). For those please visit [our Discord](https://atl.pw/discord).
+      description: Problems with a mod or modpack itself belong to the people who made it.
       options:
         - label: I am sure this is a bug with the launcher and not an issue with running Minecraft
           required: true
@@ -70,7 +66,7 @@ body:
     id: terms
     attributes:
       label: Code of Conduct
-      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/ATLauncher/ATLauncher/blob/master/CODE_OF_CONDUCT.md)
+      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/Master3307/KobyteLauncher/blob/master/CODE_OF_CONDUCT.md)
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true

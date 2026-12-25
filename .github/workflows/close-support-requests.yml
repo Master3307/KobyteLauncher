@@ -13,13 +13,13 @@ jobs:
     steps:
       - uses: dessant/support-requests@v4
         with:
-          github-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           support-label: "support"
           issue-comment: >
             :wave: @{issue-author}, we use the issue tracker exclusively
             for bug reports and feature requests with the launcher itself.
             However, this issue appears to be a support request. Please visit
-            our [Discord Server](https://atl.pw/discord) to get support.
+            the [support page](https://github.com/Master3307/KobyteLauncher/blob/master/SUPPORT.md) to get help.
           close-issue: true
           lock-issue: false
           issue-lock-reason: "off-topic"
