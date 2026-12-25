@@ -17,12 +17,15 @@
  */
 package com.atlauncher.sync;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+
+import javax.imageio.ImageIO;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -46,6 +49,14 @@ import okio.BufferedSink;
 public final class SyncApi implements SyncStorage {
     public static final class Account {
         public String id;
+        public String name;
+        /**
+         * Null without a picture, otherwise it changes with it.
+         */
+        public String picture;
+        /**
+         * 0 if there is no limit.
+         */
         public long quota;
         public long used;
         public List<Device> devices;
@@ -102,20 +113,40 @@ public final class SyncApi implements SyncStorage {
         this.token = token;
     }
 
-    public static Connection createAccount(String device) throws IOException {
-        return new SyncApi(null).post("account", Connection.class, "device", device);
+    public static Connection createAccount(String name, String password, String device) throws IOException {
+        return new SyncApi(null).post("account", Connection.class, "name", name, "password", password, "device",
+            device);
     }
 
-    public static Connection recover(String recoveryKey, String device) throws IOException {
-        return new SyncApi(null).post("recover", Connection.class, "recoveryKey", recoveryKey, "device", device);
+    public static Connection signIn(String name, String password, String device) throws IOException {
+        return new SyncApi(null).post("sign-in", Connection.class, "name", name, "password", password, "device",
+            device);
+    }
+
+    /**
+     * Sets a new password and signs out all other computers. The answer has a new recovery key.
+     */
+    public static Connection recover(String recoveryKey, String password, String device) throws IOException {
+        return new SyncApi(null).post("recover", Connection.class, "recoveryKey", recoveryKey, "password", password,
+            "device", device);
     }
 
     public static Connection useLinkCode(String code, String device) throws IOException {
         return new SyncApi(null).post("link/use", Connection.class, "code", code, "device", device);
     }
 
+    static Connection useBrowserCode(String code, String secret, String device) throws IOException {
+        return new SyncApi(null).post("link/use", Connection.class, "code", code, "secret", secret, "device", device);
+    }
+
     public Account getAccount() throws IOException {
         return read(request("account").build(), Account.class);
+    }
+
+    public BufferedImage getPicture() throws IOException {
+        try (Response response = send(request("picture").build())) {
+            return ImageIO.read(response.body().byteStream());
+        }
     }
 
     public String createLinkCode() throws IOException {
@@ -228,6 +259,14 @@ public final class SyncApi implements SyncStorage {
 
     private static String explain(String error, String message) {
         switch (error) {
+            case "wrong-password":
+                return GetText.tr("The name or password is wrong.");
+            case "name-taken":
+                return GetText.tr("This name is taken. Please choose another one.");
+            case "bad-name":
+                return GetText.tr("A name has 3 to 20 letters, numbers, - or _.");
+            case "bad-password":
+                return GetText.tr("A password needs at least 10 characters and can't be your name.");
             case "wrong-key":
                 return GetText.tr("This recovery key is wrong.");
             case "wrong-code":

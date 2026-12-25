@@ -96,6 +96,16 @@ public class SettingsTab extends HierarchyPanel implements Tab {
         setLayout(new BorderLayout());
     }
 
+    /**
+     * Opens the page about sync, now or when the settings are shown.
+     */
+    public void showSync() {
+        selectedTabIndex = 8;
+        if (tabbedPane != null) {
+            tabbedPane.setSelectedIndex(selectedTabIndex);
+        }
+    }
+
     @Override
     protected void createViewModel() {
         viewModel = new SettingsViewModel();

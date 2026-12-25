@@ -21,6 +21,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,6 +45,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -54,13 +56,16 @@ import org.mini2Dx.gettext.GetText;
 import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.builders.HTMLBuilder;
+import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
+import com.atlauncher.gui.components.SyncProfileButton;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.Tab;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.SyncManager;
+import com.atlauncher.sync.BrowserSignIn;
 import com.atlauncher.sync.PackItem;
 import com.atlauncher.sync.SyncApi;
 import com.atlauncher.sync.SyncItem;
@@ -95,6 +100,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
     private static final class Overview {
         SyncApi.Account account;
+        SyncManager.Profile profile;
         Map<String, SyncRun.Remote> remotes;
     }
 
@@ -134,18 +140,27 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
     private void showStart() {
         JPanel page = createPage();
         page.add(createText(GetText.tr(
-            "Sync keeps your settings and pack lists the same on all your computers, and your worlds, configs and screenshots if you want. It is optional and free up to 3 GB.<br/><br/>You don't need an account, email address or name. Your Minecraft account and sign-in are never synced.<br/><br/>The files are on our own server. They aren't end-to-end encrypted, so whoever runs the server could read them. You can delete everything at any time.")));
+            "Sync keeps your settings and pack lists the same on all your computers, and your worlds, configs and screenshots if you want. It is optional and free up to 3 GB.<br/><br/>You need a name and a password for it, but no email address. Your Minecraft account and sign-in are never synced.<br/><br/>The files are on our own server. They aren't end-to-end encrypted, so whoever runs the server could read them. You can delete everything at any time.")));
+        page.add(createButtons(createButton(GetText.tr("Sign In With The Browser"), this::signInWithBrowser)));
+        page.add(createText(GetText.tr(
+            "This is the easiest way. If you are signed in on the website, you only have to allow it. If not, you can sign in or create an account there.")));
         page.add(createButtons(
-            createButton(GetText.tr("Turn On Sync"), this::turnOn),
-            createButton(GetText.tr("Use A Code From Another Computer"), () -> connectWith(
-                GetText.tr("Code from the other computer") + ":", SyncApi::useLinkCode)),
-            createButton(GetText.tr("Use My Recovery Key"), () -> connectWith(
-                GetText.tr("Recovery key") + ":", SyncApi::recover))));
+            createButton(GetText.tr("Create An Account"), () -> signIn(true)),
+            createButton(GetText.tr("Sign In"), () -> signIn(false)),
+            createButton(GetText.tr("Use A Code From Another Computer"), this::useCode),
+            createButton(GetText.tr("I Forgot My Password"), this::recover)));
         showPage(page);
     }
 
     private void showOverview(Overview overview) {
         JPanel page = createPage();
+
+        JPanel profile = createRow();
+        profile.add(new JLabel(SyncProfileButton.createIcon(overview.profile, 48)));
+        profile.add(new JLabel(overview.profile.name));
+        profile.add(createButton(GetText.tr("Name, Password And Picture"),
+            () -> OS.openWebBrowser(Constants.getSyncWebsite())));
+        page.add(profile);
 
         page.add(createHeader(GetText.tr("What to sync")));
         JPanel kinds = createRow();
@@ -172,11 +187,14 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
         page.add(createHeader(GetText.tr("On the server")));
         JProgressBar space = new JProgressBar(0, 1000);
-        space.setValue((int) (overview.account.used * 1000 / Math.max(1, overview.account.quota)));
+        space.setValue(overview.account.quota == 0 ? 0
+            : (int) (overview.account.used * 1000 / overview.account.quota));
         space.setStringPainted(true);
         // #. {0} is the used and {1} the available space, like "1.2 of 3 GB used"
-        space.setString(GetText.tr("{0} of {1} used", formatSize(overview.account.used),
-            formatSize(overview.account.quota)));
+        space.setString(overview.account.quota == 0
+            // #. {0} is the used space, like "1.2 GB used, no limit"
+            ? GetText.tr("{0} used, no limit", formatSize(overview.account.used))
+            : GetText.tr("{0} of {1} used", formatSize(overview.account.used), formatSize(overview.account.quota)));
         space.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         space.setAlignmentX(Component.LEFT_ALIGNMENT);
         page.add(space);
@@ -239,7 +257,8 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         new Thread(() -> {
             try {
                 Overview overview = new Overview();
-                overview.account = SyncManager.getApi().getAccount();
+                overview.account = SyncManager.loadAccount();
+                overview.profile = SyncManager.getProfile().blockingFirst().get();
                 overview.remotes = SyncManager.getRemotes();
                 invokeLater(() -> showOverview(overview));
             } catch (Exception e) {
@@ -267,49 +286,104 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         load();
     }
 
-    private void turnOn() {
-        String name = askForName();
-        if (name == null) {
-            return;
-        }
+    private void signInWithBrowser() {
+        String computer = System.getProperty("os.name");
+        // its thread is interrupted when the user closes the dialog
+        work(GetText.tr("Waiting for your browser"), () -> {
+            try (BrowserSignIn browser = new BrowserSignIn()) {
+                OS.openWebBrowser(browser.getAddress(computer));
+                SyncApi.Connection connection = browser.await(computer);
+                if (connection != null) {
+                    SyncManager.connect(connection);
+                }
+                return connection;
+            }
+        }, connection -> reload());
+    }
 
-        work(GetText.tr("Turning on sync"), () -> {
-            SyncApi.Connection connection = SyncApi.createAccount(name);
+    private void signIn(boolean isNew) {
+        JTextField name = new JTextField(20);
+        JPasswordField password = new JPasswordField(20);
+        JPasswordField repeated = new JPasswordField(20);
+        JTextField computer = createComputerField();
+
+        if (isNew ? askFor(GetText.tr("Create An Account"), GetText.tr("Name"), name, GetText.tr("Password"), password,
+            GetText.tr("Password again"), repeated, GetText.tr("Name of this computer"), computer)
+            : askFor(GetText.tr("Sign In"), GetText.tr("Name"), name, GetText.tr("Password"), password,
+                GetText.tr("Name of this computer"), computer)) {
+            if (isNew && !isSame(password, repeated)) {
+                return;
+            }
+            String secret = new String(password.getPassword());
+            connect(() -> isNew ? SyncApi.createAccount(name.getText().trim(), secret, computer.getText())
+                : SyncApi.signIn(name.getText().trim(), secret, computer.getText()));
+        }
+    }
+
+    private void recover() {
+        JTextField key = new JTextField(30);
+        JPasswordField password = new JPasswordField(20);
+        JPasswordField repeated = new JPasswordField(20);
+        JTextField computer = createComputerField();
+
+        if (askFor(GetText.tr("I Forgot My Password"), GetText.tr("Recovery key"), key, GetText.tr("New password"),
+            password, GetText.tr("Password again"), repeated, GetText.tr("Name of this computer"), computer)
+            && isSame(password, repeated)) {
+            connect(() -> SyncApi.recover(key.getText().trim(), new String(password.getPassword()),
+                computer.getText()));
+        }
+    }
+
+    private void useCode() {
+        JTextField code = new JTextField(12);
+        JTextField computer = createComputerField();
+
+        if (askFor(GetText.tr("Use A Code From Another Computer"), GetText.tr("Code from the other computer"), code,
+            GetText.tr("Name of this computer"), computer)) {
+            connect(() -> SyncApi.useLinkCode(code.getText().trim(), computer.getText()));
+        }
+    }
+
+    private void connect(Callable<SyncApi.Connection> connector) {
+        work(GetText.tr("Connecting"), () -> {
+            SyncApi.Connection connection = connector.call();
             SyncManager.connect(connection);
             return connection;
         }, connection -> {
-            showCode(GetText.tr("Your recovery key"), GetText.tr(
-                "Write this key down or save it in your password manager. It is only shown now.<br/><br/>With it you get back to your files if you lose this computer. Without it nobody can help you, we can't either."),
-                connection.recoveryKey);
+            if (connection.recoveryKey != null) {
+                showCode(GetText.tr("Your recovery key"), GetText.tr(
+                    "Write this key down or save it in your password manager. It is only shown now.<br/><br/>With it you can set a new password if you forget yours. Without it nobody can help you, we can't either."),
+                    connection.recoveryKey);
+            }
             reload();
         });
     }
 
-    private interface Connector {
-        SyncApi.Connection connect(String code, String device) throws Exception;
+    private static JTextField createComputerField() {
+        return new JTextField(System.getProperty("os.name"), 20);
     }
 
-    private void connectWith(String question, Connector connector) {
-        String code = DialogManager.okDialog().setTitle(GetText.tr("Sync")).setContent(question).showInput();
-        if (code == null || code.trim().isEmpty()) {
-            return;
-        }
-
-        String name = askForName();
-        if (name == null) {
-            return;
-        }
-
-        work(GetText.tr("Connecting"), () -> {
-            SyncManager.connect(connector.connect(code.trim(), name));
+    private static boolean isSame(JPasswordField password, JPasswordField repeated) {
+        if (Arrays.equals(password.getPassword(), repeated.getPassword())) {
             return true;
-        }, done -> reload());
+        }
+        showError(GetText.tr("The two passwords are not the same."));
+        return false;
     }
 
-    private static String askForName() {
-        return DialogManager.okDialog().setTitle(GetText.tr("Sync"))
-            .setContent(GetText.tr("A name for this computer, so that you recognise it") + ":")
-            .showInput(System.getProperty("os.name"));
+    /**
+     * @param labelsAndFields a label and its field, then the next label and field
+     */
+    private static boolean askFor(String title, Object... labelsAndFields) {
+        JPanel form = new JPanel(new GridLayout(0, 2, UIConstants.SPACING_LARGE, UIConstants.SPACING_LARGE));
+        for (int i = 0; i < labelsAndFields.length; i += 2) {
+            JLabel label = new JLabel(labelsAndFields[i] + ":");
+            label.setLabelFor((Component) labelsAndFields[i + 1]);
+            form.add(label);
+            form.add((Component) labelsAndFields[i + 1]);
+        }
+
+        return DialogManager.okCancelDialog().setTitle(title).setContent(form).show() == DialogManager.OK_OPTION;
     }
 
     private void syncNow() {
@@ -405,7 +479,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
     private void disconnect(String currentDevice) {
         if (!confirm(GetText.tr("Disconnect This Computer"), GetText.tr(
-            "Your files stay on this computer and on the server. To connect again, you need your recovery key or another connected computer. Disconnect?"))) {
+            "Your files stay on this computer and on the server. To connect again, you need your name and password. Disconnect?"))) {
             return;
         }
 

@@ -92,6 +92,7 @@ public class LauncherBottomBar extends BottomBar implements RelocalizationListen
 
         add(leftSide, BorderLayout.WEST);
         add(middle, BorderLayout.CENTER);
+        rightSide.add(new SyncProfileButton(), 0);
         RelocalizationManager.addListener(this);
         accountState.subscribe(accountsState -> reloadAccounts(accountsState.left(), accountsState.right()));
     }

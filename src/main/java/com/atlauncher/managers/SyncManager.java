@@ -17,6 +17,7 @@
  */
 package com.atlauncher.managers;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -37,10 +38,28 @@ import com.atlauncher.sync.SyncItem;
 import com.atlauncher.sync.SyncRun;
 import com.atlauncher.sync.SyncState;
 
+import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.subjects.BehaviorSubject;
+
 /**
  * Optional sync with our server. While it is off, this never connects to it.
  */
 public final class SyncManager {
+    public static final class Profile {
+        public final String name;
+        /**
+         * Null if the user has none.
+         */
+        public final BufferedImage picture;
+
+        Profile(String name, BufferedImage picture) {
+            this.name = name;
+            this.picture = picture;
+        }
+    }
+
+    private static final BehaviorSubject<Optional<Profile>> PROFILE = BehaviorSubject.createDefault(Optional.empty());
+
     private static SyncState state;
 
     private SyncManager() {
@@ -55,6 +74,20 @@ public final class SyncManager {
 
     public static boolean isConnected() {
         return getState().token != null;
+    }
+
+    /**
+     * Who is signed in. Empty while sync is off or the server hasn't answered yet.
+     */
+    public static Observable<Optional<Profile>> getProfile() {
+        return PROFILE;
+    }
+
+    public static SyncApi.Account loadAccount() throws IOException {
+        SyncApi.Account account = getApi().getAccount();
+        PROFILE.onNext(Optional.of(new Profile(account.name == null ? account.id : account.name,
+            account.picture == null ? null : getApi().getPicture())));
+        return account;
     }
 
     public static SyncApi getApi() {
@@ -72,6 +105,7 @@ public final class SyncManager {
      */
     public static void disconnect() throws IOException {
         getState().disconnect();
+        PROFILE.onNext(Optional.empty());
         getState().save();
     }
 
