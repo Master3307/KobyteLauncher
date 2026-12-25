@@ -172,7 +172,7 @@ public class App {
     /**
      * This forces the working directory for the launcher. It can be changed with the below command line argument.
      * <p/>
-     * --working-dir=C:/Games/ATLauncher
+     * --working-dir=C:/Games/KobyteLauncher
      */
     public static Path workingDir = null;
 

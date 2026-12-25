@@ -6,7 +6,7 @@
             "name": "Launch",
             "request": "launch",
             "mainClass": "com.atlauncher.App",
-            "projectName": "ATLauncher",
+            "projectName": "KobyteLauncher",
             "cwd": "${workspaceFolder}/testLauncher",
             "preLaunchTask": "prepareTestLauncher",
             "classPaths": ["${workspaceFolder}/build/dependencies/debug-classpath.jar"],
@@ -20,13 +20,13 @@
             "name": "Launch (Dev)",
             "request": "launch",
             "mainClass": "com.atlauncher.App",
-            "projectName": "ATLauncher",
+            "projectName": "KobyteLauncher",
             "cwd": "${workspaceFolder}/testLauncher/dev",
             "preLaunchTask": "prepareTestLauncher",
             "classPaths": ["${workspaceFolder}/build/dependencies/debug-classpath.jar"],
-            "args": "--debug --disable-error-reporting --no-launcher-update --base-launcher-domain=https://atlauncher.test --base-cdn-domain=files.atlauncher.test --base-cdn-path=/ --allow-all-ssl-certs",
+            "args": "--debug --disable-error-reporting --no-launcher-update --base-cdn-domain=files.kobytelauncher.test --base-cdn-path=/ --allow-all-ssl-certs",
             "linux": {
-                "args": "--debug --disable-error-reporting --no-launcher-update --base-launcher-domain=https://atlauncher.test --base-cdn-domain=files.atlauncher.test --base-cdn-path=/ --allow-all-ssl-certs --working-dir=${workspaceFolder}/testLauncher/dev"
+                "args": "--debug --disable-error-reporting --no-launcher-update --base-cdn-domain=files.kobytelauncher.test --base-cdn-path=/ --allow-all-ssl-certs --working-dir=${workspaceFolder}/testLauncher/dev"
             }
         }
     ]

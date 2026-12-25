@@ -249,7 +249,7 @@ public class InstanceExportDialog extends JDialog {
         overridesPanel.setLayout(new BoxLayout(overridesPanel, BoxLayout.Y_AXIS));
         overridesPanel.setBorder(BorderFactory.createEmptyBorder(0, -3, 0, 0));
 
-        // get all files ignoring ATLauncher specific things as well as naughtys
+        // get all files ignoring launcher specific things as well as naughtys
         File[] files = Optional.ofNullable(instance.getRoot().toFile()
             .listFiles(pathname -> !pathname.getName().equalsIgnoreCase("disabledmods")
                 && !InstanceMetadataRepository.isMetadataFile(pathname.getName())

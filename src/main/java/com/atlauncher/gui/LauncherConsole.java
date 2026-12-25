@@ -56,7 +56,7 @@ public class LauncherConsole extends JFrame implements RelocalizationListener {
     private JMenuItem copy;
 
     public LauncherConsole() {
-        // #. {0} is the name of the launcher (ATLauncher)
+        // #. {0} is the name of the launcher (Kobyte Launcher)
         setTitle(GetText.tr("{0} Console", Constants.LAUNCHER_NAME));
         setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
         setIconImage(Utils.getImage("/assets/image/icon.png"));

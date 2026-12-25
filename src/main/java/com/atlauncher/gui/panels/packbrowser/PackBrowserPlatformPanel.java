@@ -86,7 +86,7 @@ public abstract class PackBrowserPlatformPanel extends JPanel {
         if (getPlatformName().equals("UnifiedModPackSearch")) {
             contentPanel.add(new LoadingPanel(GetText.tr("Searching For Packs...")), gbc);
         } else {
-            // #. {0} is the platform name (ATLauncher, CurseForge, Technic, etc)
+            // #. {0} is the platform name (Kobyte, CurseForge, Technic, etc)
             contentPanel.add(new LoadingPanel(GetText.tr("Loading {0} Packs...", getPlatformName())), gbc);
         }
 

@@ -54,7 +54,7 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
     private final JButton saveButton;
 
     public SetupDialog() {
-        // #. {0} is the name of the launcher (ATLauncher)
+        // #. {0} is the name of the launcher (Kobyte Launcher)
         super(null, GetText.tr("{0} Setup", Constants.LAUNCHER_NAME), ModalityType.DOCUMENT_MODAL);
         this.requestFocus();
         this.setSize(500, 250);
@@ -67,7 +67,7 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
         // Top Panel Stuff
         JPanel top = new JPanel();
 
-        // #. {0} is the name of the launcher (ATLauncher)
+        // #. {0} is the name of the launcher (Kobyte Launcher)
         setupLabel = new JLabel(GetText.tr("Setting up {0}", Constants.LAUNCHER_NAME));
         top.add(setupLabel);
 

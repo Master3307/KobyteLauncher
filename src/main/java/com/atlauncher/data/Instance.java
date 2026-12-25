@@ -1488,7 +1488,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
 
         String iconKey = "default";
         if (hasCustomImage()) {
-            String customIconFileName = "atlauncher_" + getSafeName().toLowerCase(Locale.ENGLISH);
+            String customIconFileName = "kobytelauncher_" + getSafeName().toLowerCase(Locale.ENGLISH);
             Path customIconPath = tempDir.resolve(customIconFileName + ".png");
 
             FileUtils.copyFile(this.getRoot().resolve("instance.png"), customIconPath, true);

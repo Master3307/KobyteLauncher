@@ -60,7 +60,7 @@ import com.atlauncher.viewmodel.base.IAboutTabViewModel;
 import com.atlauncher.viewmodel.impl.AboutTabViewModel;
 
 /**
- * The about tab displays to the user some basic information in regard to the current state of ATLauncher, and some
+ * The about tab displays to the user some basic information in regard to the current state of the launcher, and some
  * other basic diagnostic information to let users more easily report errors.
  */
 public class AboutTab extends HierarchyPanel implements Tab {
@@ -94,7 +94,7 @@ public class AboutTab extends HierarchyPanel implements Tab {
 
         // Top info panel
         {
-            // Add header, info of the current instance of ATLauncher
+            // Add header, info of the running launcher
             {
                 JLabel infoLabel = new JLabel();
                 infoLabel.setText(Constants.LAUNCHER_NAME);
@@ -117,7 +117,7 @@ public class AboutTab extends HierarchyPanel implements Tab {
             info.setAlignmentY(Component.TOP_ALIGNMENT);
             info.setMaximumSize(new Dimension(Integer.MAX_VALUE, 128));
 
-            // Add text info, contained in [info], Displays to user various information on ATLauncher
+            // Add text info, contained in [info], Displays to user various information on the launcher
             {
                 JTextPane textInfo = new JTextPane();
                 textInfo.setText(viewModel.getInfo());

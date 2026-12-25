@@ -73,9 +73,9 @@ The launcher is only in English so far.
 
 ## Keys and addresses
 
-They are in `src/main/java/com/atlauncher/constants/Constants.java`. The CurseForge key and the Microsoft client ID still
-belong to ATLauncher and must be replaced before the first release. Crash reports go to our own server, to the
-address in `SENTRY_DSN`.
+They are in `src/main/java/com/atlauncher/constants/Constants.java`. The CurseForge key and the Microsoft client ID
+are empty until ours are approved, so nobody can sign in and CurseForge is off. Never use ATLauncher's. Crash reports
+go to our own server, to the address in `SENTRY_DSN`.
 
 If you make your own fork, use your own keys and servers.
 
