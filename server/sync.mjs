@@ -1,15 +1,16 @@
 // Kobyte sync: keeps settings, pack lists and own files of people who turned sync on. See README.md for the rules.
-import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, rmSync, statfsSync } from 'node:fs';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { chmodSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, rmSync, statfsSync } from 'node:fs';
 import { rename, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { createCrashes } from './crashes.mjs';
+import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, derive, hash, isSafePath, listener, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
 
 const GB = 1_000_000_000;
-const DAY = 86_400_000;
 export const defaults = {
   freeQuota: 3 * GB,
   paidQuota: 13 * GB,
@@ -23,32 +24,27 @@ export const defaults = {
   inactiveDays: 365,
   emptyDays: 7,
   linkMinutes: 10,
+  origin: 'https://kobyte.master3307.org',
 };
 
-const hash = (text) => createHash('sha256').update(text).digest('hex');
-const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const code = (length) => Array.from({ length }, () => letters[randomInt(letters.length)]).join('');
+const COOKIE = '__Host-kobyte';
 const readable = (text) => text.match(/.{4}/g).join('-');
 const normal = (text) => String(text ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-class Refused extends Error {
-  constructor(status, error, message) {
-    super(message);
-    this.status = status;
-    this.error = error;
-  }
+function checkName(name) {
+  if (!/^[\w-]{3,20}$/.test(name ?? '')) throw new Refused(400, 'bad-name', 'A name has 3 to 20 letters, numbers, - or _');
+  return name;
+}
+function checkPassword(password, name) {
+  if (typeof password !== 'string' || password.length < 10 || password.length > 200 || password.toLowerCase() === name?.toLowerCase())
+    throw new Refused(400, 'bad-password', 'A password needs at least 10 characters and is not your name');
+  return password;
 }
 
 /** Paths are only names in the database, never paths on this disk. They still end up on other computers. */
 export function checkPath(path) {
-  const parts = path.split('/');
-  if (
-    path.length > 300 ||
-    /[\p{Cc}\\:*?"<>|]/u.test(path) ||
-    parts.some((part) => part === '' || part === '.' || part === '..' || /[. ]$/.test(part))
-  )
-    throw new Refused(400, 'bad-path', 'This file name is not allowed');
-  const name = parts.at(-1).toLowerCase();
+  if (!isSafePath(path)) throw new Refused(400, 'bad-path', 'This file name is not allowed');
+  const name = path.split('/').at(-1).toLowerCase();
   if (name === 'accounts.json') throw new Refused(400, 'secret', 'Sign-in data is never synced');
   if (/\.(jar|exe|dll|so|dylib|bat|cmd|msi)$/.test(name))
     throw new Refused(400, 'program', 'Mods and programs are not stored. Sync the pack list instead');
@@ -80,6 +76,11 @@ export function createSync(dataDir, options = {}) {
       size INTEGER NOT NULL, sha256 TEXT NOT NULL, changed INTEGER NOT NULL, PRIMARY KEY (account, path)
     ) STRICT;
   `);
+  const columns = new Set(db.prepare('PRAGMA table_info(accounts)').all().map(({ name }) => name));
+  const added = { unlimited: 'INTEGER NOT NULL DEFAULT 0', name: 'TEXT COLLATE NOCASE', salt: 'BLOB', password: 'BLOB', picture: 'BLOB' };
+  for (const [name, type] of Object.entries(added)) if (!columns.has(name)) db.exec(`ALTER TABLE accounts ADD COLUMN ${name} ${type}`);
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS account_names ON accounts (name)');
+  if (db.prepare('PRAGMA table_info(links)').all().every(({ name }) => name !== 'challenge')) db.exec('ALTER TABLE links ADD COLUMN challenge TEXT');
   const get = (sql, ...values) => db.prepare(sql).get(...values);
   const all = (sql, ...values) => db.prepare(sql).all(...values);
   const run = (sql, ...values) => db.prepare(sql).run(...values);
@@ -95,21 +96,14 @@ export function createSync(dataDir, options = {}) {
     }
   };
 
-  const quotaOf = (account) => (account.paid_until > Date.now() ? config.paidQuota : config.freeQuota);
+  const quotaOf = (account) => (account.unlimited ? Infinity : account.paid_until > Date.now() ? config.paidQuota : config.freeQuota);
   const usedBy = (id) => get('SELECT coalesce(sum(size), 0) AS used, count(*) AS files FROM files WHERE account = ?', id);
-  const promised = () => all('SELECT paid_until FROM accounts').reduce((sum, account) => sum + quotaOf(account), 0);
+  // without a limit, only what is really used counts
+  const promised = () =>
+    all('SELECT id, paid_until, unlimited FROM accounts').reduce((sum, account) => sum + (account.unlimited ? usedBy(account.id).used : quotaOf(account)), 0);
 
-  // Addresses stay in memory for the length of the limit and are never written down.
-  const tries = new Map();
-  function limit(request, action, most, minutes) {
-    const address = String(request.headers['cf-connecting-ip'] ?? request.socket.remoteAddress);
-    // an IPv6 customer gets a whole /64
-    const key = `${action} ${address.includes(':') ? address.split(':').slice(0, 4).join(':') : address}`;
-    const now = Date.now();
-    const entry = tries.get(key);
-    if (!entry || entry.until < now) tries.set(key, { count: 1, until: now + minutes * 60_000 });
-    else if (++entry.count > most) throw new Refused(429, 'too-many', 'Too many tries. Please wait a while');
-  }
+  const { limit, count, clean: cleanLimits } = createLimits();
+  const crashes = createCrashes(db);
 
   function addDevice(account, name) {
     const token = randomBytes(32).toString('base64url');
@@ -120,7 +114,8 @@ export function createSync(dataDir, options = {}) {
   }
 
   function signedIn(request) {
-    const token = /^Bearer ([\w-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
+    let token = /^Bearer ([\w-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
+    if (!token && (token = readCookie(request, COOKIE))) checkOrigin(request, config.origin);
     const device = token && get('SELECT * FROM devices WHERE token = ?', hash(token));
     if (!device) throw new Refused(401, 'signed-out', 'This device is not connected');
     const now = Date.now();
@@ -130,6 +125,36 @@ export function createSync(dataDir, options = {}) {
     }
     return { device, account: get('SELECT * FROM accounts WHERE id = ?', device.account) };
   }
+
+  const noSalt = randomBytes(16);
+  const noPassword = randomBytes(32);
+  /** The same work and the same answer, whether the name or the password is wrong. */
+  async function checkSignIn(name, password) {
+    if (typeof name !== 'string' || typeof password !== 'string' || password.length > 200) throw new Refused(400, 'missing', 'Something is missing');
+    // guessing from many addresses at once. The recovery key and connected devices still work then.
+    count(`password ${hash(name.toLowerCase())}`, 50, 60);
+    const account = get('SELECT * FROM accounts WHERE name = ?', name);
+    const derived = await derive(password, account?.salt ?? noSalt);
+    // the second check: it was not changed while this one was calculated
+    if (!timingSafeEqual(derived, account?.password ?? noPassword) || !get('SELECT 1 FROM accounts WHERE id = ? AND password = ?', account.id, derived))
+      throw new Refused(403, 'wrong-password', 'The name or password is wrong');
+    return account;
+  }
+
+  /** Whoever knew the old password or key is signed out everywhere. */
+  async function setPassword(id, password, keep = '') {
+    const salt = randomBytes(16);
+    const derived = await derive(password, salt);
+    transaction(() => {
+      run('UPDATE accounts SET salt = ?, password = ? WHERE id = ?', salt, derived, id);
+      run('DELETE FROM devices WHERE account = ? AND id != ?', id, keep);
+      run('DELETE FROM links WHERE account = ?', id);
+    });
+  }
+
+  const nameIsFree = (name, id = '') => {
+    if (get('SELECT 1 FROM accounts WHERE name = ? AND id != ?', name, id)) throw new Refused(409, 'name-taken', 'This name is taken');
+  };
 
   /** Everything at once: the rows in one step, then the folder. If the folder can't go now, clean() retries. */
   function deleteAccount(id) {
@@ -141,13 +166,14 @@ export function createSync(dataDir, options = {}) {
   function clean() {
     const now = Date.now();
     const old = all(
-      `SELECT id FROM accounts WHERE paid_until < ?1 AND (seen < ?2
+      `SELECT id FROM accounts WHERE paid_until < ?1 AND NOT unlimited AND (seen < ?2
          OR (seen < ?3 AND NOT EXISTS (SELECT 1 FROM files WHERE account = id)))`,
       now, now - config.inactiveDays * DAY, now - config.emptyDays * DAY,
     );
     for (const { id } of old) deleteAccount(id);
     run('DELETE FROM links WHERE expires < ?', now);
-    for (const [key, { until }] of tries) if (until < now) tries.delete(key);
+    cleanLimits();
+    crashes.clean();
     for (const id of readdirSync(users)) {
       if (!get('SELECT 1 FROM accounts WHERE id = ?', id)) {
         rmSync(join(users, id), { recursive: true, force: true });
@@ -214,17 +240,13 @@ export function createSync(dataDir, options = {}) {
     }
   }
 
-  async function body(request) {
-    let text = '';
-    for await (const chunk of request) {
-      text += chunk;
-      if (text.length > 10_000) throw new Refused(413, 'too-large', 'This request is too large');
-    }
-    try {
-      return JSON.parse(text || '{}') ?? {};
-    } catch {
-      throw new Refused(400, 'bad-json', 'This request is not valid');
-    }
+  /** A page can't read this cookie, so a script that sneaks in can't take it away. Apps get the key itself. */
+  function connected(request, response, id, token, recoveryKey) {
+    const key = recoveryKey && { recoveryKey: readable(recoveryKey) };
+    if (request.headers['x-kobyte-client'] !== 'web') return { id, token, ...key };
+    checkOrigin(request, config.origin);
+    response.setHeader('Set-Cookie', cookie(COOKIE, token, 365 * 86_400));
+    return { id, ...key };
   }
 
   async function answer(request, response) {
@@ -232,35 +254,62 @@ export function createSync(dataDir, options = {}) {
     const action = `${request.method} ${path}`;
 
     if (action === 'GET /sync/health') return { ok: Boolean(get('SELECT 1')) };
+    if (action === 'POST /crash/api/1/envelope/') {
+      limit(request, 'crash', 30, 60);
+      return crashes.receive(request);
+    }
     if (action === 'POST /sync/account') {
+      limit(request, 'account-tries', 20, 10);
+      const { name, password, device } = await readJson(request);
+      checkName(name);
+      checkPassword(password, name);
+      nameIsFree(name);
       limit(request, 'account', 3, 24 * 60);
-      const { device } = await body(request);
+      const salt = randomBytes(16);
+      const derived = await derive(password, salt);
       const recoveryKey = code(32);
       const id = code(12);
       mkdirSync(join(users, id), { mode: 0o700 });
       const token = transaction(() => {
+        nameIsFree(name);
         if (promised() + config.freeQuota > config.capacity)
           throw new Refused(507, 'no-places', 'There is no free place at the moment');
-        run('INSERT INTO accounts (id, recovery, created, seen) VALUES (?, ?, ?, ?)', id, hash(recoveryKey), Date.now(), Date.now());
+        run('INSERT INTO accounts (id, recovery, created, seen, name, salt, password) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          id, hash(recoveryKey), Date.now(), Date.now(), name, salt, derived);
         return addDevice(id, device);
       });
-      return { id, token, recoveryKey: readable(recoveryKey) };
+      return connected(request, response, id, token, recoveryKey);
+    }
+    if (action === 'POST /sync/sign-in') {
+      limit(request, 'sign-in', 10, 10);
+      const { name, password, device } = await readJson(request);
+      const { id } = await checkSignIn(name, password);
+      return connected(request, response, id, addDevice(id, device));
     }
     if (action === 'POST /sync/recover') {
       limit(request, 'sign-in', 10, 10);
-      const { recoveryKey, device } = await body(request);
-      const account = get('SELECT id FROM accounts WHERE recovery = ?', hash(normal(recoveryKey)));
+      const { recoveryKey, password, device } = await readJson(request);
+      const old = hash(normal(recoveryKey));
+      const account = get('SELECT id, name FROM accounts WHERE recovery = ?', old);
       if (!account) throw new Refused(403, 'wrong-key', 'This recovery key is not right');
-      return { id: account.id, token: addDevice(account.id, device) };
+      checkPassword(password, account.name);
+      const newKey = code(32);
+      if (!run('UPDATE accounts SET recovery = ? WHERE recovery = ?', hash(newKey), old).changes)
+        throw new Refused(403, 'wrong-key', 'This recovery key is not right');
+      await setPassword(account.id, password);
+      return connected(request, response, account.id, addDevice(account.id, device), newKey);
     }
     if (action === 'POST /sync/link/use') {
       limit(request, 'sign-in', 10, 10);
-      const { code: given, device } = await body(request);
-      return transaction(() => {
-        const link = get('DELETE FROM links WHERE code = ? RETURNING account, expires', hash(normal(given)));
-        if (!link || link.expires < Date.now()) return null;
+      const { code: given, device, secret } = await readJson(request);
+      const used = transaction(() => {
+        const link = get('DELETE FROM links WHERE code = ? RETURNING account, expires, challenge', hash(normal(given)));
+        // A code from the browser only works for the launcher that asked, and a launcher that asked takes no other code.
+        if (!link || link.expires < Date.now() || link.challenge !== (secret ? hash(String(secret)) : null)) return null;
         return { id: link.account, token: addDevice(link.account, device) };
-      }) ?? Promise.reject(new Refused(403, 'wrong-code', 'This code is wrong or too old'));
+      });
+      if (!used) throw new Refused(403, 'wrong-code', 'This code is wrong or too old');
+      return connected(request, response, used.id, used.token);
     }
 
     const { account, device } = signedIn(request);
@@ -268,8 +317,12 @@ export function createSync(dataDir, options = {}) {
       const { used, files } = usedBy(account.id);
       return {
         id: account.id,
+        name: account.name,
+        // changes with the picture, so that nobody sees an old one
+        picture: account.picture && hash(account.picture).slice(0, 12),
         created: account.created,
         paidUntil: account.paid_until > Date.now() ? account.paid_until : null,
+        // null in the answer when there is no limit
         quota: quotaOf(account),
         used,
         files,
@@ -279,20 +332,57 @@ export function createSync(dataDir, options = {}) {
         })),
       };
     }
+    if (action === 'POST /sync/name') {
+      limit(request, 'account-tries', 20, 10);
+      const name = checkName((await readJson(request)).name);
+      nameIsFree(name, account.id);
+      run('UPDATE accounts SET name = ? WHERE id = ?', name, account.id);
+      return { ok: true };
+    }
+    if (action === 'POST /sync/password') {
+      limit(request, 'sign-in', 10, 10);
+      const { password, newPassword } = await readJson(request);
+      await checkSignIn(account.name, password);
+      await setPassword(account.id, checkPassword(newPassword, account.name), device.id);
+      return { ok: true };
+    }
+    if (action === 'POST /sync/picture') {
+      // The apps make it small before they send it. Without a picture, the old one is removed.
+      const { picture } = await readJson(request, 400_000);
+      const data = picture ? Buffer.from(String(picture), 'base64') : null;
+      if (data) checkPicture(data, 256);
+      run('UPDATE accounts SET picture = ? WHERE id = ?', data, account.id);
+      return { ok: true };
+    }
+    if (action === 'GET /sync/picture') {
+      if (!account.picture) throw new Refused(404, 'not-found', 'There is no picture');
+      return sendPicture(response, account.picture);
+    }
     if (action === 'POST /sync/link') {
       const linkCode = code(8);
       run('DELETE FROM links WHERE account = ?', account.id);
-      run('INSERT INTO links VALUES (?, ?, ?)', hash(linkCode), account.id, Date.now() + config.linkMinutes * 60_000);
+      run('INSERT INTO links (code, account, expires) VALUES (?, ?, ?)', hash(linkCode), account.id, Date.now() + config.linkMinutes * 60_000);
       return { code: readable(linkCode), minutes: config.linkMinutes };
     }
+    if (action === 'POST /sync/link/allow') {
+      // Someone allowed their launcher in the browser. The page hands the code to the launcher on the same computer.
+      const { challenge } = await readJson(request);
+      if (!/^[0-9a-f]{64}$/.test(challenge)) throw new Refused(400, 'bad-request', 'The launcher did not ask for this');
+      const linkCode = code(32);
+      run('INSERT INTO links (code, account, expires, challenge) VALUES (?, ?, ?, ?)', hash(linkCode), account.id, Date.now() + 60_000, challenge);
+      return { code: linkCode };
+    }
     if (action === 'POST /sync/delete') {
-      const { confirm } = await body(request);
+      const { confirm } = await readJson(request);
       if (confirm !== 'DELETE') throw new Refused(400, 'confirm', 'Send DELETE to confirm');
       deleteAccount(account.id);
+      response.setHeader('Set-Cookie', cookie(COOKIE, '', 0));
       return { deleted: true };
     }
     if (request.method === 'DELETE' && path.startsWith('/sync/devices/')) {
-      const { changes } = run('DELETE FROM devices WHERE id = ? AND account = ?', path.slice(14), account.id);
+      const id = path.slice(14) === 'this' ? device.id : path.slice(14);
+      const { changes } = run('DELETE FROM devices WHERE id = ? AND account = ?', id, account.id);
+      if (id === device.id) response.setHeader('Set-Cookie', cookie(COOKIE, '', 0));
       if (!changes) throw new Refused(404, 'not-found', 'There is no such device');
       return { deleted: true };
     }
@@ -326,44 +416,64 @@ export function createSync(dataDir, options = {}) {
     throw new Refused(404, 'not-found', 'There is nothing here');
   }
 
-  const server = createServer(async (request, response) => {
-    let status = 200;
-    let result;
-    try {
-      result = await answer(request, response);
-    } catch (error) {
-      if (response.headersSent) return response.destroy();
-      if (error instanceof URIError) error = new Refused(400, 'bad-path', 'This address is not valid');
-      if (error instanceof Refused) result = { error: error.error, message: error.message };
-      else {
-        if (error.code !== 'ECONNRESET' && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error);
-        result = { error: 'server', message: 'Something went wrong on the server' };
-      }
-      status = error.status ?? 500;
-    }
-    if (result === undefined) return undefined;
-    // The rest of a refused upload is not worth reading.
-    if (!request.complete) response.setHeader('Connection', 'close');
-    response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return response.end(JSON.stringify(result));
+  const overview = () => ({
+    accounts: get('SELECT count(*) AS n FROM accounts').n,
+    paid: get('SELECT count(*) AS n FROM accounts WHERE paid_until > ?', Date.now()).n,
+    used: get('SELECT coalesce(sum(size), 0) AS n FROM files').n,
+    promised: promised(),
+    capacity: config.capacity,
   });
+  function setPaidUntil(id, time) {
+    if (!run('UPDATE accounts SET paid_until = ? WHERE id = ?', time, id).changes) throw new Refused(404, 'not-found', `No account ${id}`);
+  }
+
+  /** For the admin server, over a socket that only it can open. No file names, only what is needed to manage space. */
+  async function answerAdmin(request) {
+    const [, kind, id, part] = new URL(request.url, 'http://sync').pathname.split('/');
+    const action = [request.method, kind, id && 'ID', part].filter(Boolean).join(' ');
+    if (action === 'GET overview') return overview();
+    if (action === 'GET accounts')
+      return all(`SELECT id, name, picture IS NOT NULL AS picture, created, seen, paid_until AS paidUntil, unlimited,
+        (SELECT coalesce(sum(size), 0) FROM files WHERE account = accounts.id) AS used,
+        (SELECT count(*) FROM devices WHERE account = accounts.id) AS devices FROM accounts ORDER BY seen DESC`);
+    if (action === 'GET accounts ID picture') {
+      const row = get('SELECT picture FROM accounts WHERE id = ?', id);
+      if (!row?.picture) throw new Refused(404, 'not-found', 'There is no picture');
+      return { picture: Buffer.from(row.picture).toString('base64') };
+    }
+    if (action === 'POST accounts ID plan') {
+      const { until, unlimited } = await readJson(request);
+      if (!Number.isSafeInteger(until) || until < 0) throw new Refused(400, 'bad-date', 'This date is not valid');
+      setPaidUntil(id, until);
+      run('UPDATE accounts SET unlimited = ? WHERE id = ?', unlimited === true ? 1 : 0, id);
+      return { ok: true };
+    }
+    if (action === 'DELETE accounts ID') {
+      if (!get('SELECT 1 FROM accounts WHERE id = ?', id)) throw new Refused(404, 'not-found', `No account ${id}`);
+      deleteAccount(id);
+      return { ok: true };
+    }
+    if (action === 'GET crashes') return crashes.list();
+    if (action === 'GET crashes ID') return crashes.details(id);
+    const done =
+      (action === 'POST crashes ID fixed' && crashes.setFixed(id, (await readJson(request)).fixed === true)) ||
+      (action === 'DELETE crashes ID' && crashes.remove(id));
+    if (!done) throw new Refused(404, 'not-found', 'There is nothing here');
+    return { ok: true };
+  }
+
+  const server = createServer(listener(answer));
+  const adminServer = createServer(listener(answerAdmin));
 
   return {
     server,
     clean,
-    /** For the person who runs the server. No names or file names, only what is needed to manage space. */
-    overview: () => ({
-      accounts: get('SELECT count(*) AS n FROM accounts').n,
-      paid: get('SELECT count(*) AS n FROM accounts WHERE paid_until > ?', Date.now()).n,
-      used: get('SELECT coalesce(sum(size), 0) AS n FROM files').n,
-      promised: promised(),
-      capacity: config.capacity,
-    }),
-    setPaidUntil(id, time) {
-      if (!run('UPDATE accounts SET paid_until = ? WHERE id = ?', time, id).changes) throw new Error(`No account ${id}`);
-    },
+    adminServer,
+    overview,
+    setPaidUntil,
     close() {
       server.close();
+      adminServer.close();
       db.close();
     },
   };
@@ -373,7 +483,7 @@ if (import.meta.main) {
   const dataDir = process.env.SYNC_DATA;
   // A missing disk must not look like an empty server, so the folder is never made here.
   if (!dataDir || !existsSync(dataDir)) throw new Error('SYNC_DATA has to be the folder with the synced data');
-  const sync = createSync(dataDir);
+  const sync = createSync(dataDir, process.env.ORIGIN ? { origin: process.env.ORIGIN } : {});
   const [command, id, date] = process.argv.slice(2);
   if (command === 'overview') console.log(sync.overview());
   else if (command === 'paid') {
@@ -384,6 +494,12 @@ if (import.meta.main) {
   } else {
     sync.clean();
     setInterval(() => sync.clean(), DAY);
+    const socket = process.env.ADMIN_SOCKET;
+    if (socket) {
+      rmSync(socket, { force: true });
+      // the admin server is in this group
+      sync.adminServer.listen(socket, () => chmodSync(socket, 0o660));
+    }
     sync.server.listen(Number(process.env.PORT ?? 4400), '127.0.0.1', () => console.log('Kobyte sync is running'));
   }
 }

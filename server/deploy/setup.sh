@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sets up or updates the Kobyte container. Runs inside it, next to the other files here, sync.mjs and site/.
+# Sets up or updates the Kobyte container. Runs inside it, next to the other files here, the servers, site/ and admin/.
 set -euo pipefail
 cd "$(dirname "$0")"
 export DEBIAN_FRONTEND=noninteractive
@@ -27,29 +27,37 @@ if [ "$(/opt/node/bin/node --version 2>/dev/null)" != "$NODE" ]; then
     rm -rf "$work"
 fi
 
-# A fixed number, because the folder on the hard disk belongs to it.
+# Fixed numbers, because the folders on the hard disk belong to them.
 id kobyte >/dev/null 2>&1 || useradd --system --uid 900 --no-create-home --shell /usr/sbin/nologin kobyte
+id kobyte-admin >/dev/null 2>&1 || useradd --system --uid 901 --no-create-home --shell /usr/sbin/nologin kobyte-admin
 install -d -m 755 /srv/kobyte/files
 install -d -m 700 -o kobyte -g kobyte /srv/kobyte/sync
+install -d -m 700 -o kobyte-admin -g kobyte-admin /srv/kobyte/admin
+install -d -m 755 -o kobyte-admin -g kobyte-admin /srv/kobyte/files/packs
 
-install -D -m 644 sync.mjs /opt/kobyte/sync.mjs
-install -m 644 kobyte-sync.service /etc/systemd/system/
+install -d /opt/kobyte
+install -m 644 sync.mjs admin.mjs shared.mjs crashes.mjs mrpack.mjs /opt/kobyte/
+install -m 644 kobyte-sync.service kobyte-admin.service /etc/systemd/system/
 install -m 644 nginx.conf /etc/nginx/sites-available/kobyte
 ln -sf ../sites-available/kobyte /etc/nginx/sites-enabled/kobyte
 rm -f /etc/nginx/sites-enabled/default
 sed -i 's/^\(\s*rotate\) .*/\1 7/; s/^\s*\(weekly\|monthly\)/\tdaily/' /etc/logrotate.d/nginx
-if [ -d site ]; then
-    rm -rf /var/www/kobyte.new && cp -r site /var/www/kobyte.new && chmod -R a+rX /var/www/kobyte.new
-    rm -rf /var/www/kobyte && mv /var/www/kobyte.new /var/www/kobyte
-fi
+put() {
+    rm -rf "$2.new" && cp -r "$1" "$2.new" && chmod -R a+rX "$2.new"
+    rm -rf "$2" && mv "$2.new" "$2"
+}
+put site /var/www/kobyte
+put admin /var/www/kobyte-admin
 
 install -D -m 644 cloudflared.yml /etc/cloudflared/config.yml
 install -m 644 cloudflared.service /etc/systemd/system/
 
 nginx -t -q
 systemctl daemon-reload
-systemctl enable -q nginx kobyte-sync
-systemctl restart nginx kobyte-sync
+systemctl enable -q nginx kobyte-sync kobyte-admin
+systemctl restart nginx kobyte-sync kobyte-admin
 curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1/sync/health && echo ' Kobyte is running'
+# 401 is the right answer: nobody is signed in
+[ "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4401/admin/api/session)" = 401 ] && echo 'The dashboard is running'
 # The key is not in the repo. "cloudflared tunnel create" on the Proxmox host makes one.
 if [ -f /etc/cloudflared/credentials.json ]; then systemctl enable -q cloudflared && systemctl restart cloudflared; fi

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -8,6 +9,9 @@ import { checkPath, createSync } from './sync.mjs';
 
 const folders = [];
 after(() => folders.forEach((folder) => rmSync(folder, { recursive: true, force: true })));
+
+const password = 'a long password';
+let players = 0;
 
 async function start(options) {
   const folder = mkdtempSync(join(tmpdir(), 'kobyte-sync-'));
@@ -24,7 +28,7 @@ async function start(options) {
     const text = await response.text();
     return { status: response.status, text, ...(text.startsWith('{') ? JSON.parse(text) : {}) };
   };
-  return { ...sync, folder, call, join: async (ip) => call('POST', '/account', { body: { device: 'PC' }, ip }) };
+  return { ...sync, folder, call, join: async (ip, name = `player${++players}`) => call('POST', '/account', { body: { name, password, device: 'PC' }, ip }) };
 }
 
 test('files can be saved, replaced, read and removed', async () => {
@@ -66,6 +70,24 @@ test('nobody reaches the files or devices of someone else', async () => {
   s.close();
 });
 
+test('a launcher that was allowed in the browser gets in, and nobody else', async () => {
+  const s = await start();
+  const { token } = await s.join();
+  const secret = 'only the launcher knows this';
+  const allow = async () => (await s.call('POST', '/link/allow', { token, body: { challenge: createHash('sha256').update(secret).digest('hex') } })).code;
+  const use = async (body) => (await s.call('POST', '/link/use', { body: { device: 'Launcher', ...body } })).status;
+  assert.equal(await use({ code: await allow(), secret }), 200);
+  assert.equal(await use({ code: await allow() }), 403, 'the code alone is worth nothing');
+  assert.equal(await use({ code: await allow(), secret: 'a guess' }), 403);
+  const code = await allow();
+  await use({ code, secret: 'a guess' });
+  assert.equal(await use({ code, secret }), 403, 'one try only');
+  const other = await s.call('POST', '/link', { token });
+  assert.equal(await use({ code: other.code, secret }), 403, 'nobody can put their own account into a waiting launcher');
+  assert.equal((await s.call('POST', '/link/allow', { token, body: { challenge: 'x' } })).status, 400);
+  s.close();
+});
+
 test('a phone connects with a code that works once, and can be removed', async () => {
   const s = await start();
   const { token, recoveryKey } = await s.join();
@@ -76,7 +98,7 @@ test('a phone connects with a code that works once, and can be removed', async (
   const { devices } = await s.call('GET', '/account', { token });
   await s.call('DELETE', `/devices/${devices.find(({ name }) => name === 'Phone').id}`, { token });
   assert.equal((await s.call('GET', '/account', { token: phone.token })).status, 401);
-  assert.equal((await s.call('POST', '/recover', { body: { recoveryKey } })).status, 200);
+  assert.equal((await s.call('POST', '/recover', { body: { recoveryKey, password } })).status, 200);
   s.close();
 });
 
@@ -124,4 +146,61 @@ test('sign-in data, programs and tricky names are refused', () => {
   for (const path of ['configs/accounts.json', 'a/ACCOUNTS.JSON', 'mods/a.jar', '../x', 'a//b', '/a', 'a\\b', 'a\nb', 'a.', 'C:x', ''])
     assert.throws(() => checkPath(path), undefined, path);
   assert.equal(checkPath('instances/Übung 1/saves/world.zip'), 'instances/Übung 1/saves/world.zip');
+});
+
+test('a name and password sign in, and a new password signs everyone else out', async () => {
+  const s = await start();
+  const { token } = await s.join('192.0.2.1', 'Steve');
+  const signIn = (name, given, ip = '192.0.2.9') => s.call('POST', '/sign-in', { body: { name, password: given, device: 'Laptop' }, ip });
+  assert.equal((await s.join('192.0.2.2', 'steve')).error, 'name-taken');
+  assert.equal((await signIn('Steve', 'wrong password')).error, 'wrong-password');
+  assert.deepEqual(await signIn('Nobody', password), await signIn('Steve', 'wrong password'), 'does not tell which names exist');
+  const laptop = await signIn('steve', password);
+  assert.equal(laptop.status, 200);
+  const newPassword = 'another password';
+  assert.equal((await s.call('POST', '/password', { token, body: { password: 'wrong password', newPassword } })).status, 403);
+  assert.equal((await s.call('POST', '/password', { token, body: { password, newPassword: 'short' } })).error, 'bad-password');
+  assert.equal((await s.call('POST', '/password', { token, body: { password, newPassword } })).status, 200);
+  assert.equal((await s.call('GET', '/account', { token })).status, 200);
+  assert.equal((await s.call('GET', '/account', { token: laptop.token })).status, 401);
+  assert.equal((await signIn('Steve', password)).status, 403);
+  assert.equal((await signIn('Steve', newPassword)).status, 200);
+  assert.ok(!readFileSync(join(s.folder, 'sync.db')).includes(newPassword) && !readFileSync(join(s.folder, 'sync.db-wal')).includes(newPassword));
+  for (const name of ['ab', 'a b', '<b>name</b>', 'x'.repeat(21), undefined]) assert.equal((await s.call('POST', '/name', { token, body: { name } })).error, 'bad-name');
+  s.close();
+});
+
+test('the recovery key sets a new password once and is replaced', async () => {
+  const s = await start();
+  const { token, recoveryKey } = await s.join('192.0.2.1', 'Alex');
+  const recover = (key, given) => s.call('POST', '/recover', { body: { recoveryKey: key, password: given } });
+  assert.equal((await recover(recoveryKey, 'short')).error, 'bad-password');
+  const { recoveryKey: next, status } = await recover(recoveryKey, 'a new password');
+  assert.equal(status, 200);
+  assert.equal((await s.call('GET', '/account', { token })).status, 401, 'old devices are signed out');
+  assert.equal((await recover(recoveryKey, 'a new password')).status, 403);
+  assert.equal((await recover(next, 'a new password')).status, 200);
+  s.close();
+});
+
+test('only a small PNG can be the picture', async () => {
+  const s = await start();
+  const { token } = await s.join();
+  const png = (size) => {
+    const data = Buffer.alloc(40);
+    Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').copy(data);
+    data.writeUInt32BE(size, 16);
+    data.writeUInt32BE(size, 20);
+    return data.toString('base64');
+  };
+  const send = (picture) => s.call('POST', '/picture', { token, body: { picture } });
+  assert.equal((await send(png(257))).status, 400);
+  assert.equal((await send(Buffer.from('<svg onload="alert(1)"/>').toString('base64'))).status, 400);
+  assert.equal((await send('A'.repeat(500_000))).status, 413);
+  assert.equal((await send(png(256))).status, 200);
+  assert.ok((await s.call('GET', '/account', { token })).picture);
+  assert.equal((await s.call('GET', '/picture', { token })).status, 200);
+  await send(null);
+  assert.equal((await s.call('GET', '/picture', { token })).status, 404);
+  s.close();
 });

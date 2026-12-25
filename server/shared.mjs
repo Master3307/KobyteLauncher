@@ -1,0 +1,130 @@
+// What the public and the admin server have in common.
+import { argon2, createHash, randomInt } from 'node:crypto';
+import { promisify } from 'node:util';
+
+export const DAY = 86_400_000;
+export const hash = (text) => createHash('sha256').update(text).digest('hex');
+const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const code = (length) => Array.from({ length }, () => letters[randomInt(letters.length)]).join('');
+
+const argon = promisify(argon2);
+/** Passwords are only kept like this. OWASP recommends at least 19 MiB and 2 passes. */
+export const derive = (password, salt) =>
+  argon('argon2id', { message: Buffer.from(password.normalize()), nonce: salt, parallelism: 1, tagLength: 32, memory: 19_456, passes: 2 });
+
+/** An answer for the person, unlike other errors, which are only written to the server's log. */
+export class Refused extends Error {
+  constructor(status, error, message) {
+    super(message);
+    this.status = status;
+    this.error = error;
+  }
+}
+
+/** If this name works as a file on every system and can't leave the folder it is put in. */
+export function isSafePath(path) {
+  return (
+    path.length <= 300 &&
+    !/[\p{Cc}\\:*?"<>|]/u.test(path) &&
+    !path.split('/').some((part) => part === '' || part === '.' || part === '..' || /[. ]$/.test(part))
+  );
+}
+
+/** Addresses stay in memory for the length of the limit and are never written down. */
+export function createLimits() {
+  const tries = new Map();
+  const count = (key, most, minutes) => {
+    const now = Date.now();
+    const entry = tries.get(key);
+    if (!entry || entry.until < now) tries.set(key, { count: 1, until: now + minutes * 60_000 });
+    else if (++entry.count > most) throw new Refused(429, 'too-many', 'Too many tries. Please wait a while');
+  };
+  return {
+    count,
+    limit(request, action, most, minutes) {
+      const address = String(request.headers['cf-connecting-ip'] ?? request.socket.remoteAddress);
+      // an IPv6 customer gets a whole /64
+      count(`${action} ${address.includes(':') ? address.split(':').slice(0, 4).join(':') : address}`, most, minutes);
+    },
+    clean() {
+      const now = Date.now();
+      for (const [key, { until }] of tries) if (until < now) tries.delete(key);
+    },
+  };
+}
+
+export async function readBytes(request, most) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > most) throw new Refused(413, 'too-large', 'This request is too large');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+export async function readJson(request, most = 10_000) {
+  const text = (await readBytes(request, most)).toString();
+  try {
+    const data = JSON.parse(text || '{}');
+    if (data && typeof data === 'object') return data;
+  } catch {
+    // refused below
+  }
+  throw new Refused(400, 'bad-json', 'This request is not valid');
+}
+
+/** Only PNG, because an SVG can contain scripts. */
+export function checkPicture(data, most) {
+  const isPng = data.length > 33 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && data.toString('latin1', 12, 16) === 'IHDR';
+  if (!isPng) throw new Refused(400, 'bad-picture', 'The picture has to be a PNG file');
+  const [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)];
+  if (!width || !height || width > most || height > most) throw new Refused(400, 'bad-picture', `The picture can be at most ${most} × ${most} pixels`);
+}
+
+export function sendPicture(response, data) {
+  response.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': data.length, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+  response.end(data);
+}
+
+export function readCookie(request, name) {
+  const pairs = (request.headers.cookie ?? '').split(';').map((pair) => pair.trim());
+  return pairs.find((pair) => pair.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
+/** __Host- makes the browser insist on https and on this exact address. */
+export const cookie = (name, value, seconds) => `${name}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Strict`;
+
+/** A cookie is sent by the browser on its own, so a change also has to come from our own pages. */
+export function checkOrigin(request, origin) {
+  if (!['GET', 'HEAD'].includes(request.method) && request.headers.origin !== origin)
+    throw new Refused(403, 'origin', 'This request came from another page');
+}
+
+/** Sends what answer() returns as JSON. If it returns undefined, it has sent something itself. */
+export const listener = (answer) => async (request, response) => {
+  let status = 200;
+  let result;
+  try {
+    result = await answer(request, response);
+  } catch (error) {
+    if (response.headersSent) return response.destroy();
+    if (error instanceof URIError) error = new Refused(400, 'bad-path', 'This address is not valid');
+    if (error instanceof Refused) result = { error: error.error, message: error.message };
+    else {
+      if (error.code !== 'ECONNRESET' && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error);
+      result = { error: 'server', message: 'Something went wrong on the server' };
+    }
+    status = error.status ?? 500;
+  }
+  if (result === undefined) return undefined;
+  // The rest of a refused upload is not worth reading.
+  if (!request.complete) response.setHeader('Connection', 'close');
+  response.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  return response.end(JSON.stringify(result));
+};

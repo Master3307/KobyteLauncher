@@ -5,43 +5,66 @@ Everything that has to last is on the emergency HDD in `/mnt/emergency-hdd/Kobyt
 
 -   `files/`: every launcher version, made by `scripts/release.mjs`, and in `files/launcher/` a few files that very old
     Minecraft versions need
--   `sync/`: the database and the files of people who use sync
+-   `files/packs/`: our own packs, written by the dashboard
+-   `sync/`: the database and the files of people who use sync, and crash reports
+-   `admin/`: the dashboard's database and all versions of our packs
 
 ## Update it
 
 From the home network. Each command prints a line to run on the Proxmox host.
 
 ```sh
-server/deploy/deploy.sh         # website and sync server
+server/deploy/deploy.sh         # website, sync server and dashboard
 server/deploy/deploy.sh files   # launcher versions, and files for old Minecraft versions, from release/
 ```
 
-## Sync
-
-`sync.mjs` needs only Node.js 26. It is closed to visitors in `deploy/nginx.conf` until the launcher can use it.
+## Try it on your computer
 
 ```sh
-node --test server/sync.test.mjs
-SYNC_DATA=/some/folder node server/sync.mjs    # listens on 127.0.0.1:4400
+node server/dev.mjs          # both servers with made-up accounts; the sign-ins are in testServer/sign-in.json
+node server/dev.mjs code     # the code for the dashboard
+node --test server/*.test.mjs
 ```
 
-The rules:
+Then start the website (`pnpm dev` in `website/`) for <http://localhost:5173/app>, and the dashboard (`pnpm dev` in `app/`)
+for <http://localhost:5174/admin/>.
 
--   No email or name. An account is a random ID with a recovery key that is shown once. Without it and without a
-    connected device, nobody can get back in, me included.
--   Keys and device tokens are only stored as hashes. IP addresses stay in memory for the limits and are never saved.
+## Opening it
+
+Sync, crash reports and the dashboard are closed to visitors in `deploy/nginx.conf`. Each has two lines (`allow`, `deny`) to
+remove when it should open.
+
+## Sync
+
+`sync.mjs` needs only Node.js 26. The rules:
+
+-   An account has a name, a password and maybe a picture, but no email address. A forgotten password can only be reset with
+    the recovery key, which is shown once. Without it and without a connected device, nobody can get back in, me included.
+-   Passwords are stored with Argon2id, keys and device tokens as hashes. IP addresses stay in memory for the limits and are
+    never saved.
 -   Files are not end-to-end encrypted: whoever runs the server could read them.
--   3 GB are free, 13 GB with the paid plan. When a plan ends, nothing is deleted, but new uploads need free space.
+-   3 GB are free, 13 GB with the paid plan, and the admin can lift the limit for an account. When a plan ends, nothing is deleted, but new uploads need free space.
 -   `accounts.json`, mods and programs are refused. Mods are synced as a list and downloaded from their own source.
 -   Deleting an account removes its rows and files at once. There are no backups that could bring it back.
 -   Accounts nobody used for a year are deleted, and empty ones after a week. Paid accounts stay.
 
-Manage it on the Proxmox host:
+## Dashboard
+
+`admin.mjs` runs as its own user. It can't open synced files; it asks the sync server for the list of accounts and crashes over
+a local socket. Signing in needs a password and a code from an authenticator app. Publishing and deleting a pack ask for a new
+code. Make yourself an admin, or set a new password and code, on the Proxmox host:
 
 ```sh
-pct exec 107 -- runuser -u kobyte -- env SYNC_DATA=/srv/kobyte/sync /opt/node/bin/node /opt/kobyte/sync.mjs overview
-pct exec 107 -- runuser -u kobyte -- env SYNC_DATA=/srv/kobyte/sync /opt/node/bin/node /opt/kobyte/sync.mjs paid ACCOUNT-ID 2027-12-31
+pct enter 107
+runuser -u kobyte-admin -- env ADMIN_DATA=/srv/kobyte/admin PACKS_FOLDER=/srv/kobyte/files/packs /opt/node/bin/node /opt/kobyte/admin.mjs set-admin NAME
 ```
+
+Downloads of our packs are counted without knowing whose they are: nginx sends the dashboard only the name of the file.
+
+## Crash reports
+
+Launchers send them only when their owner turned them on. `crashes.mjs` removes user names, email and IP addresses before it
+saves one, keeps at most 20 per crash and deletes them after 90 days.
 
 ## Set it up from scratch
 

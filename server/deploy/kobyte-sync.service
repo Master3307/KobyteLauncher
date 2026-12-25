@@ -7,6 +7,10 @@ RequiresMountsFor=/srv/kobyte
 [Service]
 User=kobyte
 Environment=SYNC_DATA=/srv/kobyte/sync
+# The dashboard asks for accounts and crash reports here.
+Environment=ADMIN_SOCKET=/run/kobyte/admin.sock
+RuntimeDirectory=kobyte
+RuntimeDirectoryMode=0750
 ExecStart=/opt/node/bin/node /opt/kobyte/sync.mjs
 Restart=always
 RestartSec=5

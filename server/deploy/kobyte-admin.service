@@ -1,0 +1,31 @@
+[Unit]
+Description=Kobyte dashboard
+After=network.target kobyte-sync.service
+RequiresMountsFor=/srv/kobyte
+
+[Service]
+User=kobyte-admin
+# Only to reach the socket of the sync server. Its files stay out of reach.
+SupplementaryGroups=kobyte
+InaccessiblePaths=/srv/kobyte/sync
+Environment=ADMIN_DATA=/srv/kobyte/admin
+Environment=PACKS_FOLDER=/srv/kobyte/files/packs
+Environment=SYNC_SOCKET=/run/kobyte/admin.sock
+ExecStart=/opt/node/bin/node /opt/kobyte/admin.mjs
+Restart=always
+RestartSec=5
+MemoryMax=300M
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/srv/kobyte/admin /srv/kobyte/files/packs
+
+[Install]
+WantedBy=multi-user.target
