@@ -19,7 +19,7 @@ pnpm check:live # fails while the privacy page still has open points
 - Discord picture: `fetch-avatar.js` saves it at build time through the profile API of the HomeSite repo, so visitors
   never connect to Discord. It changes on the website with the next build
 - Picture for shared links: `social-card.html`, saved as `public/social-en.png` and `social-de.png` (see below)
-- Light/dark switch: `public/theme.js`, a plain script that runs before the page is drawn
+- Light/dark switch: `public/theme.js`, a plain script that runs before the page is drawn. It also replays the logo on the home page
 - Disclaimer: `src/components/Disclaimer.tsx`
 
 ## Picture for shared links
