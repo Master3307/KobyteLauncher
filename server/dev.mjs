@@ -43,7 +43,7 @@ sync.server.listen(4400, '127.0.0.1', async () => {
   await put('packs/SkyTest', pack('Sky Test', '1.20.1', ['lithium'], 'Not from Modrinth, add them yourself: example.jar'), user.token);
   await put('worlds/CozyFarm/New+World', randomBytes(3_000_000), user.token);
   const event = JSON.stringify({
-    release: 'kobyte@3.4.44.0', tags: { 'os.name': 'Linux', 'os.version': '7.3', 'java.version': '17.0.17' },
+    release: 'kobyte@0.1.0.0', tags: { 'os.name': 'Linux', 'os.version': '7.3', 'java.version': '17.0.17' },
     exception: { values: [{ module: 'java.lang', type: 'NullPointerException', value: 'Example at /home/somebody/file', stacktrace: { frames: [{ module: 'com.atlauncher.App', function: 'main', lineno: 12 }, { module: 'com.atlauncher.data.Example', function: 'load', lineno: 34 }] } }] },
   });
   await call('POST', '/crash/api/1/envelope/', `{}\n{"type":"event","length":${Buffer.byteLength(event)}}\n${event}\n`);

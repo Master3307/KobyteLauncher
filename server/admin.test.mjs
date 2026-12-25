@@ -202,7 +202,7 @@ test('the dashboard sees accounts and crashes, but no files', async () => {
   const event = (line) =>
     JSON.stringify({
       user: { ip_address: '1.2.3.4', username: 'anna' },
-      release: 'kobyte@3.4.44.0',
+      release: 'kobyte@0.1.0.0',
       tags: { 'os.name': 'Linux', 'java.version': '17' },
       exception: { values: [{ module: 'java.io', type: 'IOException', value: 'No file /home/anna/pack for anna@example.org', stacktrace: { frames: [{ module: 'com.atlauncher.App', function: 'main', lineno: line }] } }] },
     });
@@ -218,7 +218,7 @@ test('the dashboard sees accounts and crashes, but no files', async () => {
   assert.deepEqual([crashes.length, crashes[0].count], [1, 2], 'the same crash is one entry');
   const { data: reports } = await s.call('GET', `crashes/${crashes[0].id}`, { cookie });
   assert.equal(reports[0].errors[0].message, 'No file /home/NAME/pack for EMAIL');
-  assert.equal(reports[0].release, 'kobyte@3.4.44.0');
+  assert.equal(reports[0].release, 'kobyte@0.1.0.0');
   assert.ok(!/anna|1\.2\.3\.4|secret|My PC/.test(JSON.stringify([accounts, crashes, reports])));
   const limits = async () => (await fetch(`${address}/sync/account`, { headers: { Authorization: `Bearer ${account.token}` } })).json();
   assert.equal((await limits()).quota, 3_000_000_000);

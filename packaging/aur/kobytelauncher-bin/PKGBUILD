@@ -5,7 +5,7 @@
 pkgname=kobytelauncher-bin
 _upstreamname=KobyteLauncher
 pkgrel=1
-pkgver=3.4.44.0
+pkgver=0.1.0.0
 pkgdesc="Sets up Minecraft modpacks and keeps each one separate"
 arch=('any')
 url="https://github.com/Master3307/KobyteLauncher"

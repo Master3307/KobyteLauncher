@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version that is already on GitHub Releases, such as 3.4.44.0"
+        description: "Version that is already on GitHub Releases, such as 0.1.0.0"
         required: true
       release:
         description: "Package release number"
