@@ -18,15 +18,19 @@
 package com.atlauncher.dbus;
 
 import java.awt.Component;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.swing.JMenu;
@@ -44,13 +48,17 @@ import org.freedesktop.dbus.exceptions.DBusException;
 import org.freedesktop.dbus.interfaces.DBus;
 import org.freedesktop.dbus.interfaces.DBusInterface;
 import org.freedesktop.dbus.interfaces.Properties;
+import org.freedesktop.dbus.messages.DBusSignal;
 import org.freedesktop.dbus.types.UInt32;
 import org.freedesktop.dbus.types.Variant;
 
+import com.atlauncher.App;
+import com.atlauncher.FileSystem;
 import com.atlauncher.constants.Constants;
+import com.atlauncher.data.TrayIconColour;
+import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.gui.TrayMenu;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.utils.Utils;
 
 /**
  * The tray icon of Linux desktops (StatusNotifierItem). Java's own tray icon uses an old X11 protocol, whose icons
@@ -58,6 +66,7 @@ import com.atlauncher.utils.Utils;
  */
 public final class LinuxTrayIcon {
     private static final String WATCHER = "org.kde.StatusNotifierWatcher";
+    private static final String ITEM = "org.kde.StatusNotifierItem";
     private static final String ITEM_PATH = "/StatusNotifierItem";
     private static final String MENU_PATH = "/MenuBar";
     private static final String LAYOUT_SIGNATURE = "(ia{sv}av)";
@@ -72,7 +81,8 @@ public final class LinuxTrayIcon {
         try {
             // a connection of its own, because the file chooser uses the shared one
             DBusConnection bus = DBusConnection.newConnection(DBusConnection.DBusBusType.SESSION);
-            bus.exportObject(ITEM_PATH, new Item(menu));
+            Item item = new Item(menu);
+            bus.exportObject(ITEM_PATH, item);
             bus.exportObject(MENU_PATH, new Menu(menu));
 
             // the desktop's panel can restart, and has forgotten us then
@@ -87,6 +97,14 @@ public final class LinuxTrayIcon {
             });
 
             register(bus);
+            matchOtherIcons(bus, item);
+            SettingsManager.addListener(() -> {
+                if (item.colour != App.settings.trayIconColour) {
+                    item.setColour(App.settings.trayIconColour);
+                    item.announce(bus);
+                    matchOtherIcons(bus, item);
+                }
+            });
             return true;
         } catch (Throwable t) {
             LogManager.debug("No tray icon through D-Bus: " + t.getMessage());
@@ -99,12 +117,103 @@ public final class LinuxTrayIcon {
             .RegisterStatusNotifierItem(bus.getUniqueName());
     }
 
+    private static void matchOtherIcons(DBusConnection bus, Item item) {
+        if (item.colour != TrayIconColour.AUTOMATIC) {
+            return;
+        }
+
+        // in the background, because another program may take long to answer
+        Thread thread = new Thread(() -> {
+            if (areOthersColoured(bus) && item.colour == TrayIconColour.AUTOMATIC) {
+                item.properties.put("IconName", new Variant<>(""));
+                item.announce(bus);
+            }
+        }, "Tray icon colour");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /**
+     * shortcut: looks once, after our icon appears; look again on StatusNotifierItemRegistered if that isn't enough.
+     *
+     * @return if there are other icons we could check and none of them is monochrome
+     */
+    private static boolean areOthersColoured(DBusConnection bus) {
+        boolean found = false;
+        try {
+            List<String> items = bus.getRemoteObject(WATCHER, "/StatusNotifierWatcher", Properties.class)
+                .Get(WATCHER, "RegisteredStatusNotifierItems");
+
+            for (String item : items) {
+                // a program's address, and mostly the path of its icon behind it
+                int slash = item.indexOf('/');
+                String owner = slash == -1 ? item : item.substring(0, slash);
+                if (owner.equals(bus.getUniqueName())) {
+                    continue;
+                }
+
+                Boolean monochrome = isMonochrome(bus, owner, slash == -1 ? ITEM_PATH : item.substring(slash));
+                if (Boolean.TRUE.equals(monochrome)) {
+                    return false;
+                }
+                found |= monochrome != null;
+            }
+        } catch (Exception e) {
+            LogManager.debug("Could not look at the other tray icons: " + e.getMessage());
+            return false;
+        }
+        return found;
+    }
+
+    /**
+     * @return null if the icon doesn't tell
+     */
+    @SuppressWarnings("unchecked")
+    private static Boolean isMonochrome(DBusConnection bus, String owner, String path) {
+        try {
+            String name = bus.getRemoteObject(owner, path, Properties.class).Get(ITEM, "IconName");
+            if (name.endsWith("-symbolic") || name.endsWith("_mono")) {
+                return true;
+            }
+        } catch (Exception e) {
+            // many programs only have the picture
+        }
+
+        try {
+            List<Object[]> pictures = bus.getRemoteObject(owner, path, Properties.class).Get(ITEM, "IconPixmap");
+            return pictures.isEmpty() ? null : isMonochrome((List<Byte>) pictures.get(0)[2]);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Small coloured parts are fine, such as the red dot for unread messages.
+     */
+    static boolean isMonochrome(List<Byte> argb) {
+        int visible = 0;
+        int coloured = 0;
+        for (int i = 0; i + 3 < argb.size(); i += 4) {
+            if ((argb.get(i) & 0xFF) < 128) {
+                continue;
+            }
+            int red = argb.get(i + 1) & 0xFF;
+            int green = argb.get(i + 2) & 0xFF;
+            int blue = argb.get(i + 3) & 0xFF;
+            visible++;
+            if (Math.max(red, Math.max(green, blue)) - Math.min(red, Math.min(green, blue)) > 40) {
+                coloured++;
+            }
+        }
+        return coloured * 5 < visible;
+    }
+
     @DBusInterfaceName(WATCHER)
     public interface StatusNotifierWatcher extends DBusInterface {
         void RegisterStatusNotifierItem(String service);
     }
 
-    @DBusInterfaceName("org.kde.StatusNotifierItem")
+    @DBusInterfaceName(ITEM)
     public interface StatusNotifierItem extends DBusInterface {
         void Activate(int x, int y);
 
@@ -113,6 +222,12 @@ public final class LinuxTrayIcon {
         void ContextMenu(int x, int y);
 
         void Scroll(int delta, String orientation);
+
+        class NewIcon extends DBusSignal {
+            public NewIcon(String path) throws DBusException {
+                super(path);
+            }
+        }
     }
 
     @DBusInterfaceName("com.canonical.dbusmenu")
@@ -183,7 +298,7 @@ public final class LinuxTrayIcon {
     }
 
     private abstract static class ExportedObject implements Properties {
-        protected final Map<String, Variant<?>> properties = new HashMap<>();
+        protected final Map<String, Variant<?>> properties = new ConcurrentHashMap<>();
 
         @Override
         @SuppressWarnings("unchecked")
@@ -208,7 +323,11 @@ public final class LinuxTrayIcon {
     }
 
     public static final class Item extends ExportedObject implements StatusNotifierItem {
+        private static final String SYMBOL = "kobyte-launcher-symbolic";
+        private static final Path SYMBOL_FOLDER = FileSystem.TEMP.resolve("tray");
+
         private final TrayMenu menu;
+        private volatile TrayIconColour colour;
 
         Item(TrayMenu menu) {
             this.menu = menu;
@@ -217,21 +336,46 @@ public final class LinuxTrayIcon {
             properties.put("Title", new Variant<>(Constants.LAUNCHER_NAME));
             properties.put("Status", new Variant<>("Active"));
             properties.put("ItemIsMenu", new Variant<>(false));
-            properties.put("IconName", new Variant<>(""));
-            properties.put("IconPixmap", new Variant<>(Collections.singletonList(createPixmap(64)), "a(iiay)"));
+            properties.put("IconThemePath", new Variant<>(SYMBOL_FOLDER.toAbsolutePath().toString()));
+            setColour(App.settings.trayIconColour);
             properties.put("Menu", new Variant<>(new DBusPath(MENU_PATH)));
         }
 
-        private static Pixmap createPixmap(int size) {
-            BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = image.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            g.drawImage(Utils.getImage("/assets/image/icon.png"), 0, 0, size, size, null);
-            g.dispose();
+        void setColour(TrayIconColour colour) {
+            this.colour = colour;
+            // the desktop gives the symbol the text colour of its panel; without a name, it takes the picture
+            boolean symbol = colour == TrayIconColour.AUTOMATIC && saveSymbol();
+            properties.put("IconName", new Variant<>(symbol ? SYMBOL : ""));
+            properties.put("IconPixmap",
+                new Variant<>(Collections.singletonList(createPixmap(colour.getImage(64))), "a(iiay)"));
+        }
 
-            ByteBuffer bytes = ByteBuffer.allocate(size * size * 4);
-            bytes.asIntBuffer().put(image.getRGB(0, 0, size, size, null, 0, size));
-            return new Pixmap(size, size, bytes.array());
+        private static boolean saveSymbol() {
+            try (InputStream symbol = App.class.getResourceAsStream("/assets/image/" + SYMBOL + ".svg")) {
+                Files.createDirectories(SYMBOL_FOLDER);
+                Files.copy(symbol, SYMBOL_FOLDER.resolve(SYMBOL + ".svg"), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (IOException e) {
+                LogManager.logStackTrace("Failed to save the tray icon", e, false);
+                return false;
+            }
+        }
+
+        /** Makes the desktop ask for the icon again. */
+        void announce(DBusConnection bus) {
+            try {
+                bus.sendMessage(new NewIcon(ITEM_PATH));
+            } catch (DBusException e) {
+                LogManager.logStackTrace("Failed to change the tray icon", e, false);
+            }
+        }
+
+        private static Pixmap createPixmap(BufferedImage image) {
+            int width = image.getWidth();
+            int height = image.getHeight();
+            ByteBuffer bytes = ByteBuffer.allocate(width * height * 4);
+            bytes.asIntBuffer().put(image.getRGB(0, 0, width, height, null, 0, width));
+            return new Pixmap(width, height, bytes.array());
         }
 
         @Override

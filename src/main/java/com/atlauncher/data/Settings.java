@@ -82,6 +82,7 @@ public class Settings {
     public boolean keepLauncherOpen = true;
     public boolean enableConsole = true;
     public boolean enableTrayMenu = true;
+    public TrayIconColour trayIconColour = TrayIconColour.AUTOMATIC;
     public boolean enableFeralGamemode = OS.isLinux() && Utils.executableInPath("gamemoderun");
     @ExcludeFromGsonSerialization
     private boolean disableAddModRestrictions = false;

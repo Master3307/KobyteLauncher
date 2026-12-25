@@ -37,6 +37,7 @@ import com.atlauncher.constants.Constants;
 import com.atlauncher.data.CheckState;
 import com.atlauncher.data.Language;
 import com.atlauncher.data.LauncherTheme;
+import com.atlauncher.data.TrayIconColour;
 import com.atlauncher.evnt.listener.SettingsListener;
 import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.evnt.manager.ThemeManager;
@@ -84,6 +85,8 @@ public class GeneralSettingsViewModel implements SettingsListener {
             _useRecycleBin = BehaviorSubject.create(),
             enableArmSupport = BehaviorSubject.create();
 
+    private final BehaviorSubject<Integer> trayIconColour = BehaviorSubject.create();
+
     private List<LauncherTheme> themes = null;
 
     public GeneralSettingsViewModel() {
@@ -106,6 +109,7 @@ public class GeneralSettingsViewModel implements SettingsListener {
         _keepLauncherOpen.onNext(App.settings.keepLauncherOpen);
         _enableConsole.onNext(App.settings.enableConsole);
         _enableTrayMenu.onNext(App.settings.enableTrayMenu);
+        trayIconColour.onNext(App.settings.trayIconColour.ordinal());
         _enableFeralGameMode.onNext(App.settings.enableFeralGamemode);
         _disableCustomFonts.onNext(App.settings.disableCustomFonts);
         _rememberWindowSizePosition.onNext(App.settings.rememberWindowSizePosition);
@@ -464,6 +468,15 @@ public class GeneralSettingsViewModel implements SettingsListener {
      */
     public Observable<Boolean> getEnableTrayMenu() {
         return _enableTrayMenu.observeOn(SwingSchedulers.edt());
+    }
+
+    public void setTrayIconColour(TrayIconColour colour) {
+        App.settings.trayIconColour = colour;
+        SettingsManager.post();
+    }
+
+    public Observable<Integer> getTrayIconColour() {
+        return trayIconColour.observeOn(SwingSchedulers.edt());
     }
 
     /**

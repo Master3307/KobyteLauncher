@@ -39,6 +39,7 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.CheckState;
 import com.atlauncher.data.LauncherTheme;
+import com.atlauncher.data.TrayIconColour;
 import com.atlauncher.gui.components.JLabelWithHover;
 import com.atlauncher.listener.DelayedSavingKeyListener;
 import com.atlauncher.managers.DialogManager;
@@ -354,6 +355,34 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         enableTrayIcon.addItemListener(e -> viewModel.setEnableTrayMenuOpen(e.getStateChange() == ItemEvent.SELECTED));
         addDisposable(viewModel.getEnableTrayMenu().subscribe(enableTrayIcon::setSelected));
         add(enableTrayIcon, gbc);
+
+        // Tray Icon Colour
+
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.insets = UIConstants.LABEL_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
+        add(new JLabelWithHover(GetText.tr("Tray Icon Colour") + ":", HELP_ICON, new HTMLBuilder().center().split(100)
+                .text(GetText.tr(
+                        "White suits a dark panel and black a light one. Automatic matches your other icons on Linux, and is coloured on other systems."))
+                .build()), gbc);
+
+        gbc.gridx++;
+        gbc.insets = UIConstants.FIELD_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_LEADING;
+        JComboBox<ComboItem<TrayIconColour>> trayIconColour = new JComboBox<>();
+        trayIconColour.setName("trayIconColour");
+        trayIconColour.addItem(new ComboItem<>(TrayIconColour.AUTOMATIC, GetText.tr("Automatic")));
+        trayIconColour.addItem(new ComboItem<>(TrayIconColour.COLOURED, GetText.tr("Coloured")));
+        trayIconColour.addItem(new ComboItem<>(TrayIconColour.WHITE, GetText.tr("White")));
+        trayIconColour.addItem(new ComboItem<>(TrayIconColour.BLACK, GetText.tr("Black")));
+        addDisposable(viewModel.getTrayIconColour().subscribe(trayIconColour::setSelectedIndex));
+        trayIconColour.addItemListener(itemEvent -> {
+            if (itemEvent.getStateChange() == ItemEvent.SELECTED) {
+                viewModel.setTrayIconColour(((ComboItem<TrayIconColour>) itemEvent.getItem()).getValue());
+            }
+        });
+        add(trayIconColour, gbc);
 
         // Enable Feral Gamemode
 

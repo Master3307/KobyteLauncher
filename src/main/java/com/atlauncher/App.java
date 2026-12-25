@@ -66,6 +66,7 @@ import com.atlauncher.data.Language;
 import com.atlauncher.data.Server;
 import com.atlauncher.data.Settings;
 import com.atlauncher.dbus.LinuxTrayIcon;
+import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.gui.HoverLineBorder;
 import com.atlauncher.gui.LauncherConsole;
 import com.atlauncher.gui.LauncherFrame;
@@ -970,7 +971,8 @@ public class App {
 
         if (SystemTray.isSupported()) {
             SystemTray tray = SystemTray.getSystemTray();
-            trayIcon = new TrayIcon(Utils.getImage("/assets/image/icon.png"));
+            trayIcon = new TrayIcon(settings.trayIconColour.getImage(64));
+            SettingsManager.addListener(() -> trayIcon.setImage(settings.trayIconColour.getImage(64)));
 
             trayIcon.addMouseListener(new MouseAdapter() {
                 @Override
