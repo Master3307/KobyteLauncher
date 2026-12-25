@@ -8,6 +8,7 @@ import { type Lang, localPath, texts } from '../text';
 /** The start page. Clicking the logo plays its animation again, which public/theme.js does. */
 export function Home({ lang }: { lang: Lang }) {
   const { home: t, footer } = texts[lang];
+  const [doubt, source, and, maker, end] = t.doubt;
   return (
     <>
       <div className="hero">
@@ -36,6 +37,13 @@ export function Home({ lang }: { lang: Lang }) {
           {t.about.map((text) => (
             <p key={text}>{text}</p>
           ))}
+          <p>
+            {doubt}
+            <a href={repoUrl}>{source}</a>
+            {and}
+            <a href="#author-title">{maker}</a>
+            {end}
+          </p>
         </section>
 
         <section aria-labelledby="features-title">

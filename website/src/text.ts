@@ -123,6 +123,7 @@ const en = {
       'Kobyte Launcher is a free, open-source launcher for Minecraft: Java Edition on Windows, macOS and Linux. It installs modpacks from Modrinth, Feed The Beast and Technic, and it is based on ATLauncher.',
       'It is made for people who play with mods and don’t want to look after them by hand. It finds out why a pack doesn’t start, moves packs to other Minecraft versions, picks mod versions that work together and scans mods for malware. It has no ads and doesn’t track you.',
     ],
+    doubt: ['Sounds too good to be true? Look at ', 'the source code', ' and ', 'who makes it', '.'],
     featuresTitle: 'What it can do',
     features: [
       ['Install modpacks', 'Pick a pack from Modrinth, Feed The Beast or Technic. The launcher sets up the game, the mods and the settings.'],
@@ -331,6 +332,7 @@ const de: typeof en = {
       'Kobyte Launcher ist ein kostenloser Open-Source-Launcher für Minecraft: Java Edition unter Windows, macOS und Linux. Er installiert Modpacks von Modrinth, Feed The Beast und Technic und basiert auf ATLauncher.',
       'Er ist für alle, die mit Mods spielen und sich nicht selbst um jede einzelne kümmern wollen. Er findet heraus, warum ein Modpack nicht startet, zieht Modpacks auf andere Minecraft-Versionen um, nimmt Mod-Versionen, die zusammenpassen, und prüft Mods auf Schadsoftware. Er zeigt keine Werbung und verfolgt dich nicht.',
     ],
+    doubt: ['Klingt zu schön, um wahr zu sein? Schau dir an, ', 'wie der Code aussieht', ' und ', 'wer dahintersteckt', '.'],
     featuresTitle: 'Was er kann',
     features: [
       ['Modpacks installieren', 'Wähle ein Modpack von Modrinth, Feed The Beast oder Technic. Der Launcher richtet Spiel, Mods und Einstellungen ein.'],
