@@ -11,22 +11,34 @@ Everything that has to last is on the emergency HDD in `/mnt/emergency-hdd/Kobyt
 
 ## Update it
 
-**The website updates itself.** After a push to `master`, GitHub runs the checks, saves the finished pages in the branch `site`
-and calls <https://kobyte.master3307.org/hook>. `hook.mjs` downloads that branch and puts it online, all within about two
-minutes. If something goes wrong, the old website stays: `pct exec 107 -- journalctl -u kobyte-hook`. It also looks once an hour
-by itself, in case the server was off when GitHub called.
+**The website, the servers and the dashboard update themselves.** After a push to `master`, GitHub runs the checks, saves the
+result in two branches and calls <https://kobyte.master3307.org/hook>. All of it takes about two minutes:
+
+-   `site`: the finished website. `hook.mjs` downloads it and puts it online.
+-   `servers`: the servers and the finished dashboard. `hook.mjs` may not replace them, so it only starts `deploy/kobyte-update`.
+    That restarts the servers if they changed and checks that they answer. If not, the old version comes back.
+
+If something goes wrong, the old version stays online, and this says why:
+
+```sh
+pct exec 107 -- journalctl -u kobyte-hook -u kobyte-update
+```
+
+Both also look once an hour by themselves, in case the server was off when GitHub called. A version that did not work is not
+tried again; the next push is. A new version may only add to the databases, never change or remove, or the old one could not
+come back.
 
 This only happens when something in `website/`, `app/` or `server/` changed (`.github/workflows/website.yml`). To go back to an
-older website, run its checks again on GitHub. Never edit the branch `site` by hand, it is replaced each time.
+older version, run its checks again on GitHub. Never edit the two branches by hand, they are replaced each time.
 
 The call is signed with the text in `/etc/kobyte/hook-secret` in the container. GitHub has the same one under Settings →
 Webhooks (content type `application/json`, only the event "push").
 
-**The servers and the dashboard don't**, because they can reach accounts and packs. From the home network, each command prints a
-line to run on the Proxmox host:
+**The setup doesn't update itself:** the services, nginx, Node.js and what is open to visitors, so everything in `deploy/`. A
+push alone can't open anything. From the home network, each command prints a line to run on the Proxmox host:
 
 ```sh
-server/deploy/deploy.sh         # sync server, dashboard, website updates
+server/deploy/deploy.sh         # the setup
 server/deploy/deploy.sh files   # launcher versions, and files for old Minecraft versions, from release/
 ```
 

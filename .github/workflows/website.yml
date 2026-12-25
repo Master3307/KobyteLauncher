@@ -90,7 +90,15 @@ jobs:
       - run: pnpm build
         working-directory: app
 
-  # Saves the finished pages in the branch "site". GitHub's webhook then tells the server to download them.
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: admin
+          path: app/dist/admin
+          retention-days: 3
+
+  # Saves the finished pages in the branch "site", and the servers with the dashboard in "servers". GitHub's webhook then tells
+  # our server to download them (server/hook.mjs, server/deploy/kobyte-update).
   publish:
     runs-on: ubuntu-latest
     needs: [server, check]
@@ -99,19 +107,27 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
-          name: site
-          path: site
+          path: ready
 
-      - working-directory: site
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git init --quiet --initial-branch=site
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add --all
-          git commit --quiet --message "Website of $GITHUB_SHA"
+          mkdir ready/servers
+          mv ready/admin ready/servers/admin
+          cp server/{sync,admin,shared,crashes,mrpack,hook}.mjs ready/servers/
           gh auth setup-git
-          git push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" site
+          for branch in servers site; do
+            cd "$GITHUB_WORKSPACE/ready/$branch"
+            git init --quiet --initial-branch="$branch"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add --all --force
+            git commit --quiet --message "Made from $GITHUB_SHA"
+            git push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$branch"
+          done

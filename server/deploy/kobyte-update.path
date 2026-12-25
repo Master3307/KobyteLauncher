@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the Kobyte servers when GitHub calls
+
+[Path]
+# written by hook.mjs
+PathChanged=/var/lib/kobyte-hook/servers
+
+[Install]
+WantedBy=multi-user.target

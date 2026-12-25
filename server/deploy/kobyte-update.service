@@ -1,0 +1,21 @@
+[Unit]
+Description=Update of the Kobyte servers and dashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kobyte-update
+TimeoutStartSec=10min
+# Root, to replace the code and restart the servers. It needs nothing else, least of all what people store and the keys.
+ReadWritePaths=/opt
+InaccessiblePaths=/srv/kobyte /etc/kobyte /etc/cloudflared
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=

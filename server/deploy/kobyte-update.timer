@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for new Kobyte servers once an hour, in case a call of GitHub was missed
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=1h
+
+[Install]
+WantedBy=timers.target

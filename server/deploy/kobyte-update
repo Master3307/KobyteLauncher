@@ -1,0 +1,60 @@
+#!/bin/bash
+# Puts the newest servers and dashboard online. GitHub builds them after the checks passed and saves them in the branch
+# "servers" (.github/workflows/website.yml). Runs as root when hook.mjs heard about it, and once an hour.
+# It only replaces the code. The services, nginx and what is open to visitors change only with setup.sh, by hand. setup.sh
+# also installs this file, so a push can't change it.
+set -euo pipefail
+repo=Master3307/KobyteLauncher
+versions=${VERSIONS:-/opt/kobyte-versions}
+link=${LINK:-/opt/kobyte}
+call=${CALL:-/var/lib/kobyte-hook/servers}
+
+newest() { curl -fsS --max-time 30 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$repo/commits/servers"; }
+code() { (cd "$1" && sha256sum ./*.mjs | sha256sum); }
+# replaced in one step, so there is always a complete version
+switch() { ln -sfn "$1" "$link.new" && mv -T "$link.new" "$link"; }
+answers() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 15 --retry-delay 1 --retry-all-errors "${@:2}")" = "$1" ]; }
+start() {
+    systemctl restart kobyte-sync kobyte-admin kobyte-hook &&
+        answers 200 http://127.0.0.1:4400/sync/health &&
+        # nobody is signed in, and nothing is signed
+        answers 401 http://127.0.0.1:4401/admin/api/session &&
+        answers 403 -d '{}' http://127.0.0.1:4403/hook
+}
+
+commit=$(newest)
+# GitHub's answer can be a moment behind its call
+wanted=$(cat "$call" 2>/dev/null || true)
+for _ in 1 2 3 4 5 6; do
+    [ -n "$wanted" ] && [ "$commit" != "$wanted" ] || break
+    sleep 10
+    commit=$(newest)
+done
+[[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo 'GitHub did not name a version'; exit 1; }
+
+new=$versions/$commit
+old=$(readlink "$link" || true)
+[ "$old" != "$new" ] || exit 0
+[ "$(cat "$versions/failed" 2>/dev/null)" != "$commit" ] || { echo "Still the old version: $commit did not work"; exit 0; }
+
+rm -rf "$new"
+mkdir -p "$new"
+curl -fsSL --max-time 120 "https://codeload.github.com/$repo/tar.gz/$commit" | tar -xz --strip-components=1 --no-same-owner --no-same-permissions -C "$new"
+# a link could show visitors other files of the server
+[ -z "$(find "$new" ! -type f ! -type d)" ] || { echo 'It contains something other than files'; exit 1; }
+for file in sync.mjs admin.mjs hook.mjs admin/index.html; do [ -f "$new/$file" ] || { echo "$file is missing"; exit 1; }; done
+chmod -R u=rwX,go=rX "$new"
+
+switch "$new"
+# Most pushes don't touch the servers. Then nobody's sync is interrupted.
+if [ ! -d "$old" ] || [ "$(code "$old")" != "$(code "$new")" ]; then
+    if ! start; then
+        echo "$commit does not work"
+        echo "$commit" > "$versions/failed"
+        # The databases stay as they are: a new version may only add to them, so the old one still understands them.
+        [ -d "$old" ] && switch "$old" && start && echo 'The old version is back'
+        exit 1
+    fi
+fi
+find "$versions" -mindepth 1 -maxdepth 1 ! -name "$commit" -exec rm -rf {} +
+echo "Online: $commit"

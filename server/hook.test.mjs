@@ -50,6 +50,9 @@ test('only a signed call about the finished website starts an update', async () 
   await s.update();
   assert.equal(s.page('de/index.html'), 'eins');
   assert.throws(() => createHook(s.folder, ''));
+  // kobyte-update waits for this file
+  assert.equal((await s.call({ ref: 'refs/heads/servers', after: two })).updating, true);
+  assert.equal(readFileSync(join(s.folder, 'servers'), 'utf8'), two);
   s.close();
 });
 

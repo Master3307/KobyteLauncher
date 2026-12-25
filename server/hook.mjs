@@ -1,10 +1,11 @@
 // Puts the newest website online. GitHub builds it after the checks passed, saves the finished pages in the branch "site"
 // (.github/workflows/website.yml) and calls this. Runs as its own user, away from everything people store.
 // The call only means "go and look": what goes online is always what is in that branch now, so a forged or repeated call
-// can't bring anything else.
+// can't bring anything else. The servers and the dashboard are in the branch "servers". This may not replace them, so it only
+// writes the call down, and deploy/kobyte-update does it.
 import { execFileSync } from 'node:child_process';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -86,9 +87,11 @@ export function createHook(folder, secret, { newest, fetchSite, wait } = github)
     const given = Buffer.from(String(request.headers['x-hub-signature-256'] ?? ''));
     if (given.length !== right.length || !timingSafeEqual(given, right)) throw new Refused(403, 'wrong-signature', 'This does not come from GitHub');
     const { ref, after } = JSON.parse(body.toString());
-    const updating = ref === 'refs/heads/site' && isCommit.test(after);
-    if (updating) update(after);
-    return { updating };
+    if (!isCommit.test(after)) return { updating: false };
+    if (ref === 'refs/heads/site') update(after);
+    else if (ref === 'refs/heads/servers') writeFileSync(join(folder, 'servers'), after);
+    else return { updating: false };
+    return { updating: true };
   }
 
   return { server: createServer(listener(answer)), update };

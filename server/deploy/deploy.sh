@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy.sh         updates the servers and the dashboard. The website updates itself after a push (server/hook.mjs).
+# deploy.sh         changes the setup of the container: everything in this folder. The rest updates itself after a push.
 # deploy.sh files   uploads the launcher versions in release/ (made by scripts/release.mjs)
 # Only from the home network. It waits until the Proxmox host is told to expect this very file.
 set -euo pipefail
@@ -9,17 +9,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 case $mode in
     site)
-        node --test server/*.test.mjs >/dev/null
-        (
-            cd app
-            pnpm -s typecheck
-            pnpm -s lint
-            pnpm -s build
-        ) >&2
-        mkdir "$work/pack"
-        cp server/{sync,admin,shared,crashes,mrpack,hook}.mjs server/deploy/{setup.sh,nginx.conf,kobyte-sync.service,kobyte-admin.service,kobyte-hook.service,cloudflared.yml,cloudflared.service} "$work/pack/"
-        cp -r app/dist/admin "$work/pack/admin"
-        tar -czf "$work/upload.tar.gz" --owner=0 --group=0 -C "$work/pack" .
+        tar -czf "$work/upload.tar.gz" --owner=0 --group=0 -C server/deploy .
         ;;
     files) tar -czf "$work/upload.tar.gz" --owner=0 --group=0 -C release . ;;
     *) echo 'Usage: deploy.sh [files]' && exit 1 ;;

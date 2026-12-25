@@ -1,5 +1,6 @@
 #!/bin/bash
-# Sets up or updates the Kobyte container. Runs inside it, next to the other files here, the servers and admin/.
+# Sets up or updates the Kobyte container: programs, services, nginx. Runs inside it, next to the other files here.
+# The servers, the dashboard and the website come from GitHub (kobyte-update, hook.mjs).
 set -euo pipefail
 cd "$(dirname "$0")"
 export DEBIAN_FRONTEND=noninteractive
@@ -39,25 +40,23 @@ install -d -m 700 -o kobyte -g kobyte /srv/kobyte/sync
 install -d -m 700 -o kobyte-admin -g kobyte-admin /srv/kobyte/admin
 install -d -m 755 -o kobyte-admin -g kobyte-admin /srv/kobyte/files/packs
 
-install -d /opt/kobyte
-install -m 644 sync.mjs admin.mjs shared.mjs crashes.mjs mrpack.mjs hook.mjs /opt/kobyte/
-install -m 644 kobyte-sync.service kobyte-admin.service kobyte-hook.service /etc/systemd/system/
+install -m 755 kobyte-update /usr/local/sbin/
+install -m 644 kobyte-*.service kobyte-update.path kobyte-update.timer /etc/systemd/system/
 install -m 644 nginx.conf /etc/nginx/sites-available/kobyte
 ln -sf ../sites-available/kobyte /etc/nginx/sites-enabled/kobyte
 rm -f /etc/nginx/sites-enabled/default
 sed -i 's/^\(\s*rotate\) .*/\1 7/; s/^\s*\(weekly\|monthly\)/\tdaily/' /etc/logrotate.d/nginx
-put() {
-    rm -rf "$2.new" && cp -r "$1" "$2.new" && chmod -R a+rX "$2.new"
-    rm -rf "$2" && mv "$2.new" "$2"
-}
-put admin /var/www/kobyte-admin
 
 install -D -m 644 cloudflared.yml /etc/cloudflared/config.yml
 install -m 644 cloudflared.service /etc/systemd/system/
 
 nginx -t -q
 systemctl daemon-reload
+# also a version that did not work with the old setup gets another chance
+rm -f /opt/kobyte-versions/failed
+systemctl start kobyte-update
 systemctl enable -q nginx kobyte-sync kobyte-admin kobyte-hook
+systemctl enable -q --now kobyte-update.path kobyte-update.timer
 systemctl restart nginx kobyte-sync kobyte-admin kobyte-hook
 curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1/sync/health && echo ' Kobyte is running'
 # 401 is the right answer: nobody is signed in
