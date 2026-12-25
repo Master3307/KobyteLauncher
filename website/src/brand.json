@@ -368,6 +368,66 @@
   }
  },
  {
+  "item": "loading",
+  "style": "normal",
+  "look": "dark",
+  "colour": "orange",
+  "motion": "fall",
+  "name": "loading-dark-fall",
+  "width": 512,
+  "height": 512,
+  "files": {
+   "svg": 13723,
+   "webp": 273302,
+   "gif": 272333
+  }
+ },
+ {
+  "item": "loading",
+  "style": "normal",
+  "look": "dark",
+  "colour": "plain",
+  "motion": "fall",
+  "name": "loading-plain-dark-fall",
+  "width": 512,
+  "height": 512,
+  "files": {
+   "svg": 7627,
+   "webp": 168200,
+   "gif": 230445
+  }
+ },
+ {
+  "item": "loading",
+  "style": "normal",
+  "look": "light",
+  "colour": "orange",
+  "motion": "fall",
+  "name": "loading-light-fall",
+  "width": 512,
+  "height": 512,
+  "files": {
+   "svg": 13756,
+   "webp": 277802,
+   "gif": 276438
+  }
+ },
+ {
+  "item": "loading",
+  "style": "normal",
+  "look": "light",
+  "colour": "plain",
+  "motion": "fall",
+  "name": "loading-plain-light-fall",
+  "width": 512,
+  "height": 512,
+  "files": {
+   "svg": 7627,
+   "webp": 151930,
+   "gif": 160482
+  }
+ },
+ {
   "item": "logo",
   "style": "normal",
   "look": "dark",

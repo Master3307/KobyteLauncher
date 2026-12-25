@@ -48,8 +48,9 @@ function Figure({ lang, item }: { lang: Lang; item: string }) {
   const isScene = own.some((picture) => picture.standsFor.length < styles.length);
   return (
     <figure className={`brand-item brand-${item}`}>
+      {/* the loading animation has only one movement, so it always shows */}
       {own.map(({ name: file, look, colour, motion, standsFor, width, height, files }) => (
-        <div key={file} className="version" data-file={file} data-look={look} data-colour={colour} data-motion={motion} data-style={standsFor.join(' ')}>
+        <div key={file} className="version" data-file={file} data-look={look} data-colour={colour} data-motion={motion === 'fall' ? motions.join(' ') : motion} data-style={standsFor.join(' ')}>
           <div className="stage" style={{ aspectRatio: ratio }}>
             <img src={`/brand/${file}.${isScene ? 'webp' : 'svg'}`} alt={name} width={width} height={height} loading="lazy" />
           </div>
@@ -169,7 +170,7 @@ export function Brand({ lang }: { lang: Lang }) {
       <Custom lang={lang} />
 
       <h2>{text.logos}</h2>
-      {figures(['cube', 'logo', 'logo-stacked', 'icon'])}
+      {figures(['cube', 'logo', 'logo-stacked', 'icon', 'loading'])}
 
       <h2>{text.banners}</h2>
       {figures(['card', lang === 'de' ? 'preview-de' : 'preview', 'splash', 'installer'])}

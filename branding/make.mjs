@@ -169,8 +169,25 @@ const drop = (t) => ({
   opacity: frames([[0, 0, fall], [0.25, 1]], t),
 });
 
+/** The loading animation: the blocks fall, the middle one rises, and all fall through the ground. */
+const FALLING = { start: 0, long: 2.84, lift: 22, falls: true };
+/** One moment of it. The launcher draws the same, see gui/components/LoadingIcon.java. */
+function falling(time, look, { lift }) {
+  const part = (start, long) => Math.max(0, Math.min(1, (time - start) / long));
+  const t = part(0.98, 0.5);
+  const rise = t * t * (3 - 2 * t);
+  const blocks = Array.from({ length: 8 }, (_, index) => {
+    const [into, out] = [part(index * 0.07, 0.4), part(2 + index * 0.05, 0.4)];
+    return { y: -80 * (1 - into * into) + 90 * out * out, opacity: Math.min(1, into * 3) * (1 - out) };
+  });
+  const none = { opacity: 0, scale: 1, x: 1, y: 1 };
+  return { blocks, down: lift * (1 - rise), colours: look.block.map((orange, face) => mix(look.grey[face], orange, rise)), strength: 0.35 + 0.65 * rise, glow: none, beam: none };
+}
+
 /** Where everything is at one moment of the loop, and in which colour. Times are in seconds. */
-function build(played, look, { start, lift, alone }) {
+function build(played, look, show) {
+  if (show.falls) return falling(played, look, show);
+  const { start, lift, alone } = show;
   const time = (played + start) % BUILD;
   const blocks = Array.from({ length: 8 }, (_, index) => {
     if (alone) return { y: 0, opacity: 1 };
@@ -238,7 +255,7 @@ function buildFrame(time, look, light, show) {
     return `${pieces.join('')}${windowDefs}<g clip-path="url(#window)"><g opacity="${round(opacity * (light ? now.strength : 1), 3)}" transform="translate(0 ${round(y + now.down, 3)})">${inner}</g></g>`;
   }
   const block = (index) => `<g opacity="${round(now.blocks[index].opacity, 3)}" transform="translate(0 ${round(now.blocks[index].y + (index === 7 ? now.down - show.lift : 0), 3)})">${paintFaces(corners[index], index === 7 ? now.colours : look.grey)}</g>`;
-  const rays = !light || look.onlyOne ? '' : lightDefs + `<g opacity="${round(now.glow.opacity, 3)}" transform="translate(0 -10) scale(${round(now.glow.scale, 3)})">${glowShape}</g><g opacity="${round(now.beam.opacity, 3)}" transform="scale(${round(now.beam.x, 3)} ${round(now.beam.y, 3)})">${beamShape}</g>`;
+  const rays = !light || look.onlyOne || show.falls ? '' : lightDefs + `<g opacity="${round(now.glow.opacity, 3)}" transform="translate(0 -10) scale(${round(now.glow.scale, 3)})">${glowShape}</g><g opacity="${round(now.beam.opacity, 3)}" transform="scale(${round(now.beam.x, 3)} ${round(now.beam.y, 3)})">${beamShape}</g>`;
   return soften((show.alone ? [] : [0, 1, 2, 3, 4, 5, 6]).map(block).join('') + rays + inFront(block(7), show), show);
 }
 
@@ -280,7 +297,7 @@ function buildSvg(look, show) {
     });
     return `<g>${opacity((now) => now.blocks[index].opacity)}${track(move('translate'), y, numbers, 0.15)}${faces.map((face) => face.line).join('')}${faces.map((face) => face.face).join('')}</g>`;
   };
-  const rays = look.onlyOne ? '' :
+  const rays = look.onlyOne || show.falls ? '' :
     `${lightDefs}<g opacity="0">${opacity((now) => now.glow.opacity)}<g transform="translate(0 -10)"><g>${track(move('scale'), (now) => [now.glow.scale], numbers, 0.01)}${glowShape}</g></g></g>` +
     `<g opacity="0">${opacity((now) => now.beam.opacity)}<g>${track(move('scale'), (now) => [now.beam.x, now.beam.y], numbers, 0.01)}${beamShape}</g></g>`;
   return soften((show.alone ? [] : [0, 1, 2, 3, 4, 5, 6]).map(block).join('') + rays + inFront(block(7), show), show);
@@ -332,6 +349,8 @@ const ITEMS = {
   cube: { still: 1024, moving: 512, draw: (look) => ({ left: -97, top: -97, w: 194, h: 194, room: [-119, -152, 238, 238], back: '', x: 0, y: 0, k: 1, ...cube(look) }) },
   // little empty space, so it is as big as other icons on a taskbar
   icon: { still: 1024, moving: 256, icon: true, draw: (look) => ({ left: -84, top: -84, w: 168, h: 168, back: '', x: 0, y: 0, k: 1, ...cube(look) }) },
+  // only as an animation, with room for the blocks above and below
+  loading: { moving: 512, motions: ['fall'], draw: (look) => ({ left: -125, top: -125, w: 250, h: 250, back: '', x: 0, y: 0, k: 1, ...cube(look) }) },
   logo: { still: 1944, moving: 972, draw: (look) => ({ left: -1, top: -1, w: 972, h: 162, room: [-1, -74, 972, 236], back: words(0, 14, { x: 169.97, y: 114.65, size: 1.35, ink: textInk(look) }), x: 69.3, y: 80, k: 1, ...cube(look) }) },
   'logo-stacked': { still: 1500, moving: 750, draw: (look) => ({ w: 1500, h: 480, room: [0, -212, 1500, 692], back: twoLines({ x: 470, y: 225, size: 3.1, ink: textInk(look) }, 205), x: 215, y: 240, k: 2.9, ...cube(look) }) },
   card: {
@@ -398,14 +417,14 @@ const pageColour = ({ page }, look) => (page === true ? look.page : page);
 
 /** Only the part that moves is saved again for each frame, which keeps the files small. */
 async function moving(name, picture, look, motion, width, still) {
-  const isBuild = motion === 'build';
+  const isBuild = motion !== 'float';
   const view = (isBuild && picture.room) || [picture.left ?? 0, picture.top ?? 0, picture.w, picture.h];
   const scale = width / view[2];
   const height = Math.round(view[3] * scale);
   const page = picture.page ? `<rect x="${view[0]}" y="${view[1]}" width="${view[2]}" height="${view[3]}" fill="${pageColour(picture, look)}"/>` : '';
   const { x, k, hole, edge = 0 } = picture;
   const y = isBuild && hole ? hole.y : picture.y;
-  const show = hole ? { ...inHole(hole.lift), soft: hole.soft } : { ...WHOLE, symbol: picture.symbol };
+  const show = motion === 'fall' ? { ...FALLING, symbol: picture.symbol } : hole ? { ...inHole(hole.lift), soft: hole.soft } : { ...WHOLE, symbol: picture.symbol };
   const long = isBuild ? show.long : FLOAT;
 
   writeFileSync(`${name}.svg`, svg(view, page + picture.back + place(x, y, k, isBuild ? buildSvg(look, show) : `${picture.still}<g>${floatSvg}${picture.moves}</g>`)));
@@ -413,7 +432,7 @@ async function moving(name, picture, look, motion, width, still) {
   const folder = mkdtempSync(join(temporary, 'frames-'));
   const back = join(folder, 'back.png');
   await png(svg(view, page + picture.back + (isBuild ? '' : place(x, y, k, picture.still))), back, width);
-  const [left, right, top, bottom] = isBuild ? (hole ? [-68 - edge, 68 + edge, -122 - edge, 58 + edge] : [-74, 74, -168, 86]) : [-40 - edge, 40 + edge, -64 - edge, 34 + edge];
+  const [left, right, top, bottom] = isBuild ? (hole ? [-68 - edge, 68 + edge, -122 - edge, 58 + edge] : motion === 'fall' ? [-74, 74, -168, 178] : [-74, 74, -168, 86]) : [-40 - edge, 40 + edge, -64 - edge, 34 + edge];
   const even = (value, up) => (up ? Math.ceil(value / 2) : Math.floor(value / 2)) * 2;
   const x0 = Math.max(0, even((x + left * k - view[0]) * scale));
   const y0 = Math.max(0, even((y + top * k - view[1]) * scale));
@@ -432,7 +451,7 @@ async function moving(name, picture, look, motion, width, still) {
   const total = Math.round(long * 1000);
   const list = [];
   for (let at = 0, step; at < total; at += step) {
-    step = Math.min(isBuild && (at / 1000 + show.start) % BUILD >= OFF ? 40 : 80, total - at);
+    step = Math.min(show.falls || (isBuild && (at / 1000 + show.start) % BUILD >= OFF) ? 40 : 80, total - at);
     const source = draw(at / 1000, true);
     if (list.at(-1)?.source === source) list.at(-1).long += step;
     else list.push({ source, long: step });
@@ -488,7 +507,7 @@ const only = process.argv.slice(2);
 const listFile = join(root, 'website/src/brand.json');
 const before = only.length && existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : [];
 const listed = [];
-for (const [item, { still, moving: small, styles = ['normal'], icon, draw }] of Object.entries(ITEMS)) {
+for (const [item, { still, moving: small, styles = ['normal'], motions = ['float', 'build'], icon, draw }] of Object.entries(ITEMS)) {
   if (only.length && !only.includes(item)) {
     listed.push(...before.filter((entry) => entry.item === item));
     continue;
@@ -504,23 +523,25 @@ for (const [item, { still, moving: small, styles = ['normal'], icon, draw }] of 
         listed.push({ item, style, look: lookName, colour, motion, name, width, height, files: Object.fromEntries(types.map((type) => [type, statSync(join(out, `${name}.${type}`)).size])) });
       const view = [picture.left ?? 0, picture.top ?? 0, picture.w, picture.h];
       const page = picture.page ? `<rect width="${picture.w}" height="${picture.h}" fill="${pageColour(picture, look)}"/>` : '';
-      const source = svg(view, page + picture.back + place(picture.x, picture.y, picture.k, picture.still + picture.moves));
       const file = join(out, base);
-      writeFileSync(`${file}.svg`, source);
-      await png(source, `${file}.png`, still);
-      await run('magick', `${file}.png`, '-strip', '-define', 'png:compression-level=9', `${picture.page ? 'PNG24' : 'PNG32'}:${file}.png`);
-      await run('cwebp', '-quiet', '-lossless', '-m', 6, `${file}.png`, '-o', `${file}.webp`);
-      const types = ['svg', 'png', 'webp'];
-      if (icon) {
-        // everything Windows asks for, also when its display is scaled to 125 or 150 percent
-        const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024];
-        for (const size of sizes) await png(source, join(temporary, `icon-${size}.png`), size);
-        await run('magick', ...sizes.filter((size) => size <= 256).map((size) => join(temporary, `icon-${size}.png`)), `${file}.ico`);
-        writeFileSync(`${file}.icns`, icns([['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024]].map(([type, size]) => [type, readFileSync(join(temporary, `icon-${size}.png`))])));
-        types.push('ico', 'icns');
+      if (still) {
+        const source = svg(view, page + picture.back + place(picture.x, picture.y, picture.k, picture.still + picture.moves));
+        writeFileSync(`${file}.svg`, source);
+        await png(source, `${file}.png`, still);
+        await run('magick', `${file}.png`, '-strip', '-define', 'png:compression-level=9', `${picture.page ? 'PNG24' : 'PNG32'}:${file}.png`);
+        await run('cwebp', '-quiet', '-lossless', '-m', 6, `${file}.png`, '-o', `${file}.webp`);
+        const types = ['svg', 'png', 'webp'];
+        if (icon) {
+          // everything Windows asks for, also when its display is scaled to 125 or 150 percent
+          const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024];
+          for (const size of sizes) await png(source, join(temporary, `icon-${size}.png`), size);
+          await run('magick', ...sizes.filter((size) => size <= 256).map((size) => join(temporary, `icon-${size}.png`)), `${file}.ico`);
+          writeFileSync(`${file}.icns`, icns([['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024]].map(([type, size]) => [type, readFileSync(join(temporary, `icon-${size}.png`))])));
+          types.push('ico', 'icns');
+        }
+        add('still', base, { width: still, height: Math.round((still * picture.h) / picture.w), types });
       }
-      add('still', base, { width: still, height: Math.round((still * picture.h) / picture.w), types });
-      for (const motion of ['float', 'build']) add(motion, `${base}-${motion}`, await moving(`${file}-${motion}`, picture, look, motion, small, picture));
+      for (const motion of motions) add(motion, `${base}-${motion}`, await moving(`${file}-${motion}`, picture, look, motion, small, picture));
       console.log(base);
     }
 }
