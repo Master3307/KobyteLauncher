@@ -3,8 +3,11 @@
 import { gunzipSync } from 'node:zlib';
 import { code, DAY, hash, readBytes, Refused } from './shared.mjs';
 
+/** Older reports are deleted, as the privacy page says. */
 const keepDays = 90;
+/** How many reports of the same crash are kept, the newest ones. */
 const perGroup = 20;
+/** So that nobody can fill the disk with made-up crashes. */
 const mostGroups = 2000;
 
 /** Messages often contain paths, and paths contain names. */
@@ -37,6 +40,7 @@ function readEvent(data) {
   return null;
 }
 
+/** Only what helps to find the mistake. Returns null if this isn't about a crash. */
 function simplify(event) {
   const errors = (Array.isArray(event?.exception?.values) ? event.exception.values : []).slice(-5).map((error) => ({
     type: name([error?.module, error?.type].filter(Boolean).join('.')),
@@ -57,6 +61,7 @@ function simplify(event) {
   };
 }
 
+/** Receives, groups and deletes crash reports. They are in the database of the sync server. */
 export function createCrashes(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS crashes (

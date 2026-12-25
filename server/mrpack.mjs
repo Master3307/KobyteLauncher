@@ -6,6 +6,7 @@ import { isSafePath, Refused } from './shared.mjs';
 // The addresses the Modrinth format allows: https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack
 const hosts = ['cdn.modrinth.com', 'github.com', 'raw.githubusercontent.com', 'gitlab.com'];
 const mostEntries = 10_000;
+/** In bytes. A small file can unpack to an endless one. */
 const mostUnpacked = 2_000_000_000;
 const bad = (message) => new Refused(400, 'bad-pack', message);
 
@@ -55,6 +56,10 @@ function readZip(file) {
   return { entries, read };
 }
 
+/**
+ * Reads a pack and returns what the dashboard shows of it. Throws Refused with a text for the admin if something is
+ * wrong.
+ */
 export function checkPack(path) {
   const file = openSync(path);
   try {

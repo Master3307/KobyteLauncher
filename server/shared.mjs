@@ -2,9 +2,13 @@
 import { argon2, createHash, randomInt } from 'node:crypto';
 import { promisify } from 'node:util';
 
+/** In milliseconds, like all times on the servers. */
 export const DAY = 86_400_000;
+/** SHA-256, for random keys and codes. Passwords need derive(), which is slow on purpose. */
 export const hash = (text) => createHash('sha256').update(text).digest('hex');
+/** Without I, O, 0 and 1, which look alike. */
 const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** A random code that people can read and type. */
 export const code = (length) => Array.from({ length }, () => letters[randomInt(letters.length)]).join('');
 
 const argon = promisify(argon2);
@@ -53,6 +57,7 @@ export function createLimits() {
   };
 }
 
+/** The body of a request, refused as soon as it has more than `most` bytes. */
 export async function readBytes(request, most) {
   const chunks = [];
   let size = 0;
@@ -64,6 +69,7 @@ export async function readBytes(request, most) {
   return Buffer.concat(chunks);
 }
 
+/** The body of a request as an object. Everything in it still has to be checked. */
 export async function readJson(request, most = 10_000) {
   const text = (await readBytes(request, most)).toString();
   try {
@@ -83,11 +89,13 @@ export function checkPicture(data, most) {
   if (!width || !height || width > most || height > most) throw new Refused(400, 'bad-picture', `The picture can be at most ${most} × ${most} pixels`);
 }
 
+/** Answers with a PNG that no browser keeps, because it can belong to a person. */
 export function sendPicture(response, data) {
   response.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': data.length, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
   response.end(data);
 }
 
+/** The value of a cookie, or undefined. */
 export function readCookie(request, name) {
   const pairs = (request.headers.cookie ?? '').split(';').map((pair) => pair.trim());
   return pairs.find((pair) => pair.startsWith(`${name}=`))?.slice(name.length + 1);

@@ -19,22 +19,26 @@ const isCommit = /^[0-9a-f]{40}$/;
 
 const exec = promisify(execFile);
 
+/** Loads something from GitHub, or throws. */
 async function open(url, headers) {
   const response = await fetch(url, { headers: { 'User-Agent': 'kobyte-server', ...headers }, signal: AbortSignal.timeout(120_000) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   return response;
 }
+/** Where the website comes from. The tests use their own instead. `wait` is in milliseconds. */
 const github = {
   newest: async () => (await open(`https://api.github.com/repos/${repo}/commits/site`, { Accept: 'application/vnd.github.sha' })).text(),
   fetchSite: async (commit) => Readable.fromWeb((await open(`https://codeload.github.com/${repo}/tar.gz/${commit}`)).body),
   wait: 10_000,
 };
 
+/** `folder` has one folder for each version of the website, and "current", a link to the one that is online. */
 export function createHook(folder, secret, { newest, fetchSite, wait } = github) {
   if (secret.length < 32) throw new Error('The secret of the hook is missing or too short');
   const current = join(folder, 'current');
   const { limit } = createLimits();
 
+  /** Downloads a version, checks it and then puts it online. The one before is deleted. */
   async function publish(commit) {
     const site = await fetchSite(commit);
     const pages = join(folder, commit);
@@ -63,6 +67,7 @@ export function createHook(folder, secret, { newest, fetchSite, wait } = github)
 
   let wanted;
   let running;
+  /** Goes on until the newest version is online, also if another call came in meanwhile. */
   async function look() {
     let seen;
     do {
@@ -87,6 +92,7 @@ export function createHook(folder, secret, { newest, fetchSite, wait } = github)
     return running;
   }
 
+  /** The only address of this server. GitHub signs its calls with the secret we share. */
   async function answer(request) {
     if (request.method !== 'POST' || request.url !== '/hook') throw new Refused(404, 'not-found', 'There is nothing here');
     limit(request, 'hook', 60, 10);

@@ -14,6 +14,7 @@ import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, derive, has
 
 const COOKIE = '__Host-kobyte-admin';
 const MINUTE = 60_000;
+/** The limits. Sizes are in bytes. The tests set their own. */
 export const defaults = {
   origin: 'https://kobyte.master3307.org',
   idleMinutes: 30,
@@ -24,7 +25,9 @@ export const defaults = {
 };
 
 const base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+/** The key an authenticator app is set up with. */
 const newSecret = () => Array.from(randomBytes(32), (byte) => base32[byte & 31]).join('');
+/** The bytes behind such a key. */
 function fromBase32(text) {
   const bits = [...text].map((letter) => base32.indexOf(letter).toString(2).padStart(5, '0')).join('');
   return Buffer.from(bits.match(/.{8}/g).map((byte) => Number.parseInt(byte, 2)));
@@ -37,6 +40,10 @@ export function appCode(secret, step = Math.floor(Date.now() / 30_000)) {
   return String((mac.readUInt32BE(mac.at(-1) & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+/**
+ * The dashboard's server. `dataDir` is private and has the database and drafts, `publicDir` is what the launcher can
+ * read.
+ */
 export function createAdmin(dataDir, publicDir, options = {}) {
   const config = { ...defaults, ...options };
   const store = join(dataDir, 'packs');
@@ -70,6 +77,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
   const get = (sql, ...values) => db.prepare(sql).get(...values);
   const all = (sql, ...values) => db.prepare(sql).all(...values);
   const run = (sql, ...values) => db.prepare(sql).run(...values);
+  /** Writes down who did what. The dashboard shows it under Security. */
   const log = (admin, action, detail = '') => run('INSERT INTO log VALUES (?, ?, ?, ?)', Date.now(), admin, action, detail);
   const { limit, count, clean: cleanLimits } = createLimits();
 
@@ -94,11 +102,13 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     return false;
   }
 
+  /** Asks for a fresh code before something that players notice or that can't be undone. */
   function confirm(session, given) {
     if (!useCode(session.admin, given)) throw new Refused(403, 'wrong-code', 'This code is wrong or was used already. Wait for the next one');
   }
 
   const noSalt = randomBytes(16);
+  /** Name, password and code at once, so nobody learns which of them was right. */
   async function signIn(request, response) {
     limit(request, 'sign-in', 5, 15);
     // guessing from many addresses at once
@@ -118,9 +128,11 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     return { name: admin.name };
   }
 
+  /** Ends sessions that weren't used for a while or are too old. */
   const cleanSessions = () =>
     run('DELETE FROM sessions WHERE seen < ? OR created < ?', Date.now() - config.idleMinutes * MINUTE, Date.now() - config.mostHours * 60 * MINUTE);
 
+  /** The session of this request, which it also keeps alive. */
   function signedIn(request) {
     cleanSessions();
     const token = readCookie(request, COOKIE);
@@ -134,6 +146,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
 
   const packFile = (version) => join(store, `${version}.mrpack`);
   const pictureFile = (pack) => join(store, `${pack}.png`);
+  /** A name as a part of a file name. */
   const slug = (text) => text.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 60) || 'pack';
   const findPack = (id) => get('SELECT * FROM packs WHERE id = ?', id) ?? (() => { throw new Refused(404, 'not-found', 'There is no such pack'); })();
   const findVersion = (pack, id) =>
@@ -164,6 +177,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     for (const name of readdirSync(publicDir)) if (!used.has(name)) rmSync(join(publicDir, name), { force: true });
   }
 
+  /** Saves a pack as a draft. Players only get it after it is published. Without `packId`, it becomes a new pack. */
   async function upload(request, session, packId) {
     const size = Number(request.headers['content-length']);
     if (!Number.isInteger(size) || size <= 0) throw new Refused(411, 'no-size', 'The size of the file is missing');
@@ -204,6 +218,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     }
   }
 
+  /** Every address that starts with packs. `action` has ID and VERSION in the places of the real ones. */
   async function answerPacks(request, response, session, action, id, version) {
     if (action === 'GET packs')
       return all('SELECT * FROM packs ORDER BY position').map((pack) => ({
@@ -283,6 +298,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
 
   // --- what the public server knows ---
 
+  /** Asks the sync server, which knows accounts and crashes, over a socket that only we can open. */
   function askSync(method, path, body) {
     return new Promise((resolve, reject) => {
       const call = httpRequest({ socketPath: config.syncSocket, method, path, timeout: 10_000 }, async (response) => {
@@ -300,6 +316,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     });
   }
 
+  /** Every other address of the dashboard. Only signing in works without a session. */
   async function answer(request, response) {
     const [kind, id, part, version] = decodeURIComponent(new URL(request.url, 'http://admin').pathname).replace(/^\/admin\/api\//, '').split('/');
     const isId = /^[A-Za-z0-9]{8,20}$/;

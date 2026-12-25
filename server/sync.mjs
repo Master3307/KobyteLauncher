@@ -11,6 +11,7 @@ import { createCrashes } from './crashes.mjs';
 import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, derive, hash, isSafePath, listener, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
 
 const GB = 1_000_000_000;
+/** The limits. Sizes are in bytes. The tests set their own. */
 export const defaults = {
   freeQuota: 3 * GB,
   paidQuota: 13 * GB,
@@ -28,13 +29,17 @@ export const defaults = {
 };
 
 const COOKIE = '__Host-kobyte';
+/** A code in groups of four, easier to write down. */
 const readable = (text) => text.match(/.{4}/g).join('-');
+/** What was typed, without the lines, spaces and small letters that people add. */
 const normal = (text) => String(text ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+/** Returns the name if it is allowed. It ends up in web pages, so only few characters are. */
 function checkName(name) {
   if (!/^[\w-]{3,20}$/.test(name ?? '')) throw new Refused(400, 'bad-name', 'A name has 3 to 20 letters, numbers, - or _');
   return name;
 }
+/** Returns the password if it is long enough and not the name. */
 function checkPassword(password, name) {
   if (typeof password !== 'string' || password.length < 10 || password.length > 200 || password.toLowerCase() === name?.toLowerCase())
     throw new Refused(400, 'bad-password', 'A password needs at least 10 characters and is not your name');
@@ -51,6 +56,7 @@ export function checkPath(path) {
   return path;
 }
 
+/** The sync server with its database in `dataDir`. The files are in users/ACCOUNT, under random names. */
 export function createSync(dataDir, options = {}) {
   const config = { ...defaults, ...options };
   const users = join(dataDir, 'users');
@@ -96,15 +102,19 @@ export function createSync(dataDir, options = {}) {
     }
   };
 
+  /** How many bytes an account may use. */
   const quotaOf = (account) => (account.unlimited ? Infinity : account.paid_until > Date.now() ? config.paidQuota : config.freeQuota);
+  /** How many bytes and files an account has. */
   const usedBy = (id) => get('SELECT coalesce(sum(size), 0) AS used, count(*) AS files FROM files WHERE account = ?', id);
   // without a limit, only what is really used counts
+  /** What we would need if everyone used all of their space. */
   const promised = () =>
     all('SELECT id, paid_until, unlimited FROM accounts').reduce((sum, account) => sum + (account.unlimited ? usedBy(account.id).used : quotaOf(account)), 0);
 
   const { limit, count, clean: cleanLimits } = createLimits();
   const crashes = createCrashes(db);
 
+  /** Connects a device and returns its key. Only the hash is kept, so the key can't be read from the database. */
   function addDevice(account, name) {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
@@ -113,6 +123,7 @@ export function createSync(dataDir, options = {}) {
     return token;
   }
 
+  /** Who sends this request. Apps send their key in a header, browsers in the cookie. */
   function signedIn(request) {
     let token = /^Bearer ([\w-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
     if (!token && (token = readCookie(request, COOKIE))) checkOrigin(request, config.origin);
@@ -152,6 +163,7 @@ export function createSync(dataDir, options = {}) {
     });
   }
 
+  /** Refuses a name that somebody has. `id` is the account that may keep its own. */
   const nameIsFree = (name, id = '') => {
     if (get('SELECT 1 FROM accounts WHERE name = ? AND id != ?', name, id)) throw new Refused(409, 'name-taken', 'This name is taken');
   };
@@ -163,6 +175,7 @@ export function createSync(dataDir, options = {}) {
     rmSync(join(users, id), { recursive: true, force: true });
   }
 
+  /** Once a day: deletes accounts nobody uses, old codes and files that no account knows. */
   function clean() {
     const now = Date.now();
     const old = all(
@@ -186,6 +199,7 @@ export function createSync(dataDir, options = {}) {
   }
 
   const uploading = new Map(); // blob -> { account, size }
+  /** Saves a file under a new name first, so a cut-off upload never harms the old one. */
   async function upload(request, account, path) {
     const size = Number(request.headers['content-length']);
     if (!Number.isInteger(size) || size < 0) throw new Refused(411, 'no-size', 'The size of the file is missing');
@@ -249,6 +263,7 @@ export function createSync(dataDir, options = {}) {
     return { id, ...key };
   }
 
+  /** Every address of the public server. What is above signedIn() works without an account. */
   async function answer(request, response) {
     const path = decodeURIComponent(new URL(request.url, 'http://sync').pathname);
     const action = `${request.method} ${path}`;
@@ -416,6 +431,7 @@ export function createSync(dataDir, options = {}) {
     throw new Refused(404, 'not-found', 'There is nothing here');
   }
 
+  /** Numbers for the dashboard. Nothing about single people. */
   const overview = () => ({
     accounts: get('SELECT count(*) AS n FROM accounts').n,
     paid: get('SELECT count(*) AS n FROM accounts WHERE paid_until > ?', Date.now()).n,
@@ -423,6 +439,7 @@ export function createSync(dataDir, options = {}) {
     promised: promised(),
     capacity: config.capacity,
   });
+  /** `time` is the end of the paid plan in milliseconds, 0 for the free one. */
   function setPaidUntil(id, time) {
     if (!run('UPDATE accounts SET paid_until = ? WHERE id = ?', time, id).changes) throw new Refused(404, 'not-found', `No account ${id}`);
   }

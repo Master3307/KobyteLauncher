@@ -16,15 +16,19 @@ Publish the AUR packages before too: links to AUR and Flathub are only added if 
 
 const root = join(import.meta.dirname, '..');
 const folder = join(root, 'release');
+/** Where visitors and launchers find the files. */
 const online = 'https://kobyte.master3307.org/files/';
+/** Outside the repository, so it can't be committed. */
 const keyFile = join(homedir(), '.config/kobyte/release-key.pem');
 const fail = (message) => {
   console.error(message);
   process.exit(1);
 };
 const publicKey = () => createPublicKey(createPrivateKey(readFileSync(keyFile)));
+/** The line Constants.java needs, so that launchers trust this key. */
 const constantsLine = () => `UPDATE_PUBLIC_KEY = "${publicKey().export({ type: 'spki', format: 'der' }).toString('base64')}"`;
 
+/** Never replaces a key: launchers that people have only trust the old one. */
 function makeKey() {
   if (existsSync(keyFile)) fail(`There is already a key in ${keyFile}. Launchers that are out there only trust that one.`);
   mkdirSync(join(keyFile, '..'), { recursive: true, mode: 0o700 });
@@ -33,6 +37,7 @@ function makeKey() {
   console.log(`Saved ${keyFile}. Put this into Constants.java:\n\n${constantsLine()}`);
 }
 
+/** Writes the signature next to the file, and checks it. */
 function signFile(file) {
   const data = readFileSync(file);
   const signature = sign('sha256', data, readFileSync(keyFile));
@@ -40,7 +45,7 @@ function signFile(file) {
   writeFileSync(`${file}.sig`, signature);
 }
 
-// The list online is the real one: without it, older entries would vanish.
+/** The list online is the real one: without it, older entries would vanish. */
 async function onlineList(name) {
   const response = await fetch(online + name, { cache: 'no-store' });
   if (!response.ok && response.status !== 404) fail(`${online}${name} answered ${response.status}`);
@@ -62,6 +67,7 @@ async function findStores() {
   return stores;
 }
 
+/** Adds this version to the lists, only if every file is there. Uploads nothing. */
 async function add() {
   const version = readFileSync(join(root, 'src/main/resources/version'), 'utf8').trim();
   if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) fail(`${version} is not a release version. Remove ".Beta" and build again.`);
