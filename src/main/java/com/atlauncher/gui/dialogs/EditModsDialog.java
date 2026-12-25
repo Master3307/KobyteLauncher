@@ -24,15 +24,11 @@ import java.awt.event.ItemEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.swing.AbstractButton;
 import javax.swing.BoxLayout;
@@ -56,12 +52,6 @@ import com.atlauncher.data.DisableableMod;
 import com.atlauncher.data.Instance;
 import com.atlauncher.data.ModManagement;
 import com.atlauncher.data.Server;
-import com.atlauncher.data.curseforge.CurseForgeFingerprint;
-import com.atlauncher.data.curseforge.CurseForgeProject;
-import com.atlauncher.data.minecraft.FabricMod;
-import com.atlauncher.data.minecraft.MCMod;
-import com.atlauncher.data.modrinth.ModrinthProject;
-import com.atlauncher.data.modrinth.ModrinthVersion;
 import com.atlauncher.gui.WheelScrollLayerUI;
 import com.atlauncher.gui.components.ModsJCheckBox;
 import com.atlauncher.gui.handlers.ModsJCheckBoxTransferHandler;
@@ -70,10 +60,8 @@ import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
-import com.atlauncher.utils.CurseForgeApi;
 import com.atlauncher.utils.FileUtils;
-import com.atlauncher.utils.Hashing;
-import com.atlauncher.utils.ModrinthApi;
+import com.atlauncher.utils.ModPlatforms;
 import com.atlauncher.utils.Utils;
 
 public class EditModsDialog extends JDialog {
@@ -536,151 +524,10 @@ public class EditModsDialog extends JDialog {
             "Aborting refreshing metadata");
         dialog.addThread(new Thread(() -> {
 
-            List<ModsJCheckBox> modsToRefresh = new ArrayList<>();
-            modsToRefresh
-                .addAll(enabledMods.parallelStream().filter(ModsJCheckBox::isSelected)
-                    .collect(Collectors.toList()));
-            modsToRefresh
-                .addAll(disabledMods.parallelStream().filter(ModsJCheckBox::isSelected)
-                    .collect(Collectors.toList()));
+            List<DisableableMod> modsToRefresh = Stream.concat(enabledMods.stream(), disabledMods.stream())
+                .filter(ModsJCheckBox::isSelected).map(ModsJCheckBox::getDisableableMod).collect(Collectors.toList());
 
-            // TODO: Generalise this, cause fuck me I've copy pasted this like 10 times now
-            if (!App.settings.dontCheckModsOnCurseForge) {
-                Map<Long, ModsJCheckBox> murmurHashes = new HashMap<>();
-
-                modsToRefresh.stream()
-                    .filter(mjc -> mjc.getDisableableMod().getFile(instanceOrServer.getRoot(),
-                        instanceOrServer.getMinecraftVersion()) != null)
-                    .forEach(mjc -> {
-                        try {
-                            long hash = Hashing
-                                .murmur(mjc.getDisableableMod().getFile(instanceOrServer.getRoot(),
-                                    instanceOrServer.getMinecraftVersion()).toPath());
-                            murmurHashes.put(hash, mjc);
-                        } catch (IOException t) {
-                            LogManager.logStackTrace(t);
-                        }
-                    });
-
-                if (!murmurHashes.isEmpty()) {
-                    CurseForgeFingerprint fingerprintResponse = CurseForgeApi
-                        .checkFingerprints(murmurHashes.keySet().stream().toArray(Long[]::new));
-
-                    if (fingerprintResponse != null && fingerprintResponse.exactMatches != null) {
-                        int[] projectIdsFound = fingerprintResponse.exactMatches.stream().mapToInt(em -> em.id)
-                            .toArray();
-
-                        if (projectIdsFound.length != 0) {
-                            Map<Integer, CurseForgeProject> foundProjects = CurseForgeApi
-                                .getProjectsAsMap(projectIdsFound);
-
-                            if (foundProjects != null) {
-                                fingerprintResponse.exactMatches.stream().filter(em -> em != null && em.file != null
-                                    && murmurHashes.containsKey(em.file.packageFingerprint)).forEach(foundMod -> {
-                                    DisableableMod dm = murmurHashes.get(foundMod.file.packageFingerprint)
-                                        .getDisableableMod();
-
-                                    CurseForgeProject curseForgeProject = foundProjects.get(foundMod.id);
-
-                                    if (curseForgeProject != null && curseForgeProject.status == 4) {
-                                        dm.curseForgeProjectId = foundMod.id;
-                                        dm.curseForgeFile = foundMod.file;
-                                        dm.curseForgeFileId = foundMod.file.id;
-                                        dm.curseForgeProject = curseForgeProject;
-                                        dm.name = curseForgeProject.name;
-                                        dm.description = curseForgeProject.summary;
-
-                                        LogManager.debug("Found matching mod from CurseForge called "
-                                            + dm.curseForgeFile.displayName);
-                                    }
-
-                                    // reset if the file is not approved
-                                    if (curseForgeProject != null && curseForgeProject.status != 4) {
-                                        dm.curseForgeProjectId = null;
-                                        dm.curseForgeFile = null;
-                                        dm.curseForgeFileId = null;
-                                        dm.curseForgeProject = null;
-
-                                        File path = dm.getFile(instanceOrServer);
-                                        MCMod mcMod = Utils.getMCModForFile(path);
-                                        if (mcMod != null) {
-                                            dm.name = Optional.ofNullable(mcMod.name)
-                                                .orElse(path.getName());
-                                            dm.description = mcMod.description;
-                                        } else {
-                                            FabricMod fabricMod = Utils.getFabricModForFile(path);
-                                            if (fabricMod != null) {
-                                                dm.name = Optional.ofNullable(fabricMod.name)
-                                                    .orElse(path.getName());
-                                                dm.description = fabricMod.description;
-                                            }
-                                        }
-                                    }
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (!App.settings.dontCheckModsOnModrinth) {
-                Map<String, ModsJCheckBox> sha1Hashes = new HashMap<>();
-
-                modsToRefresh.stream()
-                    .filter(mjc -> mjc.getDisableableMod().getFile(instanceOrServer.getRoot(),
-                        instanceOrServer.getMinecraftVersion()) != null)
-                    .forEach(mjc -> {
-                        try {
-                            sha1Hashes.put(
-                                Hashing.sha1(
-                                        mjc.getDisableableMod()
-                                            .getFile(instanceOrServer.getRoot(),
-                                                instanceOrServer.getMinecraftVersion())
-                                            .toPath())
-                                    .toString(),
-                                mjc);
-                        } catch (Throwable t) {
-                            LogManager.logStackTrace(t);
-                        }
-                    });
-
-                if (!sha1Hashes.isEmpty()) {
-                    Set<String> keys = sha1Hashes.keySet();
-                    Map<String, ModrinthVersion> modrinthVersions = ModrinthApi
-                        .getVersionsFromSha1Hashes(keys.toArray(new String[0]));
-
-                    if (modrinthVersions != null && !modrinthVersions.isEmpty()) {
-                        String[] projectIdsFound = modrinthVersions.values().stream().map(mv -> mv.projectId)
-                            .toArray(String[]::new);
-
-                        if (projectIdsFound.length != 0) {
-                            Map<String, ModrinthProject> foundProjects = ModrinthApi.getProjectsAsMap(projectIdsFound);
-
-                            if (foundProjects != null) {
-                                for (Map.Entry<String, ModrinthVersion> entry : modrinthVersions.entrySet()) {
-                                    ModrinthVersion version = entry.getValue();
-                                    ModrinthProject project = foundProjects.get(version.projectId);
-
-                                    if (project != null) {
-                                        DisableableMod dm = sha1Hashes.get(entry.getKey()).getDisableableMod();
-
-                                        // add Modrinth information
-                                        dm.modrinthProject = project;
-                                        dm.modrinthVersion = version;
-                                        dm.name = project.title;
-                                        dm.description = project.description;
-
-                                        LogManager
-                                            .debug(String.format(
-                                                "Found matching mod from Modrinth called %s with file %s",
-                                                project.title, version.name));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ModPlatforms.identify(modsToRefresh, instanceOrServer, true);
 
             instanceOrServer.save();
 
