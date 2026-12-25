@@ -44,6 +44,11 @@ jobs:
       matrix:
         java-version: ["8", "11", "17", "21", "23"] # LTS + Latest
         os: ["ubuntu-latest", "macos-latest", "windows-latest"]
+        # GitHub has few Macs, so only the oldest version we support and the one we build with
+        exclude:
+          - { os: "macos-latest", java-version: "11" }
+          - { os: "macos-latest", java-version: "21" }
+          - { os: "macos-latest", java-version: "23" }
     name: Java ${{ matrix.java-version }} (${{ matrix.os }}) Tests
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +82,11 @@ jobs:
       matrix:
         java-version: ["8", "11", "17", "21", "23"] # LTS + Latest
         os: ["ubuntu-latest", "macos-latest", "windows-latest"]
+        # GitHub has few Macs, so only the oldest version we support and the one we build with
+        exclude:
+          - { os: "macos-latest", java-version: "11" }
+          - { os: "macos-latest", java-version: "21" }
+          - { os: "macos-latest", java-version: "23" }
     name: Java ${{ matrix.java-version }} (${{ matrix.os }}) Build
     steps:
       - uses: actions/checkout@v4
