@@ -6,18 +6,39 @@ on:
       - master
     paths:
       - "website/**"
+      - "app/**"
+      - "server/**"
+      # the app shows its version
+      - "src/main/resources/version"
       - ".github/workflows/website.yml"
   pull_request:
     branches:
       - master
     paths:
       - "website/**"
+      - "app/**"
+      - "server/**"
+      # the app shows its version
+      - "src/main/resources/version"
       - ".github/workflows/website.yml"
 
 permissions:
   contents: read
 
 jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: website/.node-version
+
+      - run: node --test --test-timeout=20000 server/*.test.mjs
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,10 +58,22 @@ jobs:
         with:
           node-version-file: website/.node-version
           cache: pnpm
-          cache-dependency-path: website/pnpm-lock.yaml
+          cache-dependency-path: |
+            website/pnpm-lock.yaml
+            app/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+      # the dashboard and the web part of the Android app
+      - run: pnpm install --frozen-lockfile
+        working-directory: app
+      - run: pnpm lint
+        working-directory: app
+      - run: pnpm typecheck
+        working-directory: app
+      - run: pnpm build
+        working-directory: app

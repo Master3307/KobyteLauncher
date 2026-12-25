@@ -9,6 +9,11 @@ on:
       - master
   # a release is only made when someone starts this workflow by hand
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark the release on GitHub as a pre-release
+        type: boolean
+        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -172,7 +177,7 @@ jobs:
           target_commitish: master
           name: ${{ needs.package.outputs.clean-version }}
           body: ${{ steps.changelog.outputs.cleaned }}
-          prerelease: false
+          prerelease: ${{ inputs.prerelease }}
           draft: false
           files: |
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.exe

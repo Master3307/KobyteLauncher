@@ -41,3 +41,6 @@ APPLICATIONS.md
 
 # crowdin config
 crowdin.yml
+
+# Data of server/dev.mjs
+testServer/
