@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Kobyte Launcher
+GenericName=Minecraft launcher
+Comment=Sets up Minecraft modpacks and keeps each one separate
+Exec=kobytelauncher
+Icon=kobytelauncher
+StartupWMClass=KobyteLauncher
+StartupNotify=true
+Terminal=false
+Type=Application
+Categories=Game;
+Keywords=game;Minecraft;modpack;

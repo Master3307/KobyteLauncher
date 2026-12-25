@@ -1,0 +1,58 @@
+# Maintainer: Korbinian Hirmer <hirmerkorbinian122 at gmail dot com>
+# Based on the ATLauncher package by Alan Jenkins and Ryan Dowling
+# Contributor: Maximilian Berger <snowdragon92 at gmail dot com>
+# Contributor: Cobalt Space <cobaltspace at protonmail dot com>
+
+pkgname=kobytelauncher
+_upstreamname=KobyteLauncher
+pkgrel=1
+pkgver=3.4.44.0
+pkgdesc="Sets up Minecraft modpacks and keeps each one separate"
+arch=('any')
+url="https://github.com/Master3307/KobyteLauncher"
+license=('GPL3')
+depends=('java-runtime>=17' 'openal')
+makedepends=('jdk17-openjdk')
+provides=('kobytelauncher')
+conflicts=('kobytelauncher-bin')
+
+source=("$_upstreamname-$pkgver.tar.gz::https://github.com/Master3307/KobyteLauncher/archive/refs/tags/v$pkgver.tar.gz"
+    "kobytelauncher"
+    "kobytelauncher.desktop"
+    "kobytelauncher.png"
+    "kobytelauncher.svg")
+
+sha256sums=('SKIP' # filled in by the aur-publish workflow
+            'e20eeebbc928d796b0ee55412670d5373211071403c32fdb655e73403e54fba3'
+            '18ddf8ea0d70a1f4a35e570d388f59f832f26d6bfb2a9375fffc2a5562af55da'
+            '2801a199346573f45a15422e0e57a61e19c532dde5a139eb34305a6ed34855d1'
+            '045bf19adb84f7de03f7a8be522e10011824b1577e7fb16fb91bbdd42bd7208f')
+
+build() {
+    cd "$_upstreamname-$pkgver"
+
+    export JAVA_HOME='/usr/lib/jvm/java-17-openjdk'
+    export PATH="$JAVA_HOME/bin:$PATH"
+
+    chmod 0755 ./gradlew
+    ./gradlew build -x test
+}
+
+package() {
+    cd "$srcdir"
+
+    # create folder for the main jar executable
+    mkdir -p "$pkgdir/usr/share/java/kobytelauncher/"
+    chmod -R 755 "$pkgdir/usr/share/java/kobytelauncher/"
+
+    # install shell wrapper script
+    install -D -m755 "$srcdir/kobytelauncher" "$pkgdir/usr/bin/kobytelauncher"
+
+    # install jar
+    install -D -m644 "$srcdir/$_upstreamname-$pkgver/dist/$_upstreamname-$pkgver.jar" "$pkgdir/usr/share/java/kobytelauncher/KobyteLauncher.jar"
+
+    # install desktop launcher with icon
+    install -D -m644 "$srcdir/kobytelauncher.desktop" "$pkgdir/usr/share/applications/kobytelauncher.desktop"
+    install -D -m644 "$srcdir/kobytelauncher.png" "$pkgdir/usr/share/pixmaps/kobytelauncher.png"
+    install -D -m644 "$srcdir/kobytelauncher.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/kobytelauncher.svg"
+}

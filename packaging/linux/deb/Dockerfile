@@ -1,17 +1,14 @@
-FROM debian:11
-LABEL maintainer="ryan.dowling@atlauncher.com"
+FROM debian:13
+ARG VERSION
 
-# add in all the files
-ADD deb/control /work/atlauncher/DEBIAN/control
-ADD deb/postrm /work/atlauncher/DEBIAN/postrm
-ADD deb/atlauncher /work/atlauncher/usr/bin/atlauncher
-ADD _common/atlauncher.desktop /work/atlauncher/usr/share/applications/atlauncher.desktop
-ADD _common/atlauncher.metainfo.xml /work/atlauncher/usr/share/metainfo/atlauncher.metainfo.xml
-ADD _common/atlauncher.png /work/atlauncher/usr/share/pixmaps/atlauncher.png
-ADD _common/atlauncher.svg /work/atlauncher/usr/share/icons/hicolor/scalable/apps/atlauncher.svg
+COPY deb/control /work/kobytelauncher/DEBIAN/
+COPY deb/kobytelauncher /work/kobytelauncher/usr/bin/kobytelauncher
+COPY _common/KobyteLauncher.jar /work/kobytelauncher/usr/share/java/kobytelauncher/KobyteLauncher.jar
+COPY _common/kobytelauncher.desktop /work/kobytelauncher/usr/share/applications/kobytelauncher.desktop
+COPY _common/kobytelauncher.metainfo.xml /work/kobytelauncher/usr/share/metainfo/kobytelauncher.metainfo.xml
+COPY _common/kobytelauncher.png /work/kobytelauncher/usr/share/pixmaps/kobytelauncher.png
+COPY _common/kobytelauncher.svg /work/kobytelauncher/usr/share/icons/hicolor/scalable/apps/kobytelauncher.svg
 
-# chmod to what is needed
-RUN chmod -R 0755 /work
-
-# set the workdir
-WORKDIR /work
+RUN sed -i "s/@VERSION@/$VERSION/" /work/kobytelauncher/DEBIAN/control \
+    && find /work -type f -exec chmod 0644 {} + \
+    && chmod 0755 /work/kobytelauncher/usr/bin/kobytelauncher

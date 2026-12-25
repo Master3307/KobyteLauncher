@@ -1,10 +1,10 @@
-Package: atlauncher
-Version: 1.4-1
+Package: kobytelauncher
+Version: @VERSION@
 Section: games
 Priority: optional
 Architecture: all
-Depends: java17-runtime | java-17-runtime, wget, desktop-file-utils
-Installed-Size: 2220
-Maintainer: Ryan Dowling <ryan.dowling@atlauncher.com>
-Description: A launcher for Minecraft which integrates multiple different modpacks to allow you to download and install modpacks easily and quickly.
-Homepage: https://atlauncher.com
+Depends: java17-runtime | java-17-runtime | java21-runtime | java25-runtime
+Maintainer: Korbinian Hirmer <hirmerkorbinian122@gmail.com>
+Description: Sets up Minecraft modpacks and keeps each one separate
+ Kobyte Launcher is a modified fork of ATLauncher.
+Homepage: https://github.com/Master3307/KobyteLauncher

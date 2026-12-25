@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+dir="${XDG_DATA_HOME:-$HOME/.local/share}/kobytelauncher"
+mkdir -p "$dir"
+cd "$dir"
+# the launcher keeps its files next to the jar, so it runs from a copy that the user can write to
+cp -u /usr/share/java/kobytelauncher/KobyteLauncher.jar .
+
+# updates come through the AUR
+exec java -Dawt.useSystemAAFontSettings=on -Dswing.aatext=true -jar KobyteLauncher.jar --install-method=aur-bin --no-launcher-update "$@" >/dev/null

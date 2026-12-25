@@ -1,7 +1,14 @@
-# Deb packaging
-docker build -t atlauncher/atlauncher-packaging-linux-deb -f deb/Dockerfile .
-docker run --rm -i -v $PWD/out:/work/out -w /work/out atlauncher/atlauncher-packaging-linux-deb dpkg-deb --build ../atlauncher atlauncher-1.4-1.deb
+#!/bin/bash
+# Builds the .deb and .rpm into out/ from the jar in dist/. Run ./gradlew build in the main folder first.
+set -euo pipefail
+cd "$(dirname "$0")"
+version=$(cut -d. -f1-4 ../../src/main/resources/version)
+mkdir -p out
+cp "../../dist/KobyteLauncher-$version.jar" _common/KobyteLauncher.jar
 
-# RPM packaging
-docker build -t atlauncher/atlauncher-packaging-linux-rpm -f rpm/Dockerfile .
-docker run --rm -i -v $PWD/out:/root/rpmbuild/RPMS/noarch -w /work atlauncher/atlauncher-packaging-linux-rpm rpmbuild -bb --build-in-place --target noarch atlauncher.spec
+docker build --network host -t kobytelauncher-deb --build-arg VERSION="$version" -f deb/Dockerfile .
+docker run --rm --network none -v "$PWD/out:/out" kobytelauncher-deb dpkg-deb --root-owner-group --build /work/kobytelauncher "/out/kobytelauncher-$version.deb"
+
+docker build --network host -t kobytelauncher-rpm -f rpm/Dockerfile .
+docker run --rm --network none -v "$PWD/out:/root/rpmbuild/RPMS/noarch" -w /work kobytelauncher-rpm \
+    rpmbuild -bb --build-in-place --target noarch --define "launcher_version $version" kobytelauncher.spec

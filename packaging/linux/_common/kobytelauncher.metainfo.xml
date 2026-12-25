@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- https://www.freedesktop.org/software/appstream/docs/chap-Metadata.html -->
+<component type="desktop-application">
+    <id>io.github.master3307.KobyteLauncher</id>
+    <metadata_license>MIT</metadata_license>
+    <project_license>GPL-3.0-or-later</project_license>
+    <name>Kobyte Launcher</name>
+    <summary>Sets up Minecraft modpacks and keeps each one separate</summary>
+    <description>
+        <p>Kobyte Launcher installs Minecraft modpacks and keeps every one in its own instance, with its own mods, worlds and settings.</p>
+        <ul>
+            <li>Install modpacks and mods from Modrinth and other platforms</li>
+            <li>Let the launcher pick the right version of Java</li>
+            <li>Back up instances and move them to another computer</li>
+            <li>Create a server from a modpack and start it</li>
+        </ul>
+        <p>Kobyte Launcher is a modified fork of ATLauncher, which does not endorse or support it. It is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.</p>
+    </description>
+    <categories>
+        <category>Game</category>
+    </categories>
+    <url type="homepage">https://github.com/Master3307/KobyteLauncher</url>
+    <url type="bugtracker">https://github.com/Master3307/KobyteLauncher/issues</url>
+    <url type="help">https://github.com/Master3307/KobyteLauncher/blob/master/SUPPORT.md</url>
+    <launchable type="desktop-id">kobytelauncher.desktop</launchable>
+    <developer id="io.github.master3307">
+        <name>Korbinian Hirmer</name>
+    </developer>
+    <content_rating type="oars-1.1"/>
+    <update_contact>hirmerkorbinian122@gmail.com</update_contact>
+</component>
