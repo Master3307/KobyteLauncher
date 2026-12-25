@@ -112,7 +112,8 @@ jobs:
         run: ./gradlew build -x test
 
   package:
-    runs-on: ubuntu-latest
+    # Docker 29.4.2 on 26.04 blocks a call that Wine needs for the Windows setup. 29.4.3 fixed it
+    runs-on: ubuntu-24.04
     needs: ci
     timeout-minutes: 15
     outputs:
