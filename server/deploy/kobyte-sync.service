@@ -1,0 +1,27 @@
+[Unit]
+Description=Kobyte sync
+After=network.target
+# Without the hard disk it must not start, or it would look like an empty server.
+RequiresMountsFor=/srv/kobyte
+
+[Service]
+User=kobyte
+Environment=SYNC_DATA=/srv/kobyte/sync
+ExecStart=/opt/node/bin/node /opt/kobyte/sync.mjs
+Restart=always
+RestartSec=5
+MemoryMax=300M
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/srv/kobyte/sync
+
+[Install]
+WantedBy=multi-user.target

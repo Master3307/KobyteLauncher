@@ -1,0 +1,16 @@
+[Unit]
+Description=Cloudflare Tunnel (kobyte.master3307.org)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+TimeoutStartSec=30
+DynamicUser=yes
+LoadCredential=tunnel:/etc/cloudflared/credentials.json
+ExecStart=/usr/bin/cloudflared --no-autoupdate --config /etc/cloudflared/config.yml tunnel run --credentials-file ${CREDENTIALS_DIRECTORY}/tunnel
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

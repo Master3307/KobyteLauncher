@@ -1,0 +1,5 @@
+tunnel: d786b9be-b470-4c32-83ef-b234223ef294
+ingress:
+  - hostname: kobyte.master3307.org
+    service: http://127.0.0.1:80
+  - service: http_status:404

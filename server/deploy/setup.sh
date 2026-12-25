@@ -1,0 +1,55 @@
+#!/bin/bash
+# Sets up or updates the Kobyte container. Runs inside it, next to the other files here, sync.mjs and site/.
+set -euo pipefail
+cd "$(dirname "$0")"
+export DEBIAN_FRONTEND=noninteractive
+NODE=v26.15.1
+
+mountpoint -q /srv/kobyte || { echo 'The hard disk is not connected at /srv/kobyte'; exit 1; }
+apt-get update -qq
+if ! command -v cloudflared >/dev/null; then
+    apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null
+    curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+    echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' > /etc/apt/sources.list.d/cloudflared.list
+    apt-get update -qq
+fi
+apt-get install -y -qq --no-install-recommends ca-certificates curl cloudflared nginx-light xz-utils libatomic1 logrotate unattended-upgrades >/dev/null
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
+
+if [ "$(/opt/node/bin/node --version 2>/dev/null)" != "$NODE" ]; then
+    work=$(mktemp -d)
+    file="node-$NODE-linux-x64.tar.xz"
+    curl -fsSL -o "$work/$file" "https://nodejs.org/dist/$NODE/$file"
+    curl -fsSL "https://nodejs.org/dist/$NODE/SHASUMS256.txt" | grep " $file\$" > "$work/sum"
+    (cd "$work" && sha256sum -c sum)
+    rm -rf /opt/node && mkdir -p /opt/node
+    tar -xJf "$work/$file" -C /opt/node --strip-components=1 --no-same-owner
+    rm -rf "$work"
+fi
+
+# A fixed number, because the folder on the hard disk belongs to it.
+id kobyte >/dev/null 2>&1 || useradd --system --uid 900 --no-create-home --shell /usr/sbin/nologin kobyte
+install -d -m 755 /srv/kobyte/files
+install -d -m 700 -o kobyte -g kobyte /srv/kobyte/sync
+
+install -D -m 644 sync.mjs /opt/kobyte/sync.mjs
+install -m 644 kobyte-sync.service /etc/systemd/system/
+install -m 644 nginx.conf /etc/nginx/sites-available/kobyte
+ln -sf ../sites-available/kobyte /etc/nginx/sites-enabled/kobyte
+rm -f /etc/nginx/sites-enabled/default
+sed -i 's/^\(\s*rotate\) .*/\1 7/; s/^\s*\(weekly\|monthly\)/\tdaily/' /etc/logrotate.d/nginx
+if [ -d site ]; then
+    rm -rf /var/www/kobyte.new && cp -r site /var/www/kobyte.new && chmod -R a+rX /var/www/kobyte.new
+    rm -rf /var/www/kobyte && mv /var/www/kobyte.new /var/www/kobyte
+fi
+
+install -D -m 644 cloudflared.yml /etc/cloudflared/config.yml
+install -m 644 cloudflared.service /etc/systemd/system/
+
+nginx -t -q
+systemctl daemon-reload
+systemctl enable -q nginx kobyte-sync
+systemctl restart nginx kobyte-sync
+curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1/sync/health && echo ' Kobyte is running'
+# The key is not in the repo. "cloudflared tunnel create" on the Proxmox host makes one.
+if [ -f /etc/cloudflared/credentials.json ]; then systemctl enable -q cloudflared && systemctl restart cloudflared; fi

@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""receive-kobyte <site|files> <sha256>: takes one upload of exactly this file from the home network, for at most
+3 minutes. "site" updates container 107, "files" adds launcher versions to the hard disk.
+Lives on the Proxmox host in /usr/local/bin. Kept in the KobyteLauncher repo, in server/deploy/."""
+import hashlib, http.server, subprocess, sys, tempfile, time
+
+ADDRESS, PORT, LIMIT = '192.168.178.50', 8974, 1_000_000_000
+mode, wanted = sys.argv[1], sys.argv[2].lower()
+assert mode in ('site', 'files')
+assert len(wanted) == 64 and all(c in '0123456789abcdef' for c in wanted), 'needs a sha256'
+SCRIPT = {
+    'site': 'rm -rf /root/kobyte && mkdir /root/kobyte && tar -xzf /root/upload.tar.gz -C /root/kobyte && bash /root/kobyte/setup.sh',
+    # The lists come last, so they never name a file that is not there yet. Nothing is deleted.
+    'files': 'cd /srv/kobyte/files && tar -xzf /root/upload.tar.gz --no-same-owner --exclude=./latest.json* --exclude=./versions.json'
+             ' && tar -xzf /root/upload.tar.gz --no-same-owner && chmod 644 ./* && echo Uploaded',
+}[mode]
+done = False
+
+
+class Upload(http.server.BaseHTTPRequestHandler):
+    timeout = 60
+
+    def do_PUT(self):
+        global done
+        size, digest = int(self.headers.get('Content-Length', 0)), hashlib.sha256()
+        if not 0 < size <= LIMIT:
+            return self.send_error(413)
+        with tempfile.NamedTemporaryFile(suffix='.tar.gz') as file:
+            while size and (chunk := self.rfile.read(min(size, 1 << 20))):
+                size -= len(chunk)
+                digest.update(chunk)
+                file.write(chunk)
+            file.flush()
+            if digest.hexdigest() != wanted:
+                return self.send_error(403)
+            subprocess.run(['pct', 'push', '107', file.name, '/root/upload.tar.gz'], check=True)
+        run = subprocess.run(['pct', 'exec', '107', '--', 'sh', '-c', SCRIPT + '; code=$?; rm -f /root/upload.tar.gz; exit $code'], capture_output=True, text=True)
+        done = True
+        self.send_response(200 if run.returncode == 0 else 500)
+        self.end_headers()
+        self.wfile.write((run.stdout + run.stderr).encode())
+
+
+server = http.server.HTTPServer((ADDRESS, PORT), Upload)
+server.timeout = 5
+end = time.time() + 180
+while not done and time.time() < end:
+    server.handle_request()
