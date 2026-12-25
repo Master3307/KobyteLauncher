@@ -84,13 +84,17 @@ function searchTags({ lang, basePath, path, description }: Page) {
   return tags.join('\n    ');
 }
 
+/** The sitemap standard allows the script only before the first page. */
 export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/css" href="/sitemap.css"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<xhtml:script src="/sitemap.js"/>
 ${pages
-  .filter((page) => page.basePath !== '/404')
-  .map(({ path, basePath }) => {
+  .filter((page) => page.lang === 'en' && page.basePath !== '/404')
+  .flatMap(({ basePath }) => {
     const links = languages(basePath).map(([code, url]) => `<xhtml:link rel="alternate" hreflang="${code}" href="${url}"/>`);
-    return `<url><loc>${siteUrl}${path}</loc>${links.join('')}</url>`;
+    // sitemap.css makes a column of each language, so always English, then German
+    return (['en', 'de'] as const).map((lang) => `<url><loc>${address(lang, basePath)}</loc>${links.join('')}</url>`);
   })
   .join('\n')}
 </urlset>

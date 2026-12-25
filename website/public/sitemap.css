@@ -1,0 +1,93 @@
+/* Makes /sitemap.xml readable for people. Colours as in src/base.css. Each page is there in English, then in German. */
+urlset {
+  color-scheme: light dark;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  align-content: start;
+  min-block-size: 100dvb;
+  max-inline-size: 70rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem);
+  background: light-dark(#ebebeb, #2e2e2e);
+  color: light-dark(#1b1b1b, #ffffff);
+  font: 1rem/1.5 'Open Sans', system-ui, sans-serif;
+}
+urlset::before {
+  content: 'Kobyte Launcher: Sitemap';
+  grid-column: 1 / -1;
+  order: -1;
+  padding-inline-start: 1.6em;
+  background: url('/favicon.svg') left center / 1.25em no-repeat;
+  font: 2.25rem/1.2 'Oswald', 'Arial Narrow', sans-serif;
+}
+urlset::after {
+  content: 'This list is for search engines. Every page is there in English and in German.';
+  grid-column: 1 / -1;
+  margin-block: 0.5rem 1.5rem;
+  color: light-dark(#3b3b3b, #cecece);
+}
+url {
+  order: 1;
+  padding: 0.45rem 1.25rem;
+  background: light-dark(#ffffff, #3b3b3b);
+  overflow-wrap: anywhere;
+}
+url:nth-last-of-type(-n + 2) {
+  padding-block-end: 1rem;
+}
+/* The first page of each language carries the heading of its column. */
+url:nth-of-type(-n + 2) {
+  border-block-start: 4px solid #f57900;
+}
+url:nth-of-type(-n + 2)::before {
+  content: 'English';
+  display: block;
+  margin-block: 0.75rem 0.5rem;
+  font: 1.5rem/1.2 'Oswald', 'Arial Narrow', sans-serif;
+}
+url:nth-of-type(2) {
+  border-color: #767676;
+}
+url:nth-of-type(2)::before {
+  content: 'Deutsch';
+}
+a {
+  color: light-dark(#7a3c00, #ffa64d);
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+}
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+span {
+  color: light-dark(#5e5e5e, #b0b0b0);
+}
+
+@media (width < 40rem), (max-device-width: 40rem) {
+  urlset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  urlset::before {
+    font-size: 1.625rem;
+  }
+  /* no room for the whole address */
+  span {
+    display: none;
+  }
+  /* first all English pages, then all German ones */
+  url:nth-of-type(even) {
+    order: 2;
+  }
+  url:nth-of-type(2) {
+    margin-block-start: 1.5rem;
+  }
+}
+/* An XML page can't ask phones for their real width, so they show it zoomed out. Everything here is in rem and grows along. */
+@media (max-device-width: 40rem) {
+  urlset {
+    font-size: 2.4rem;
+  }
+}

@@ -110,6 +110,11 @@ describe('pages', () => {
       expect(head.includes(`rel="canonical" href="https://kobyte.master3307.org${page.path}"`)).toBe(!isError);
       expect(map.includes(`<loc>https://kobyte.master3307.org${page.path}</loc>`)).toBe(!isError);
     }
+    expect(map.indexOf('<xhtml:script')).toBeLessThan(map.indexOf('<url>'));
+    for (const file of ['sitemap.css', 'sitemap.js']) {
+      expect(map).toContain(`"/${file}"`);
+      expect(existsSync(`public/${file}`), file).toBe(true);
+    }
     const data = renderPage(findPage('/de')!, index).match(/ld\+json">(.*?)<\/script>/)![1]!;
     expect(JSON.parse(data)).toMatchObject({ name: 'Kobyte Launcher', url: 'https://kobyte.master3307.org/de' });
     expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://kobyte.master3307.org/sitemap.xml');
