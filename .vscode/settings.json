@@ -8,7 +8,7 @@
         "editor.codeActionsOnSave": {
             "source.organizeImports": "explicit"
         },
-        "editor.detectIndentation": false,
+        "editor.detectIndentation": false
     },
     "[markdown]": {
         "editor.formatOnSave": false
@@ -26,14 +26,9 @@
         }
     ],
     "editor.wordWrapColumn": 120,
-    "editor.rulers": [
-        120
-    ],
+    "editor.rulers": [120],
     "java.import.gradle.wrapper.enabled": true,
-    "java.completion.filteredTypes": [
-        "java.awt.List",
-        "com.sun.*"
-    ],
+    "java.completion.filteredTypes": ["java.awt.List", "com.sun.*"],
     "java.codeGeneration.generateComments": true,
     "git.inputValidationLength": 100,
     "java.compile.nullAnalysis.mode": "automatic",
@@ -41,6 +36,6 @@
     "java.debug.settings.hotCodeReplace": "auto",
     "java.settings.url": ".vscode/settings.prefs",
     "java.format.settings.url": ".vscode/eclipse-formatter.xml",
-    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.configuration.updateBuildConfiguration": "automatic",
     "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx2G -Xms100m -Xlog:disable"
 }
