@@ -242,19 +242,24 @@
 }
 
 @keyframes colour-block {
+  /* mixes here as well, see cool-block. The last step too: left out, it would be the plain colour of the face */
   0% {
-    fill: var(--grey);
-    stroke: var(--grey);
+    fill: color-mix(in srgb, var(--grey), var(--grey));
+    stroke: color-mix(in srgb, var(--grey), var(--grey));
     animation-timing-function: ease-in;
   }
   38% {
-    fill: var(--hot);
-    stroke: var(--hot);
+    fill: color-mix(in srgb, var(--hot), var(--hot));
+    stroke: color-mix(in srgb, var(--hot), var(--hot));
   }
   52% {
-    fill: var(--bright);
-    stroke: var(--bright);
+    fill: color-mix(in srgb, var(--bright), var(--bright));
+    stroke: color-mix(in srgb, var(--bright), var(--bright));
     animation-timing-function: ease-out;
+  }
+  100% {
+    fill: color-mix(in srgb, var(--face), var(--face));
+    stroke: color-mix(in srgb, var(--face), var(--face));
   }
 }
 

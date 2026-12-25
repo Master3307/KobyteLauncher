@@ -99,6 +99,13 @@ describe('pages', () => {
     }
   });
 
+  it('only mix colours while the orange block rises, or browsers go through black', () => {
+    const css = readFileSync('src/components/BlockShow.css', 'utf8');
+    const rise = css.split('@keyframes colour-block {')[1]!.split('@keyframes')[0]!;
+    expect(rise).toContain('100% {');
+    for (const [, colour] of rise.matchAll(/(?:fill|stroke): (.*);/g)) expect(colour).toMatch(/^color-mix\(/);
+  });
+
   it('switch between light and dark in a way that survives the build', () => {
     expect(readFileSync('public/theme.js', 'utf8')).toContain('dataset.theme');
     for (const theme of ['light', 'dark'])
