@@ -20,6 +20,7 @@ package com.atlauncher.sync;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -152,9 +153,15 @@ public final class SyncRun {
         for (String key : remotes.keySet()) {
             // what this computer once had was deleted here on purpose
             if (!all.containsKey(key) && !state.known.containsKey(key)) {
-                SyncItem item = create.apply(key);
-                if (item != null) {
-                    all.put(key, item);
+                try {
+                    SyncItem item = create.apply(key);
+                    if (item != null) {
+                        all.put(key, item);
+                    }
+                } catch (InvalidPathException e) {
+                    // a name from Linux or macOS that Windows can't have, like "What?"
+                    LogManager.warn("Can't sync " + key + " to this computer: " + e.getReason());
+                    failed.add(key);
                 }
             }
         }

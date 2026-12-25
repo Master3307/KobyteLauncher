@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -125,16 +126,16 @@ public class SyncRunTest {
 
     @Test
     public void testChangesReachTheOtherComputer() throws IOException {
-        one.write("Größe 100%?.", "first");
+        one.write("Größe 100% +a", "first");
         assertEquals(1, one.sync().uploaded);
         assertTrue(server.files.size() > 1, "should be split into parts");
         assertEquals(1, two.sync().downloaded);
-        assertEquals("first", two.read("Größe 100%?."));
+        assertEquals("first", two.read("Größe 100% +a"));
 
-        two.write("Größe 100%?.", "changed by two");
+        two.write("Größe 100% +a", "changed by two");
         assertEquals(1, two.sync().uploaded);
         assertEquals(1, one.sync().downloaded);
-        assertEquals("changed by two", one.read("Größe 100%?."));
+        assertEquals("changed by two", one.read("Größe 100% +a"));
 
         SyncRun nothing = one.sync();
         assertEquals(0, nothing.uploaded + nothing.downloaded + nothing.conflicts.size());
@@ -203,6 +204,23 @@ public class SyncRunTest {
         one.sync();
         two.sync();
         assertEquals("start", two.read("World"));
+    }
+
+    @Test
+    public void testImpossibleNameDoesNotStopTheOthers() throws IOException {
+        one.write("A", "start");
+        one.write("What", "start");
+        one.sync();
+
+        SyncRun run = new SyncRun(server, SyncState.load(two.stateFile), folder.resolve("temp"), 100);
+        run.run(new ArrayList<>(), key -> {
+            if (key.equals("worlds/A")) {
+                throw new InvalidPathException("A?", "Illegal char");
+            }
+            return two.world(SyncItem.decode(key).get(1));
+        });
+        assertEquals(Arrays.asList("worlds/A"), run.failed);
+        assertEquals("start", two.read("What"));
     }
 
     @Test

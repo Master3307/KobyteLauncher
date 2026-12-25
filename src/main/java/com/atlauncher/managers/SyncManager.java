@@ -20,6 +20,7 @@ package com.atlauncher.managers;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,7 +98,12 @@ public final class SyncManager {
      * @return if a file that is only on the server has a place on this computer
      */
     public static boolean canGet(String key) {
-        return createItem(key) != null;
+        try {
+            return createItem(key) != null;
+        } catch (InvalidPathException e) {
+            // the sync tells the user that this name doesn't work here
+            return true;
+        }
     }
 
     /**
