@@ -12,7 +12,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 - Add a page on the website and an Android app to see and manage what is synced
 - Add a tray icon that works on Linux, also on Wayland, and can start your latest instances
 - Add a setting for the colour of the tray icon: automatic, coloured, white or black
-- The logo in the window, the tray and on the Packs page has the colours of the theme, or your own
+- The logo has the colours of the theme or your own: in the window, the tray, the start picture and more
 - Add a button that opens our website, next to the one for GitHub
 - Add a tab with our own packs to the Packs page
 - Cache Forge/NeoForge processing to save on memory and time during an install, up to 58% faster [#623]

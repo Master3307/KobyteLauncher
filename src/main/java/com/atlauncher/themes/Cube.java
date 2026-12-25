@@ -44,7 +44,6 @@ import com.atlauncher.utils.Utils;
 public final class Cube {
     private static final Color ORANGE = new Color(0xF57900);
     private static final Color GREY = new Color(0x6A6A6A);
-    /** Not the splash screen: Java shows it itself before there is a theme. */
     private static final List<String> PICTURES = Arrays.asList("/assets/image/icon.png", "/assets/image/icon-osx.png",
         "/assets/image/default-image.png", "/assets/image/modpack-platform/kobyte.png");
     private static final Map<String, ImageIcon> ICONS = new ConcurrentHashMap<>();

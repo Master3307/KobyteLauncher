@@ -17,35 +17,41 @@
  */
 package com.atlauncher.gui;
 
+import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.SystemTray;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 
-import javax.annotation.Nullable;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JWindow;
+import javax.swing.UIManager;
 
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
+import com.atlauncher.constants.Constants;
 import com.atlauncher.network.Analytics;
-import com.atlauncher.utils.Utils;
+import com.atlauncher.themes.Cube;
 
 /**
  * The splash screen which shows when the launcher is started up and is loading it's stuff.
  */
 public class SplashScreen extends JWindow {
-    private final @Nullable BufferedImage img = Utils.getImage("splash-screen.png");
+    private static final int WIDTH = 576;
+    private static final int HEIGHT = 192;
+    private static final int TEXT_WIDTH = 312;
+
+    private final Image cube = Cube.getIcon(128).getImage();
     private final ContextMenu CONTEXT_MENU = new ContextMenu();
 
     public SplashScreen() {
         this.setLayout(null);
-        if (img != null) {
-            this.setSize(img.getWidth(), img.getHeight());
-        }
+        this.setSize(WIDTH, HEIGHT);
         this.setLocationRelativeTo(null);
         this.addMouseListener(new MouseAdapter() {
             @Override
@@ -60,9 +66,20 @@ public class SplashScreen extends JWindow {
 
     @Override
     public void paint(Graphics g) {
-        if (img != null) {
-            g.drawImage(img, 0, 0, this.getWidth(), this.getHeight(), null);
-        }
+        // drawn here, so that it has the colours of the theme
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setColor(UIManager.getColor("Panel.background"));
+        g2.fillRect(0, 0, WIDTH, HEIGHT);
+        g2.setColor(Cube.getBlock());
+        g2.fillRect(0, HEIGHT - 4, WIDTH, 4);
+        g2.drawImage(cube, 57, 32, null);
+        g2.setColor(UIManager.getColor("Panel.foreground"));
+        Font font = App.THEME.getTabFont();
+        g2.setFont(font.deriveFont(font.getSize2D() * TEXT_WIDTH
+            / g2.getFontMetrics(font).stringWidth(Constants.LAUNCHER_NAME)));
+        g2.drawString(Constants.LAUNCHER_NAME, 206, 112);
     }
 
     /**
