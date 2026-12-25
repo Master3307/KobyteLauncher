@@ -17,17 +17,20 @@
  */
 package com.atlauncher.viewmodel.impl;
 
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 import javax.annotation.Nonnull;
 
+import com.atlauncher.App;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.Contributor;
-import com.atlauncher.graphql.GetLauncherContributorsQuery;
-import com.atlauncher.network.GraphqlClient;
+import com.atlauncher.Gsons;
+import com.atlauncher.managers.LogManager;
 import com.atlauncher.utils.Java;
 import com.atlauncher.utils.OS;
 import com.atlauncher.viewmodel.base.IAboutTabViewModel;
@@ -42,24 +45,12 @@ public class AboutTabViewModel implements IAboutTabViewModel {
     private String info = null;
 
     public AboutTabViewModel() {
-        // Load up contributors as soon as the view model is created.
-        // This will always take longer then rendering the UI.
-        GraphqlClient.call(
-            new GetLauncherContributorsQuery(),
-            1,
-            TimeUnit.DAYS,
-            this::onContributorsResponse
-        );
-    }
-
-    private void onContributorsResponse(GetLauncherContributorsQuery.Data response) {
-        contributorsSubject.onNext(
-            response.about()
-                .contributors()
-                .stream()
-                .map(contributor -> new Contributor(contributor.name(), contributor.url(), contributor.avatarUrl()))
-                .collect(Collectors.toList())
-        );
+        try (InputStreamReader reader = new InputStreamReader(
+            App.class.getResourceAsStream("/contributors.json"), StandardCharsets.UTF_8)) {
+            contributorsSubject.onNext(Arrays.asList(Gsons.DEFAULT.fromJson(reader, Contributor[].class)));
+        } catch (IOException e) {
+            LogManager.logStackTrace("Failed to read the contributors", e);
+        }
     }
 
     @Nonnull

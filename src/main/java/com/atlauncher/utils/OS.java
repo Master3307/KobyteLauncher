@@ -51,7 +51,6 @@ import java.util.stream.Collectors;
 import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.constants.Constants;
-import com.atlauncher.graphql.type.LauncherInstallMethod;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.network.Analytics;
@@ -744,117 +743,6 @@ public enum OS {
 
     public static boolean usingExe() {
         return getRunningProgramPath().getFileName().toString().endsWith("exe");
-    }
-
-    public static LauncherInstallMethod getInstallMethod() {
-        if (isWindows()) {
-            Path path = getRunningProgramPath();
-
-            if (path.getFileName().toString().endsWith("exe")) {
-                if (usedInstaller()) {
-                    return LauncherInstallMethod.WINDOWS_SETUP;
-                }
-
-                return LauncherInstallMethod.WINDOWS_PORTABLE;
-            }
-
-            if (path.getFileName().toString().endsWith("jar")) {
-                return LauncherInstallMethod.WINDOWS_JAR;
-            }
-
-            if (Files.isDirectory(path)) {
-                return LauncherInstallMethod.WINDOWS_SOURCE;
-            }
-
-            return LauncherInstallMethod.WINDOWS_UNKNOWN;
-        } else if (isMac()) {
-            if (isUsingMacApp()) {
-                return LauncherInstallMethod.MAC_APP;
-            }
-
-            Path path = getRunningProgramPath();
-
-            if (path.getFileName().toString().endsWith("jar")) {
-                return LauncherInstallMethod.MAC_JAR;
-            }
-
-            if (Files.isDirectory(path)) {
-                return LauncherInstallMethod.MAC_SOURCE;
-            }
-
-            return LauncherInstallMethod.MAC_UNKNOWN;
-        } else {
-            if (isUsingFlatpak()) {
-                return LauncherInstallMethod.LINUX_FLATPAK;
-            }
-
-            if (App.installMethod != null) {
-                if (App.installMethod.equalsIgnoreCase("deb")) {
-                    return LauncherInstallMethod.LINUX_DEB;
-                }
-
-                if (App.installMethod.equalsIgnoreCase("rpm")) {
-                    return LauncherInstallMethod.LINUX_RPM;
-                }
-
-                if (App.installMethod.equalsIgnoreCase("aur")) {
-                    return LauncherInstallMethod.LINUX_AUR;
-                }
-
-                if (App.installMethod.equalsIgnoreCase("aur-bin")) {
-                    return LauncherInstallMethod.LINUX_AUR_BIN;
-                }
-
-                return LauncherInstallMethod.LINUX_UNKNOWN;
-            }
-
-            Path path = getRunningProgramPath();
-
-            if (path.getFileName().toString().endsWith("jar")) {
-                return LauncherInstallMethod.LINUX_JAR;
-            }
-
-            if (Files.isDirectory(path)) {
-                return LauncherInstallMethod.LINUX_SOURCE;
-            }
-
-            return LauncherInstallMethod.LINUX_UNKNOWN;
-        }
-    }
-
-    public static String getInstallMethodForAnalytics() {
-        switch (getInstallMethod()) {
-            case LINUX_AUR:
-                return "AUR";
-            case LINUX_AUR_BIN:
-                return "AUR_BIN";
-            case LINUX_DEB:
-                return "DEB";
-            case LINUX_FLATPAK:
-                return "FLATPAK";
-            case LINUX_RPM:
-                return "RPM";
-            case MAC_APP:
-                return "MAC_APP";
-            case WINDOWS_JAR:
-            case LINUX_JAR:
-            case MAC_JAR:
-                return "JAR";
-            case WINDOWS_PORTABLE:
-                return "EXE";
-            case WINDOWS_SETUP:
-                return "WINDOWS_SETUP";
-            case LINUX_SOURCE:
-            case MAC_SOURCE:
-            case WINDOWS_SOURCE:
-                return "SOURCE";
-            default:
-            case $UNKNOWN:
-            case WINDOWS_UNKNOWN:
-            case MAC_UNKNOWN:
-            case LINUX_UNKNOWN:
-                return "UNKNOWN";
-        }
     }
 
     public static boolean usedInstaller() {

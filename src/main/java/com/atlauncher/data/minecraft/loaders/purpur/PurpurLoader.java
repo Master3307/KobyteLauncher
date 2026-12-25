@@ -23,19 +23,17 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import com.atlauncher.FileSystem;
 import com.atlauncher.Network;
 import com.atlauncher.data.minecraft.Arguments;
 import com.atlauncher.data.minecraft.Library;
 import com.atlauncher.data.minecraft.loaders.Loader;
+import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
-import com.atlauncher.graphql.GetPurpurLoaderVersionsForMinecraftVersionQuery;
-import com.atlauncher.managers.ConfigManager;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Download;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.workers.InstanceInstaller;
 
 import okhttp3.OkHttpClient;
@@ -131,20 +129,7 @@ public class PurpurLoader implements Loader {
     }
 
     public static List<LoaderVersion> getChoosableVersions(String minecraft) {
-        GetPurpurLoaderVersionsForMinecraftVersionQuery.Data response = GraphqlClient
-                .callAndWait(new GetPurpurLoaderVersionsForMinecraftVersionQuery(minecraft));
-
-        if (response == null) {
-            return new ArrayList<>();
-        }
-
-        List<String> disabledVersions = ConfigManager.getConfigItem("loaders.purpur.disabledVersions",
-                new ArrayList<>());
-
-        return response.loaderVersions().purpur().stream()
-                .filter(fv -> !disabledVersions.contains(Integer.toString(fv.build())))
-                .map(version -> new LoaderVersion(Integer.toString(version.build()), false, "Purpur"))
-                .collect(Collectors.toList());
+        return LoaderVersions.getChoosable(LoaderType.PURPUR, minecraft);
     }
 
     @Override

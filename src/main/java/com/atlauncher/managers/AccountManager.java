@@ -196,7 +196,6 @@ public class AccountManager {
             SELECTED_ACCOUNT.onNext(Optional.of(account));
             App.settings.lastAccount = account.username;
         }
-        App.launcher.refreshPacksBrowserPanel();
         App.settings.save();
     }
 

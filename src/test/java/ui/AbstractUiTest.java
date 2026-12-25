@@ -109,21 +109,9 @@ public class AbstractUiTest extends AssertJSwingTestCaseTemplate {
     }
 
     private void setupHttpMocks() {
-        // files.json
-        MockHelper.mockFilesJson(mockServer);
-
-        // files to download
-        MockHelper.mockFileResponse(mockServer, "newnews.json");
-        MockHelper.mockFileResponse(mockServer, "runtimes.json");
-        MockHelper.mockFileResponse(mockServer, "users.json");
-        MockHelper.mockFileResponse(mockServer, "packsnew.json");
-        MockHelper.mockFileResponse(mockServer, "version.json");
-        MockHelper.mockFileResponse(mockServer, "config.json");
-        MockHelper.mockFileResponse(mockServer, "minecraft_versions.json");
-        MockHelper.mockFileResponse(mockServer, "java_runtimes.json");
-        MockHelper.mockFileResponse(mockServer, "lwjgl.json");
-
         // files from Minecraft servers
+        MockHelper.mockJson(mockServer, "GET", "launchermeta.mojang.com", "/mc/game/version_manifest_v2.json",
+                "version_manifest_v2.json");
         MockHelper.mockJson(mockServer, "GET", "launchermeta.mojang.com",
                 "/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json", "java_runtimes.json");
     }

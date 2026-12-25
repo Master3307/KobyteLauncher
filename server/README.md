@@ -3,7 +3,8 @@
 Container 107 on the Proxmox host serves <https://kobyte.master3307.org>: the website, all launcher versions and sync.
 Everything that has to last is on the emergency HDD in `/mnt/emergency-hdd/Kobyte`, connected as `/srv/kobyte`:
 
--   `files/`: every launcher version, made by `scripts/release.mjs`
+-   `files/`: every launcher version, made by `scripts/release.mjs`, and in `files/launcher/` a few files that very old
+    Minecraft versions need
 -   `sync/`: the database and the files of people who use sync
 
 ## Update it
@@ -12,7 +13,7 @@ From the home network. Each command prints a line to run on the Proxmox host.
 
 ```sh
 server/deploy/deploy.sh         # website and sync server
-server/deploy/deploy.sh files   # launcher versions from release/
+server/deploy/deploy.sh files   # launcher versions, and files for old Minecraft versions, from release/
 ```
 
 ## Sync

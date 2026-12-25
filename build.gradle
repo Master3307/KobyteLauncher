@@ -28,7 +28,6 @@ plugins {
     id 'de.undercouch.download' version '5.6.0'
     id 'com.github.johnrengelman.shadow' version '8.1.1'
     id 'com.github.ben-manes.versions' version '0.52.0'
-    id 'com.apollographql.apollo' version '2.5.14' // Cannot update past 2.x.x as Kotlin is required
     id 'net.ltgt.errorprone' version '4.1.0'
 }
 
@@ -111,11 +110,6 @@ dependencies {
     // Log4J
     implementation 'org.apache.logging.log4j:log4j-api:2.24.3'
     implementation 'org.apache.logging.log4j:log4j-core:2.24.3'
-
-    // Apollo GraphQL (Cannot update past 2.x.x as Kotlin is required)
-    implementation 'com.apollographql.apollo:apollo-runtime:2.5.14'
-    implementation 'com.apollographql.apollo:apollo-http-cache:2.5.14'
-    implementation 'com.apollographql.apollo:apollo-rx3-support:2.5.14'
 
     // RxJava
     implementation("io.reactivex.rxjava3:rxjava:3.1.10")
@@ -231,14 +225,6 @@ tasks.withType(AbstractArchiveTask).configureEach {
     tasks.named(name).configure { enabled = false }
 }
 
-apollo {
-    customTypeMapping = [
-        "ID"      : "java.lang.String",
-        "DateTime": "java.util.Date"
-    ]
-    packageName = "com.atlauncher.graphql"
-}
-
 gettext {
     translations {
         srcDir = 'src'
@@ -263,7 +249,6 @@ license {
     include '**/*.java'
     exclude 'io/github/**/*.java'
     exclude 'net/minecraft/**/*.java'
-    exclude 'com/atlauncher/graphql/**/*.java'
     exclude 'com/atlauncher/gui/layouts/WrapLayout.java'
     exclude 'com/atlauncher/gui/WheelScrollLayerUI.java'
     newLine = false

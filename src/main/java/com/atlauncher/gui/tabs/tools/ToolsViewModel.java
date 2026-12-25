@@ -19,9 +19,9 @@ package com.atlauncher.gui.tabs.tools;
 
 import java.io.File;
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -30,7 +30,6 @@ import com.atlauncher.constants.Constants;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
-import com.atlauncher.network.Download;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
@@ -96,187 +95,34 @@ public class ToolsViewModel {
         }
     }
 
-    private final String[] HOSTS = { "authserver.mojang.com", "session.minecraft.net", "libraries.minecraft.net",
-        "launchermeta.mojang.com", "launcher.mojang.com", Constants.API_HOST, Constants.PASTE_HOST,
-        Constants.DOWNLOAD_HOST, Constants.FABRIC_HOST, Constants.LEGACY_FABRIC_HOST, Constants.NEOFORGE_HOST,
-        Constants.FORGE_HOST,
-        Constants.QUILT_HOST, Constants.CURSEFORGE_CORE_API_HOST, Constants.MODRINTH_HOST,
-        Constants.FTB_HOST };
+    private final String[] HOSTS = { Constants.DOWNLOAD_HOST, "launchermeta.mojang.com", "libraries.minecraft.net",
+        "api.minecraftservices.com", "login.microsoftonline.com", Constants.CURSEFORGE_CORE_API_HOST,
+        Constants.MODRINTH_HOST, Constants.FTB_HOST, Constants.TECHNIC_HOST, Constants.FABRIC_HOST,
+        Constants.FORGE_HOST, Constants.LEGACY_FABRIC_HOST, Constants.NEOFORGE_HOST, Constants.QUILT_HOST };
 
     public int hostsLength() {
         return HOSTS.length;
     }
 
-    public void runNetworkChecker(Consumer<Void> onTaskComplete, Consumer<Void> onFail, Consumer<Void> onSuccess) {
+    /**
+     * Writes the results to the log, nothing is sent anywhere.
+     */
+    public void runNetworkChecker(Consumer<Void> onTaskComplete) {
         Analytics.trackEvent(AnalyticsEvent.forToolRun("network_checker"));
-        StringBuilder results = new StringBuilder();
 
-        // Connection to CDN
-        results.append("Ping results to " + Constants.DOWNLOAD_HOST + " was ")
-            .append(Utils.pingAddress(Constants.DOWNLOAD_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.DOWNLOAD_HOST + " was ")
-            .append(Utils.traceRoute(Constants.DOWNLOAD_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to ATLauncher API
-        results.append("Ping results to " + Constants.API_HOST + " was ")
-            .append(Utils.pingAddress(Constants.API_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.API_HOST + " was ")
-            .append(Utils.traceRoute(Constants.API_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to CurseForge Core API
-        results.append("Ping results to " + Constants.CURSEFORGE_CORE_API_HOST + " was ")
-            .append(Utils.pingAddress(Constants.CURSEFORGE_CORE_API_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.CURSEFORGE_CORE_API_HOST + " was ")
-            .append(Utils.traceRoute(Constants.CURSEFORGE_CORE_API_HOST))
-            .append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to Modrinth API
-        results.append("Ping results to " + Constants.MODRINTH_HOST + " was ")
-            .append(Utils.pingAddress(Constants.MODRINTH_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.MODRINTH_HOST + " was ")
-            .append(Utils.traceRoute(Constants.MODRINTH_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to FTB API
-        results.append("Ping results to " + Constants.FTB_HOST + " was ")
-            .append(Utils.pingAddress(Constants.FTB_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.FTB_HOST + " was ")
-            .append(Utils.traceRoute(Constants.FTB_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to Fabric CDN
-        results.append("Ping results to " + Constants.FABRIC_HOST + " was ")
-            .append(Utils.pingAddress(Constants.FABRIC_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.FABRIC_HOST + " was ")
-            .append(Utils.traceRoute(Constants.FABRIC_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to Forge CDN
-        results.append("Ping results to " + Constants.FORGE_HOST + " was ")
-            .append(Utils.pingAddress(Constants.FORGE_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.FORGE_HOST + " was ")
-            .append(Utils.traceRoute(Constants.FORGE_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to Legacy Fabric CDN
-        results.append("Ping results to " + Constants.LEGACY_FABRIC_HOST + " was ")
-            .append(Utils.pingAddress(Constants.LEGACY_FABRIC_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.LEGACY_FABRIC_HOST + " was ")
-            .append(Utils.traceRoute(Constants.LEGACY_FABRIC_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to NeoForge CDN
-        results.append("Ping results to " + Constants.NEOFORGE_HOST + " was ")
-            .append(Utils.pingAddress(Constants.NEOFORGE_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.NEOFORGE_HOST + " was ")
-            .append(Utils.traceRoute(Constants.NEOFORGE_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Connection to Quilt CDN
-        results.append("Ping results to " + Constants.QUILT_HOST + " was ")
-            .append(Utils.pingAddress(Constants.QUILT_HOST));
-        onTaskComplete.accept(null);
-
-        results.append("Tracert to " + Constants.QUILT_HOST + " was ")
-            .append(Utils.traceRoute(Constants.QUILT_HOST)).append("\n\n----------------\n\n");
-        onTaskComplete.accept(null);
-
-        // Resolution of key services
         for (String host : HOSTS) {
+            String addresses;
+
             try {
-                String resolvedHosts = Arrays.stream(InetAddress.getAllByName(host))
-                    .map(InetAddress::getHostAddress).collect(Collectors.joining(", "));
-                results.append("Resolution of ").append(host).append(" was ").append(resolvedHosts)
-                    .append("\n\n");
-            } catch (Exception e1) {
-                results.append("Resolution of ").append(host).append(" failed: ").append(e1.toString())
-                    .append("\n\n");
+                addresses = Arrays.stream(InetAddress.getAllByName(host)).map(InetAddress::getHostAddress)
+                    .collect(Collectors.joining(", "));
+            } catch (UnknownHostException e) {
+                addresses = "not found";
             }
 
+            LogManager.info(String.format("Network test of %s%nAddresses: %s%nPing: %s%nRoute: %s", host, addresses,
+                Utils.pingAddress(host), Utils.traceRoute(host)));
             onTaskComplete.accept(null);
-        }
-
-        results.append("----------------\n\n");
-
-        // Response Code Test
-        try {
-            results.append(String.format(Locale.ENGLISH, "Response code to %s was %d\n\n----------------\n\n",
-                Constants.DOWNLOAD_SERVER,
-                Download.build()
-                    .setUrl(String.format("%s/launcher/json/files.json", Constants.DOWNLOAD_SERVER))
-                    .getResponseCode()));
-        } catch (Exception e1) {
-            results.append(String.format("Exception thrown when connecting to %s\n\n----------------\n\n",
-                Constants.DOWNLOAD_SERVER));
-            results.append(e1);
-        }
-        onTaskComplete.accept(null);
-
-        // Ping Pong Test
-        results.append(String.format("Response to ping on %s was %s\n\n----------------\n\n",
-            Constants.DOWNLOAD_SERVER,
-            Download.build().setUrl(String.format("%s/ping", Constants.DOWNLOAD_SERVER)).asString()));
-        onTaskComplete.accept(null);
-
-        // Speed Test
-        File file = FileSystem.TEMP.resolve("100MB.bin").toFile();
-        if (file.exists()) {
-            Utils.delete(file);
-        }
-        long started = System.currentTimeMillis();
-        try {
-            Download.build().setUrl(String.format("%s/100MB.bin", Constants.DOWNLOAD_SERVER))
-                .downloadTo(file.toPath()).downloadFile();
-            long timeTaken = System.currentTimeMillis() - started;
-            float bps = file.length() / (timeTaken / 1000);
-            float kbps = bps / 1024;
-            float mbps = kbps / 1024;
-            String speed = (mbps < 1
-                ? (kbps < 1 ? String.format(Locale.ENGLISH, "%.2f B/s", bps)
-                : String.format(Locale.ENGLISH, "%.2f KB/s", kbps))
-                : String.format(Locale.ENGLISH, "%.2f MB/s", mbps));
-            results.append(
-                String.format(Locale.ENGLISH,
-                    "Download speed to %s was %s, taking %.2f seconds to download 100MB",
-                    Constants.DOWNLOAD_SERVER, speed, (timeTaken / 1000.0)));
-        } catch (Exception e2) {
-            results.append(
-                String.format("Exception thrown when downloading 100MB.bin from %s\n\n----------------\n\n",
-                    Constants.DOWNLOAD_SERVER));
-            results.append(e2);
-        }
-        onTaskComplete.accept(null);
-
-        String result = Utils.uploadPaste(Constants.LAUNCHER_NAME + " Network Test Log", results.toString());
-        if (result != null && result.contains(Constants.PASTE_CHECK_URL)) {
-            LogManager.info("Network Test has finished running, you can view the results at " + result);
-            onTaskComplete.accept(null);
-            onSuccess.accept(null);
-        } else {
-            LogManager.error("Network Test failed to submit");
-            onTaskComplete.accept(null);
-            onFail.accept(null);
         }
     }
 

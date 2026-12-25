@@ -68,28 +68,14 @@ public class Constants {
     // where crash reports go, for users who turn them on; while empty, nothing is sent and the setting is greyed out
     public static final String SENTRY_DSN = "";
 
-    // Launcher domains, endpoints, etc
-    private static final String DEFAULT_BASE_LAUNCHER_PROTOCOL = "https://";
-    private static final String DEFAULT_BASE_LAUNCHER_DOMAIN = "atlauncher.com";
+    // where users can upload their log, only when they press the button
+    public static final String PASTE_API_URL = "https://api.mclo.gs/1/log";
+    public static final String PASTE_HOST = "api.mclo.gs";
 
-    public static String BASE_LAUNCHER_PROTOCOL = DEFAULT_BASE_LAUNCHER_PROTOCOL;
-    public static String BASE_LAUNCHER_DOMAIN = DEFAULT_BASE_LAUNCHER_DOMAIN;
-    public static String API_BASE_URL = DEFAULT_BASE_LAUNCHER_PROTOCOL + "api." + DEFAULT_BASE_LAUNCHER_DOMAIN
-        + "/v1/launcher/";
-    public static String GRAPHQL_ENDPOINT = DEFAULT_BASE_LAUNCHER_PROTOCOL + "api." + DEFAULT_BASE_LAUNCHER_DOMAIN
-        + "/v2/graphql";
-    public static String API_HOST = "api." + DEFAULT_BASE_LAUNCHER_DOMAIN;
-    public static String PASTE_CHECK_URL = DEFAULT_BASE_LAUNCHER_PROTOCOL + "paste." + DEFAULT_BASE_LAUNCHER_DOMAIN;
-    public static String PASTE_HOST = "paste." + DEFAULT_BASE_LAUNCHER_DOMAIN;
-    public static String SERVERS_LIST_PACK = DEFAULT_BASE_LAUNCHER_PROTOCOL + DEFAULT_BASE_LAUNCHER_DOMAIN
-        + "/servers/list/pack";
-    public static String PASTE_API_URL = DEFAULT_BASE_LAUNCHER_PROTOCOL + "paste." + DEFAULT_BASE_LAUNCHER_DOMAIN
-        + "/api/create-v2";
-
-    // CDN domains, endpoints, etc
+    // The few files that nobody else offers any more: libraries of old Forge versions and a fixed Log4j
     private static final String DEFAULT_BASE_CDN_PROTOCOL = "https://";
-    private static final String DEFAULT_BASE_CDN_DOMAIN = "download.nodecdn.net";
-    public static final String BASE_CDN_PATH = "/containers/atl";
+    private static final String DEFAULT_BASE_CDN_DOMAIN = "kobyte.master3307.org";
+    public static final String BASE_CDN_PATH = "/files/launcher";
 
     public static String BASE_CDN_PROTOCOL = DEFAULT_BASE_CDN_PROTOCOL;
     public static String BASE_CDN_DOMAIN = DEFAULT_BASE_CDN_DOMAIN;
@@ -147,24 +133,31 @@ public class Constants {
     // Forge domains, endpoints, etc
     public static final String FORGE_MAVEN = "https://maven.minecraftforge.net/net/minecraftforge/forge";
     public static final String FORGE_PROMOTIONS_FILE = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json";
+    public static final String FORGE_VERSIONS_FILE = "https://files.minecraftforge.net/net/minecraftforge/forge/maven-metadata.json";
     public static final String FORGE_MAVEN_BASE = "https://maven.minecraftforge.net/";
     public static final String FORGE_HOST = "maven.minecraftforge.net";
     public static final String FORGE_OLD_MAVEN_BASE = "https://files.minecraftforge.net/maven/";
 
     // Fabric domains, endpoints, etc
     public static final String FABRIC_MAVEN = "https://maven.fabricmc.net/";
+    public static final String FABRIC_META = "https://meta.fabricmc.net/v2/";
     public static final String FABRIC_HOST = "maven.fabricmc.net";
 
     // Legacy Fabric domains, endpoints, etc
     public static final String LEGACY_FABRIC_MAVEN = "https://maven.legacyfabric.net/";
+    public static final String LEGACY_FABRIC_META = "https://meta.legacyfabric.net/v2/";
     public static final String LEGACY_FABRIC_HOST = "maven.legacyfabric.net";
 
     // NeoForge domains, endpoints, etc
     public static final String NEOFORGE_MAVEN = "https://maven.neoforged.net/releases/";
+    public static final String NEOFORGE_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/";
     public static final String NEOFORGE_HOST = "maven.neoforged.net";
 
     // Quilt domains, endpoints, etc
     public static final String QUILT_MAVEN = "https://maven.quiltmc.org/repository/release/";
+    public static final String QUILT_META = "https://meta.quiltmc.org/v3/";
+    public static final String PAPER_META = "https://fill.papermc.io/v3/projects/paper/versions/";
+    public static final String PURPUR_META = "https://api.purpurmc.org/v2/purpur/";
     public static final String QUILT_HOST = "maven.quiltmc.org";
 
     // Minecraft domains, endpoints, etc
@@ -178,7 +171,8 @@ public class Constants {
     public static final int MINECRAFT_DEFAULT_SERVER_PORT = 25565;
 
     // Misc
-    public static final String LEGACY_JAVA_FIXER_URL = "https://cdn.atlcdn.net/legacyjavafixer-1.0.jar";
+    public static final String LEGACY_JAVA_FIXER_URL = DEFAULT_BASE_CDN_PROTOCOL + DEFAULT_BASE_CDN_DOMAIN
+        + BASE_CDN_PATH + "/legacyjavafixer-1.0.jar";
     public static final String LEGACY_JAVA_FIXER_MD5 = "12c337cb2445b56b097e7c25a5642710";
     public static final String[] DATE_FORMATS = { "dd/MM/yyyy", "MM/dd/yyyy", "yyyy/MM/dd", "dd MMMM yyyy",
         "dd-MM-yyyy", "MM-dd-yyyy", "yyyy-MM-dd" };
@@ -219,19 +213,6 @@ public class Constants {
     public static final String MICROSOFT_MINECRAFT_LOGIN_URL = "https://api.minecraftservices.com/launcher/login";
     public static final String MICROSOFT_MINECRAFT_PROFILE_URL = "https://api.minecraftservices.com/minecraft/profile";
     public static final String MICROSOFT_MINECRAFT_ENTITLEMENTS_URL = "https://api.minecraftservices.com/entitlements/license";
-
-    public static void setBaseLauncherDomain(String baseLauncherDomain) {
-        String host = baseLauncherDomain.replace("https://", "").replace("http://", "");
-
-        BASE_LAUNCHER_PROTOCOL = baseLauncherDomain.startsWith("https://") ? "https://" : "http://";
-        BASE_LAUNCHER_DOMAIN = host;
-        API_BASE_URL = BASE_LAUNCHER_PROTOCOL + "api." + host + "/v1/launcher/";
-        API_HOST = "api." + host;
-        PASTE_CHECK_URL = BASE_LAUNCHER_PROTOCOL + "paste." + host;
-        PASTE_HOST = "paste." + host;
-        SERVERS_LIST_PACK = BASE_LAUNCHER_PROTOCOL + host + "/servers/list/pack";
-        PASTE_API_URL = BASE_LAUNCHER_PROTOCOL + "paste." + host + "/api/create-v2";
-    }
 
     public static void setBaseCdnDomain(String baseCdnDomain) {
         String host = baseCdnDomain.replace("https://", "").replace("http://", "");

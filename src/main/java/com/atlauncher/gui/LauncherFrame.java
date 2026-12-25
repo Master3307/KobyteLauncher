@@ -37,12 +37,10 @@ import javax.swing.WindowConstants;
 import com.atlauncher.App;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
-import com.atlauncher.data.Pack;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
 import com.atlauncher.evnt.manager.TabChangeManager;
 import com.atlauncher.gui.components.LauncherBottomBar;
-import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.gui.tabs.AboutTab;
 import com.atlauncher.gui.tabs.CreatePackTab;
 import com.atlauncher.gui.tabs.InstancesTab;
@@ -51,11 +49,8 @@ import com.atlauncher.gui.tabs.ServersTab;
 import com.atlauncher.gui.tabs.SettingsTab;
 import com.atlauncher.gui.tabs.Tab;
 import com.atlauncher.gui.tabs.accounts.AccountsTab;
-import com.atlauncher.gui.tabs.news.NewsTab;
 import com.atlauncher.gui.tabs.tools.ToolsTab;
-import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.managers.PackManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.utils.Utils;
@@ -123,23 +118,6 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
 
         RelocalizationManager.addListener(this);
 
-        if (App.packToInstall != null) {
-            Pack pack = PackManager.getPackBySafeName(App.packToInstall);
-
-            if (pack != null && pack.isSemiPublic() && !PackManager.canViewSemiPublicPackByCode(pack.getCode())) {
-                LogManager.error("Error automatically installing " + pack.getName() + " as you don't have the "
-                        + "pack added to the launcher!");
-            } else {
-                if (AccountManager.getSelectedAccount() == null || pack == null) {
-                    LogManager
-                            .error("Error automatically installing " + (pack == null ? "pack" : pack.getName()) + "!");
-                } else {
-                    InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(pack);
-                    instanceInstallerDialog.setVisible(true);
-                }
-            }
-        }
-
         addComponentListener(new ComponentAdapter() {
 
             @Override
@@ -170,11 +148,6 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
     private void setupTabs() {
         tabbedPane = new JTabbedPane(JTabbedPane.RIGHT);
         tabbedPane.setName("mainTabs");
-
-        PerformanceManager.start("newsTab");
-        NewsTab newsTab = new NewsTab();
-        this.tabs.put(UIConstants.LAUNCHER_NEWS_TAB, newsTab);
-        PerformanceManager.end("newsTab");
 
         PerformanceManager.start("createPackTab");
         CreatePackTab createPackTab = new CreatePackTab();

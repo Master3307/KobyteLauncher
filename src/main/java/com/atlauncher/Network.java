@@ -31,14 +31,12 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
-import com.apollographql.apollo.ApolloClientAwarenessInterceptor;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.interfaces.NetworkProgressable;
 import com.atlauncher.listener.ProgressListener;
 import com.atlauncher.network.DebugLoggingInterceptor;
 import com.atlauncher.network.ErrorReportingInterceptor;
 import com.atlauncher.network.UserAgentInterceptor;
-import com.atlauncher.utils.OS;
 import com.atlauncher.utils.ProgressResponseBody;
 
 import okhttp3.Cache;
@@ -51,17 +49,10 @@ public final class Network {
     public static final Cache CACHE = new Cache(FileSystem.HTTP_CACHE.toFile(), 100 * 1024 * 1024); // 100MB cache
 
     public static OkHttpClient CLIENT;
-    public static OkHttpClient GRAPHQL_CLIENT;
     public static OkHttpClient CACHED_CLIENT;
 
     public static final String USER_AGENT = String.format(
             "%s/%s (+%s)", Constants.LAUNCHER_ID, Constants.VERSION.toStringForUserAgent(),
-            Constants.LAUNCHER_WEBSITE);
-
-    public static final String API_USER_AGENT = String.format(
-            "%s/%s [%s/%s] (+%s)", Constants.LAUNCHER_ID, Constants.VERSION.toStringForLogging(),
-            Constants.VERSION.getSha1Revision(),
-            OS.getInstallMethod().toString(),
             Constants.LAUNCHER_WEBSITE);
 
     static {
@@ -79,20 +70,11 @@ public final class Network {
 
         CLIENT = baseClient;
 
-        GRAPHQL_CLIENT = baseClient.newBuilder()
-                .addInterceptor(
-                        new ApolloClientAwarenessInterceptor("Launcher", Constants.VERSION.toStringForLogging()))
-                .build();
-
         CACHED_CLIENT = baseClient.newBuilder().cache(CACHE).build();
     }
 
     public static void setConnectionTimeouts() {
         CLIENT = CLIENT.newBuilder().connectTimeout(App.settings.connectionTimeout, TimeUnit.SECONDS)
-                .readTimeout(App.settings.connectionTimeout, TimeUnit.SECONDS)
-                .writeTimeout(App.settings.connectionTimeout, TimeUnit.SECONDS).build();
-
-        GRAPHQL_CLIENT = GRAPHQL_CLIENT.newBuilder().connectTimeout(App.settings.connectionTimeout, TimeUnit.SECONDS)
                 .readTimeout(App.settings.connectionTimeout, TimeUnit.SECONDS)
                 .writeTimeout(App.settings.connectionTimeout, TimeUnit.SECONDS).build();
 
@@ -122,9 +104,6 @@ public final class Network {
         CLIENT = CLIENT.newBuilder().sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager())
                 .build();
 
-        GRAPHQL_CLIENT = GRAPHQL_CLIENT.newBuilder()
-                .sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager()).build();
-
         CACHED_CLIENT = CACHED_CLIENT.newBuilder()
                 .sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager()).build();
     }
@@ -153,10 +132,6 @@ public final class Network {
             final SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
 
             CLIENT = CLIENT.newBuilder().sslSocketFactory(sslSocketFactory, (X509TrustManager) trustAllCerts[0])
-                    .hostnameVerifier((hostname, session) -> true).build();
-
-            GRAPHQL_CLIENT = GRAPHQL_CLIENT.newBuilder()
-                    .sslSocketFactory(sslSocketFactory, (X509TrustManager) trustAllCerts[0])
                     .hostnameVerifier((hostname, session) -> true).build();
 
             CACHED_CLIENT = CACHED_CLIENT.newBuilder()

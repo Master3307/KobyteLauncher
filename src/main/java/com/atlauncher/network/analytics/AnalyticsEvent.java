@@ -35,7 +35,6 @@ import com.atlauncher.data.modrinth.ModrinthProject;
 import com.atlauncher.data.modrinth.ModrinthSearchHit;
 import com.atlauncher.data.modrinth.ModrinthVersion;
 import com.atlauncher.data.technic.TechnicModpackSlim;
-import com.atlauncher.graphql.fragment.UnifiedModPackResultsFragment;
 
 public class AnalyticsEvent {
     public String name;
@@ -373,39 +372,6 @@ public class AnalyticsEvent {
         payload.put("type", type);
 
         return new AnalyticsEvent("mod_added", payload);
-    }
-
-    public static AnalyticsEvent forPackInstall(UnifiedModPackResultsFragment result) {
-        return AnalyticsEvent.forPackInstall(result, false);
-    }
-
-    public static AnalyticsEvent forPackInstall(UnifiedModPackResultsFragment result, boolean server) {
-        String platform;
-
-        switch (result.platform()) {
-            case ATLAUNCHER:
-                platform = "ATLauncher";
-                break;
-            case CURSEFORGE:
-                platform = "CurseForge";
-                break;
-            case FTB:
-                platform = "FTB";
-                break;
-            case MODRINTH:
-                platform = "Modrinth";
-                break;
-            case TECHNIC:
-                platform = "Technic";
-                break;
-            default:
-            case $UNKNOWN:
-                platform = "Unknown";
-                break;
-
-        }
-
-        return AnalyticsEvent.forPackInstall(result.name(), platform, server);
     }
 
     public static AnalyticsEvent forPackInstall(ModrinthProject project) {

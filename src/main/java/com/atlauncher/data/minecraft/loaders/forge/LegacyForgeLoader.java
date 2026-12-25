@@ -108,10 +108,13 @@ public class LegacyForgeLoader implements Loader {
                 ? (instanceInstaller.isServer ? "server" : "client")
                 : "universal";
 
-        this.downloadPath = FileSystem.LOADERS
-                .resolve("forge-" + this.minecraft + "-" + this.version + "-" + fileIdentifier + ".zip");
-        this.downloadUrl = Constants.DOWNLOAD_SERVER + "/maven/net/minecraftforge/forge/" + this.minecraft + "-"
-                + this.version + "/forge-" + this.minecraft + "-" + this.version + "-" + fileIdentifier + ".zip";
+        if (this.rawVersion == null) {
+            this.rawVersion = this.minecraft + "-" + this.version;
+        }
+
+        String filename = "forge-" + this.rawVersion + "-" + fileIdentifier + ".zip";
+        this.downloadPath = FileSystem.LOADERS.resolve(filename);
+        this.downloadUrl = Constants.FORGE_MAVEN + "/" + this.rawVersion + "/" + filename;
 
         if (metadata.containsKey(fileIdentifier + "Size")) {
             Object value = metadata.get(fileIdentifier + "Size");
@@ -167,6 +170,10 @@ public class LegacyForgeLoader implements Loader {
 
     @Override
     public void downloadAndExtractInstaller() throws Exception {
+        if (this.downloadSha1 == null) {
+            this.downloadSha1 = Download.build().setUrl(this.downloadUrl + ".sha1").asString();
+        }
+
         OkHttpClient httpClient = Network.createProgressClient(instanceInstaller);
         DownloadPool pool = new DownloadPool();
 

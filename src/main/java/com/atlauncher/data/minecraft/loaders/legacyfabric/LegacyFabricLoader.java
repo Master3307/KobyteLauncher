@@ -39,18 +39,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import com.atlauncher.FileSystem;
-import com.atlauncher.Gsons;
 import com.atlauncher.data.minecraft.Arguments;
 import com.atlauncher.data.minecraft.Library;
 import com.atlauncher.data.minecraft.loaders.Loader;
+import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
-import com.atlauncher.graphql.GetLatestLegacyFabricLoaderVersionQuery;
-import com.atlauncher.graphql.GetLegacyFabricLoaderVersionQuery;
-import com.atlauncher.graphql.GetLegacyFabricLoaderVersionQuery.LegacyFabricLoaderVersion;
-import com.atlauncher.graphql.GetLegacyFabricLoaderVersionsForMinecraftVersionQuery;
-import com.atlauncher.managers.ConfigManager;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.workers.InstanceInstaller;
 
@@ -84,48 +79,12 @@ public class LegacyFabricLoader implements Loader {
     }
 
     private LegacyFabricMetaProfile getLoader(String version) {
-        GetLegacyFabricLoaderVersionQuery.Data response = GraphqlClient
-                .callAndWait(GetLegacyFabricLoaderVersionQuery.builder().legacyFabricVersion(version)
-                        .minecraftVersion(this.minecraft).includeClientJson(
-                                !instanceInstaller.isServer)
-                        .includeServerJson(instanceInstaller.isServer).build());
-
-        if (response == null) {
-            return null;
-        }
-
-        LegacyFabricLoaderVersion legacyFabricLoaderVersion = response.legacyFabricLoaderVersion();
-
-        if (legacyFabricLoaderVersion == null) {
-            return null;
-        }
-
-        if (instanceInstaller.isServer) {
-            if (legacyFabricLoaderVersion.serverJson() == null) {
-                return null;
-            }
-
-            return Gsons.DEFAULT.fromJson(legacyFabricLoaderVersion.serverJson(),
-                    LegacyFabricMetaProfile.class);
-        }
-
-        if (legacyFabricLoaderVersion.clientJson() == null) {
-            return null;
-        }
-
-        return Gsons.DEFAULT.fromJson(legacyFabricLoaderVersion.clientJson(),
+        return LoaderVersions.getProfile(LoaderType.LEGACY_FABRIC, this.minecraft, version, instanceInstaller.isServer,
                 LegacyFabricMetaProfile.class);
     }
 
     public String getLatestVersion() {
-        GetLatestLegacyFabricLoaderVersionQuery.Data response = GraphqlClient
-                .callAndWait(new GetLatestLegacyFabricLoaderVersionQuery());
-
-        if (response == null || response.legacyFabricLoaderVersions().isEmpty()) {
-            return null;
-        }
-
-        return response.legacyFabricLoaderVersions().get(0).version();
+        return LoaderVersions.getLatest(LoaderType.LEGACY_FABRIC, this.minecraft);
     }
 
     @Override
@@ -283,25 +242,7 @@ public class LegacyFabricLoader implements Loader {
     }
 
     public static List<LoaderVersion> getChoosableVersions(String minecraft) {
-        try {
-            List<String> disabledVersions = ConfigManager.getConfigItem(
-                    "loaders.legacyfabric.disabledVersions",
-                    new ArrayList<>());
-
-            GetLegacyFabricLoaderVersionsForMinecraftVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetLegacyFabricLoaderVersionsForMinecraftVersionQuery(minecraft));
-
-            if (response == null || response.loaderVersions().legacyfabric().isEmpty()) {
-                return null;
-            }
-
-            return response.loaderVersions().legacyfabric().stream()
-                    .filter(fv -> !disabledVersions.contains(fv.version()))
-                    .map(version -> new LoaderVersion(version.version(), false, "LegacyFabric"))
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            return new ArrayList<>();
-        }
+        return LoaderVersions.getChoosable(LoaderType.LEGACY_FABRIC, minecraft);
     }
 
     @Override

@@ -48,8 +48,8 @@ public class BasicLauncherUiTest extends AbstractUiTest {
 
         JTabbedPaneFixture mainTabsFixture = this.frame.tabbedPane("mainTabs");
         mainTabsFixture.requireVisible();
-        mainTabsFixture.requireTitle("News", Index.atIndex(0));
-        mainTabsFixture.requireSelectedTab(Index.atIndex(0));
+        mainTabsFixture.requireTitle("Create Pack", Index.atIndex(0));
+        mainTabsFixture.requireSelectedTab(Index.atIndex(2));
 
         mainTabsFixture.selectTab("Accounts");
         Pause.pause(1, TimeUnit.SECONDS);
@@ -65,8 +65,8 @@ public class BasicLauncherUiTest extends AbstractUiTest {
         mainTabsFixture.selectTab("Create Pack");
         Pause.pause(1, TimeUnit.SECONDS);
 
-        MockHelper.mockJson(mockServer, "GET", "download.nodecdn.net",
-                "/containers/atl/meta/minecraft/v1/packages/99586066f9142b08f3f2e705ec306cae2ab860f5/1.16.4.json",
+        MockHelper.mockJson(mockServer, "GET", "launchermeta.mojang.com",
+                "/v1/packages/99586066f9142b08f3f2e705ec306cae2ab860f5/1.16.4.json",
                 "1.16.4.json");
         MockHelper.mockJson(mockServer, "GET", "launchermeta.mojang.com",
                 "/v1/packages/f8e11ca03b475dd655755b945334c7a0ac2c3b43/1.16.json", "1.16.json");

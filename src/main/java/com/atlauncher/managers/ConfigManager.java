@@ -21,14 +21,11 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;
 
 import com.atlauncher.App;
 import com.atlauncher.Data;
-import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
 import com.atlauncher.network.ErrorReporting;
 import com.google.gson.JsonIOException;
@@ -153,9 +150,8 @@ public class ConfigManager {
         }.getType();
 
         try {
-            Path fileDir = FileSystem.JSON.resolve("config.json");
             BufferedReader in = new BufferedReader(
-                    new InputStreamReader(Files.newInputStream(fileDir), StandardCharsets.UTF_8));
+                    new InputStreamReader(App.class.getResourceAsStream("/config.json"), StandardCharsets.UTF_8));
 
             Data.CONFIG = Gsons.DEFAULT.fromJson(in, type);
             in.close();

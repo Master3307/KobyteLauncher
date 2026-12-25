@@ -63,7 +63,6 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.Instance;
 import com.atlauncher.data.Language;
-import com.atlauncher.data.Pack;
 import com.atlauncher.data.Server;
 import com.atlauncher.data.Settings;
 import com.atlauncher.gui.HoverLineBorder;
@@ -77,7 +76,6 @@ import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.managers.PackManager;
 import com.atlauncher.managers.ServerManager;
 import com.atlauncher.network.Download;
 import com.atlauncher.network.ErrorReporting;
@@ -205,16 +203,6 @@ public class App {
      * --close-launcher
      */
     public static boolean closeLauncher = false;
-
-    /**
-     * This sets a pack code to be added to the launcher on startup.
-     */
-    public static String packCodeToAdd = null;
-
-    /**
-     * This sets a pack to install on startup.
-     */
-    public static String packToInstall = null;
 
     /**
      * Config overrides.
@@ -403,19 +391,6 @@ public class App {
                 }
             } else {
                 LogManager.error("Couldn't find instance with name of " + autoLaunch + " to auto launch.");
-            }
-        }
-
-        if (packCodeToAdd != null) {
-            if (PackManager.addPack(packCodeToAdd)) {
-                Pack packAdded = PackManager.getSemiPublicPackByCode(packCodeToAdd);
-                if (packAdded != null) {
-                    LogManager.info("The pack " + packAdded.getName() + " was automatically added to the launcher!");
-                } else {
-                    LogManager.error("Error automatically adding semi public pack with code of " + packCodeToAdd + "!");
-                }
-            } else {
-                LogManager.error("Error automatically adding semi public pack with code of " + packCodeToAdd + "!");
             }
         }
 
@@ -1028,7 +1003,6 @@ public class App {
             .ofType(String.class);
         parser.accepts("working-dir", "This forces the working directory for the launcher.").withRequiredArg()
             .ofType(String.class);
-        parser.accepts("base-launcher-domain", "The base launcher domain.").withRequiredArg().ofType(String.class);
         parser.accepts("base-cdn-domain", "The base CDN domain.").withRequiredArg().ofType(String.class);
         parser.accepts("base-cdn-path", "The path on the CDN used for downloading files.").withRequiredArg()
             .ofType(String.class);
@@ -1125,13 +1099,6 @@ public class App {
         if (options.has("working-dir")) {
             Path workingDirTemp = Paths.get(String.valueOf(options.valueOf("working-dir")));
             workingDir = workingDirTemp;
-        }
-
-        if (options.has("base-launcher-domain")) {
-            String baseLauncherDomain = String.valueOf(options.valueOf("base-launcher-domain"));
-
-            Constants.setBaseLauncherDomain(baseLauncherDomain);
-            LogManager.warn("Base launcher domain set to " + baseLauncherDomain);
         }
 
         if (options.has("base-cdn-domain")) {

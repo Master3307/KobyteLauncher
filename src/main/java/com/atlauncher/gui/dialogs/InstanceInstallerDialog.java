@@ -97,20 +97,16 @@ import com.atlauncher.data.technic.TechnicModpack;
 import com.atlauncher.data.technic.TechnicModpackSlim;
 import com.atlauncher.data.technic.TechnicSolderModpack;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
-import com.atlauncher.exceptions.InvalidPack;
-import com.atlauncher.graphql.fragment.UnifiedModPackResultsFragment;
 import com.atlauncher.gui.components.JLabelWithHover;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.CurseForgeUpdateManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
-import com.atlauncher.managers.PackManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.NetworkClient;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.CurseForgeApi;
-import com.atlauncher.utils.FTBApi;
 import com.atlauncher.utils.ModrinthApi;
 import com.atlauncher.utils.Pair;
 import com.atlauncher.utils.TechnicApi;
@@ -135,7 +131,6 @@ public class InstanceInstallerDialog extends JDialog {
     private FTBPackManifest ftbPackManifest = null;
     private MultiMCManifest multiMCManifest = null;
     private TechnicModpack technicModpack = null;
-    private UnifiedModPackResultsFragment unifiedModpackResult = null;
 
     private final JPanel middle;
     private final JButton install;
@@ -177,10 +172,6 @@ public class InstanceInstallerDialog extends JDialog {
 
     public InstanceInstallerDialog(Object object, boolean isServer) {
         this(object, false, isServer, null, true, null, App.launcher.getParent(), null);
-    }
-
-    public InstanceInstallerDialog(UnifiedModPackResultsFragment resultsFragment, boolean isServer) {
-        this(resultsFragment, false, isServer, null, true, null, App.launcher.getParent(), null);
     }
 
     public InstanceInstallerDialog(Window parent, Object object) {
@@ -231,8 +222,6 @@ public class InstanceInstallerDialog extends JDialog {
             handleModrinthImport(object);
         } else if (object instanceof MultiMCManifest) {
             handleMultiMcImport(object);
-        } else if (object instanceof UnifiedModPackResultsFragment) {
-            handleUnifiedModPackInstall(object);
         } else {
             handleInstanceInstall(object);
         }
@@ -896,116 +885,6 @@ public class InstanceInstallerDialog extends JDialog {
 
         // #. {0} is the name of the pack the user is installing
         setTitle(GetText.tr("Installing {0}", multiMCManifest.config.name));
-    }
-
-    private void handleUnifiedModPackInstall(Object object) {
-        unifiedModpackResult = (UnifiedModPackResultsFragment) object;
-
-        switch (unifiedModpackResult.platform()) {
-            case ATLAUNCHER: {
-                try {
-                    Pack pack = PackManager.getPackByID(Integer.parseInt(unifiedModpackResult.id()));
-
-                    handlePackInstall(pack);
-                    return;
-                } catch (NumberFormatException | InvalidPack e) {
-                    LogManager.logStackTrace("Failed to get ATLauncher pack", e);
-                    return;
-                }
-            }
-            case MODRINTH: {
-                final ProgressDialog<ModrinthProject> modrinthProjectLookupDialog = new ProgressDialog<>(
-                    GetText.tr("Getting Modpack Details"), 0, GetText.tr("Getting Modpack Details"),
-                    "Aborting Getting Modpack Details");
-
-                modrinthProjectLookupDialog.addThread(new Thread(() -> {
-                    modrinthProjectLookupDialog.setReturnValue(ModrinthApi.getProject(unifiedModpackResult.id()));
-
-                    modrinthProjectLookupDialog.close();
-                }));
-
-                modrinthProjectLookupDialog.start();
-                ModrinthProject modrinthProject = modrinthProjectLookupDialog.getReturnValue();
-
-                if (modrinthProject == null) {
-                    LogManager.error("Failed to get Modrinth project");
-                    return;
-                }
-
-                handleModrinthInstall(modrinthProject);
-                return;
-            }
-            case CURSEFORGE: {
-                final ProgressDialog<CurseForgeProject> curseForgeProjectLookupDialog = new ProgressDialog<>(
-                    GetText.tr("Getting Modpack Details"), 0, GetText.tr("Getting Modpack Details"),
-                    "Aborting Getting Modpack Details");
-
-                curseForgeProjectLookupDialog.addThread(new Thread(() -> {
-                    curseForgeProjectLookupDialog
-                        .setReturnValue(CurseForgeApi.getProjectById(unifiedModpackResult.id()));
-
-                    curseForgeProjectLookupDialog.close();
-                }));
-
-                curseForgeProjectLookupDialog.start();
-                CurseForgeProject curseForgeProject = curseForgeProjectLookupDialog.getReturnValue();
-
-                if (curseForgeProject == null) {
-                    LogManager.error("Failed to get CurseForge project");
-                    return;
-                }
-
-                handleCurseForgeInstall(curseForgeProject);
-                return;
-            }
-            case FTB: {
-                final ProgressDialog<FTBPackManifest> ftbPackManifestLookupDialog = new ProgressDialog<>(
-                    GetText.tr("Getting Modpack Details"), 0, GetText.tr("Getting Modpack Details"),
-                    "Aborting Getting Modpack Details");
-
-                ftbPackManifestLookupDialog.addThread(new Thread(() -> {
-                    ftbPackManifestLookupDialog
-                        .setReturnValue(FTBApi.getModpackManifest(unifiedModpackResult.id()));
-
-                    ftbPackManifestLookupDialog.close();
-                }));
-
-                ftbPackManifestLookupDialog.start();
-                FTBPackManifest ftbPackManifest = ftbPackManifestLookupDialog.getReturnValue();
-
-                if (ftbPackManifest == null) {
-                    LogManager.error("Failed to get FTB manifest");
-                    return;
-                }
-
-                handleFTBInstall(ftbPackManifest);
-                return;
-            }
-            case TECHNIC: {
-                final ProgressDialog<TechnicModpack> technicModpackLookupDialog = new ProgressDialog<>(
-                    GetText.tr("Getting Modpack Details"), 0, GetText.tr("Getting Modpack Details"),
-                    "Aborting Getting Modpack Details");
-
-                technicModpackLookupDialog.addThread(new Thread(() -> {
-                    technicModpackLookupDialog
-                        .setReturnValue(TechnicApi.getModpackBySlug(unifiedModpackResult.id()));
-
-                    technicModpackLookupDialog.close();
-                }));
-
-                technicModpackLookupDialog.start();
-                TechnicModpack technicModpack = technicModpackLookupDialog.getReturnValue();
-
-                if (technicModpack == null) {
-                    LogManager.error("Failed to get Technic modpack");
-                    return;
-                }
-
-                handleTechnicInstall(technicModpack);
-                return;
-            }
-            default: // fall out
-        }
     }
 
     private void handleInstanceInstall(Object object) {

@@ -103,7 +103,9 @@ import com.atlauncher.data.minecraft.MojangDownload;
 import com.atlauncher.data.minecraft.MojangDownloads;
 import com.atlauncher.data.minecraft.VersionManifestVersion;
 import com.atlauncher.data.minecraft.loaders.Loader;
+import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.data.minecraft.loaders.fabric.FabricMetaVersion;
 import com.atlauncher.data.minecraft.loaders.forge.ForgeLoader;
 import com.atlauncher.data.modrinth.ModrinthDownloadMetadata;
@@ -119,10 +121,6 @@ import com.atlauncher.data.technic.TechnicModpackAsset;
 import com.atlauncher.data.technic.TechnicModpackManifestMod;
 import com.atlauncher.data.technic.TechnicSolderModpackManifest;
 import com.atlauncher.exceptions.LocalException;
-import com.atlauncher.graphql.GetForgeLoaderVersionQuery;
-import com.atlauncher.graphql.GetNeoForgeLoaderVersionQuery;
-import com.atlauncher.graphql.GetPaperLoaderVersionQuery;
-import com.atlauncher.graphql.GetPurpurLoaderVersionQuery;
 import com.atlauncher.gui.dialogs.BrowserDownloadDialog;
 import com.atlauncher.interfaces.NetworkProgressable;
 import com.atlauncher.managers.ConfigManager;
@@ -134,7 +132,6 @@ import com.atlauncher.managers.ServerManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.DownloadPool;
 import com.atlauncher.network.ErrorReporting;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.network.NetworkClient;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
@@ -668,48 +665,10 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
                     forgeVersionString = ForgeLoader.getLatestVersion(curseForgeManifest.minecraft.version);
                 }
 
-                GetForgeLoaderVersionQuery.Data response = GraphqlClient
-                        .callAndWait(new GetForgeLoaderVersionQuery(forgeVersionString));
+                packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.FORGE,
+                        curseForgeManifest.minecraft.version, forgeVersionString);
 
-                if (response == null || response.forgeVersion() == null) {
-                    throw new Exception("Failed to find loader version for " + forgeVersionString);
-                }
-
-                Map<String, Object> loaderMeta = new HashMap<>();
-                loaderMeta.put("minecraft", curseForgeManifest.minecraft.version);
-
-                loaderMeta.put("version", response.forgeVersion().version());
-                loaderMeta.put("rawVersion", response.forgeVersion().rawVersion());
-                if (response.forgeVersion().installerSize() != null
-                        && response.forgeVersion().installerSha1Hash() != null) {
-                    loaderMeta.put("installerSize", response.forgeVersion().installerSize().longValue());
-                    loaderMeta.put("installerSha1", response.forgeVersion().installerSha1Hash());
-                }
-                if (response.forgeVersion().universalSize() != null
-                        && response.forgeVersion().universalSha1Hash() != null) {
-                    loaderMeta.put("universalSize", response.forgeVersion().universalSize().longValue());
-                    loaderMeta.put("universalSha1", response.forgeVersion().universalSha1Hash());
-                }
-                if (response.forgeVersion().clientSize() != null
-                        && response.forgeVersion().clientSha1Hash() != null) {
-                    loaderMeta.put("clientSize", response.forgeVersion().clientSize().longValue());
-                    loaderMeta.put("clientSha1", response.forgeVersion().clientSha1Hash());
-                }
-                if (response.forgeVersion().serverSize() != null
-                        && response.forgeVersion().serverSha1Hash() != null) {
-                    loaderMeta.put("serverSize", response.forgeVersion().serverSize().longValue());
-                    loaderMeta.put("serverSha1", response.forgeVersion().serverSha1Hash());
-                }
-
-                packVersion.loader.metadata = loaderMeta;
-
-                if (Utils.matchVersion(curseForgeManifest.minecraft.version, "1.13", false, true)) {
-                    packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.Forge113Loader";
-                } else if (Utils.matchVersion(curseForgeManifest.minecraft.version, "1.5", true, true)) {
-                    packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.LegacyForgeLoader";
-                } else {
-                    packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.ForgeLoader";
-                }
+                packVersion.loader.className = LoaderVersions.getForgeClassName(curseForgeManifest.minecraft.version);
             } else if (loaderVersion.id.startsWith("fabric-")) {
                 String fabricVersionString = loaderVersion.id.replace("fabric-", "");
 
@@ -735,20 +694,8 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             } else if (loaderVersion.id.startsWith("neoforge-")) {
                 String neoForgeVersionString = loaderVersion.id.replace("neoforge-", "");
 
-                GetNeoForgeLoaderVersionQuery.Data response = GraphqlClient
-                        .callAndWait(new GetNeoForgeLoaderVersionQuery(neoForgeVersionString));
-
-                if (response == null || response.neoForgeVersion() == null) {
-                    throw new Exception("Failed to find loader version for " + neoForgeVersionString);
-                }
-
-                Map<String, Object> loaderMeta = new HashMap<>();
-                loaderMeta.put("minecraft", packVersion.minecraft);
-
-                loaderMeta.put("version", response.neoForgeVersion().version());
-                loaderMeta.put("rawVersion", response.neoForgeVersion().rawVersion());
-
-                packVersion.loader.metadata = loaderMeta;
+                packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.NEOFORGE,
+                        packVersion.minecraft, neoForgeVersionString);
                 packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.neoforge.NeoForgeLoader";
             } else {
                 throw new Exception("Loader of id " + loaderVersion.id + " is unknown.");
@@ -1110,64 +1057,15 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
         if (modloaderTarget.name.equalsIgnoreCase("forge")) {
             String forgeVersionString = modloaderTarget.version;
 
-            GetForgeLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetForgeLoaderVersionQuery(forgeVersionString));
+            packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.FORGE,
+                    packVersion.minecraft, forgeVersionString);
 
-            if (response == null || response.forgeVersion() == null) {
-                throw new Exception("Failed to find loader version for " + forgeVersionString);
-            }
-
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", packVersion.minecraft);
-
-            loaderMeta.put("version", response.forgeVersion().version());
-            loaderMeta.put("rawVersion", response.forgeVersion().rawVersion());
-            if (response.forgeVersion().installerSize() != null
-                    && response.forgeVersion().installerSha1Hash() != null) {
-                loaderMeta.put("installerSize", response.forgeVersion().installerSize().longValue());
-                loaderMeta.put("installerSha1", response.forgeVersion().installerSha1Hash());
-            }
-            if (response.forgeVersion().universalSize() != null
-                    && response.forgeVersion().universalSha1Hash() != null) {
-                loaderMeta.put("universalSize", response.forgeVersion().universalSize().longValue());
-                loaderMeta.put("universalSha1", response.forgeVersion().universalSha1Hash());
-            }
-            if (response.forgeVersion().clientSize() != null
-                    && response.forgeVersion().clientSha1Hash() != null) {
-                loaderMeta.put("clientSize", response.forgeVersion().clientSize().longValue());
-                loaderMeta.put("clientSha1", response.forgeVersion().clientSha1Hash());
-            }
-            if (response.forgeVersion().serverSize() != null
-                    && response.forgeVersion().serverSha1Hash() != null) {
-                loaderMeta.put("serverSize", response.forgeVersion().serverSize().longValue());
-                loaderMeta.put("serverSha1", response.forgeVersion().serverSha1Hash());
-            }
-
-            packVersion.loader.metadata = loaderMeta;
-
-            if (Utils.matchVersion(packVersion.minecraft, "1.13", false, true)) {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.Forge113Loader";
-            } else if (Utils.matchVersion(packVersion.minecraft, "1.5", true, true)) {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.LegacyForgeLoader";
-            } else {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.ForgeLoader";
-            }
+            packVersion.loader.className = LoaderVersions.getForgeClassName(packVersion.minecraft);
         } else if (modloaderTarget.name.equalsIgnoreCase("neoforge")) {
             String neoForgeVersionString = modloaderTarget.version;
 
-            GetNeoForgeLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetNeoForgeLoaderVersionQuery(neoForgeVersionString));
-
-            if (response == null || response.neoForgeVersion() == null) {
-                throw new Exception("Failed to find loader version for " + neoForgeVersionString);
-            }
-
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", packVersion.minecraft);
-            loaderMeta.put("version", response.neoForgeVersion().version());
-            loaderMeta.put("rawVersion", response.neoForgeVersion().rawVersion());
-
-            packVersion.loader.metadata = loaderMeta;
+            packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.NEOFORGE,
+                    packVersion.minecraft, neoForgeVersionString);
             packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.neoforge.NeoForgeLoader";
         } else if (modloaderTarget.name.equalsIgnoreCase("fabric")) {
             String fabricVersionString = modloaderTarget.version;
@@ -1542,48 +1440,10 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
                     String forgeLibraryName = forgeLibrary.get().name;
                     String forgeVersionString = forgeLibraryName.substring(forgeLibraryName.lastIndexOf(":") + 1);
 
-                    GetForgeLoaderVersionQuery.Data response = GraphqlClient
-                            .callAndWait(new GetForgeLoaderVersionQuery(forgeVersionString));
+                    packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.FORGE,
+                            packVersion.minecraft, forgeVersionString);
 
-                    if (response == null || response.forgeVersion() == null) {
-                        throw new Exception("Failed to find loader version for " + forgeVersionString);
-                    }
-
-                    Map<String, Object> loaderMeta = new HashMap<>();
-                    loaderMeta.put("minecraft", packVersion.minecraft);
-
-                    loaderMeta.put("version", response.forgeVersion().version());
-                    loaderMeta.put("rawVersion", response.forgeVersion().rawVersion());
-                    if (response.forgeVersion().installerSize() != null
-                            && response.forgeVersion().installerSha1Hash() != null) {
-                        loaderMeta.put("installerSize", response.forgeVersion().installerSize().longValue());
-                        loaderMeta.put("installerSha1", response.forgeVersion().installerSha1Hash());
-                    }
-                    if (response.forgeVersion().universalSize() != null
-                            && response.forgeVersion().universalSha1Hash() != null) {
-                        loaderMeta.put("universalSize", response.forgeVersion().universalSize().longValue());
-                        loaderMeta.put("universalSha1", response.forgeVersion().universalSha1Hash());
-                    }
-                    if (response.forgeVersion().clientSize() != null
-                            && response.forgeVersion().clientSha1Hash() != null) {
-                        loaderMeta.put("clientSize", response.forgeVersion().clientSize().longValue());
-                        loaderMeta.put("clientSha1", response.forgeVersion().clientSha1Hash());
-                    }
-                    if (response.forgeVersion().serverSize() != null
-                            && response.forgeVersion().serverSha1Hash() != null) {
-                        loaderMeta.put("serverSize", response.forgeVersion().serverSize().longValue());
-                        loaderMeta.put("serverSha1", response.forgeVersion().serverSha1Hash());
-                    }
-
-                    packVersion.loader.metadata = loaderMeta;
-
-                    if (Utils.matchVersion(packVersion.minecraft, "1.13", false, true)) {
-                        packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.Forge113Loader";
-                    } else if (Utils.matchVersion(packVersion.minecraft, "1.5", true, true)) {
-                        packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.LegacyForgeLoader";
-                    } else {
-                        packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.ForgeLoader";
-                    }
+                    packVersion.loader.className = LoaderVersions.getForgeClassName(packVersion.minecraft);
                 } else if (fabricLibrary.isPresent()) {
                     String fabricLibraryName = fabricLibrary.get().name;
                     String fabricVersionString = fabricLibraryName.substring(fabricLibraryName.lastIndexOf(":") + 1);
@@ -1602,18 +1462,8 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
                 } else if (isNeoForge) {
                     String neoForgeVersionString = versionJson.id.substring(versionJson.id.lastIndexOf("-") + 1);
 
-                    GetNeoForgeLoaderVersionQuery.Data neoForgeVersionResponse = GraphqlClient
-                            .callAndWait(new GetNeoForgeLoaderVersionQuery(neoForgeVersionString));
-
-                    if (neoForgeVersionResponse == null || neoForgeVersionResponse.neoForgeVersion() == null) {
-                        throw new Exception("Failed to find loader version for " + neoForgeVersionString);
-                    }
-
-                    Map<String, Object> loaderMeta = new HashMap<>();
-                    loaderMeta.put("minecraft", packVersion.minecraft);
-                    loaderMeta.put("version", neoForgeVersionResponse.neoForgeVersion().version());
-                    loaderMeta.put("rawVersion", neoForgeVersionResponse.neoForgeVersion().rawVersion());
-                    packVersion.loader.metadata = loaderMeta;
+                    packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.NEOFORGE,
+                            packVersion.minecraft, neoForgeVersionString);
                     packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.neoforge.NeoForgeLoader";
                 }
             }
@@ -1674,66 +1524,16 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             } else if (modrinthManifest.dependencies.containsKey("neoforge")) {
                 String neoForgeVersionString = modrinthManifest.dependencies.get("neoforge");
 
-                GetNeoForgeLoaderVersionQuery.Data response = GraphqlClient
-                        .callAndWait(new GetNeoForgeLoaderVersionQuery(neoForgeVersionString));
-
-                if (response == null || response.neoForgeVersion() == null) {
-                    throw new Exception("Failed to find loader version for " + neoForgeVersionString);
-                }
-
-                Map<String, Object> loaderMeta = new HashMap<>();
-                loaderMeta.put("minecraft", packVersion.minecraft);
-
-                loaderMeta.put("version", response.neoForgeVersion().version());
-                loaderMeta.put("rawVersion", response.neoForgeVersion().rawVersion());
-
-                packVersion.loader.metadata = loaderMeta;
+                packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.NEOFORGE,
+                        packVersion.minecraft, neoForgeVersionString);
                 packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.neoforge.NeoForgeLoader";
             } else if (modrinthManifest.dependencies.containsKey("forge")) {
                 String forgeVersionString = modrinthManifest.dependencies.get("forge");
 
-                GetForgeLoaderVersionQuery.Data response = GraphqlClient
-                        .callAndWait(new GetForgeLoaderVersionQuery(forgeVersionString));
+                packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.FORGE,
+                        packVersion.minecraft, forgeVersionString);
 
-                if (response == null || response.forgeVersion() == null) {
-                    throw new Exception("Failed to find loader version for " + forgeVersionString);
-                }
-
-                Map<String, Object> loaderMeta = new HashMap<>();
-                loaderMeta.put("minecraft", packVersion.minecraft);
-
-                loaderMeta.put("version", response.forgeVersion().version());
-                loaderMeta.put("rawVersion", response.forgeVersion().rawVersion());
-                if (response.forgeVersion().installerSize() != null
-                        && response.forgeVersion().installerSha1Hash() != null) {
-                    loaderMeta.put("installerSize", response.forgeVersion().installerSize().longValue());
-                    loaderMeta.put("installerSha1", response.forgeVersion().installerSha1Hash());
-                }
-                if (response.forgeVersion().universalSize() != null
-                        && response.forgeVersion().universalSha1Hash() != null) {
-                    loaderMeta.put("universalSize", response.forgeVersion().universalSize().longValue());
-                    loaderMeta.put("universalSha1", response.forgeVersion().universalSha1Hash());
-                }
-                if (response.forgeVersion().clientSize() != null
-                        && response.forgeVersion().clientSha1Hash() != null) {
-                    loaderMeta.put("clientSize", response.forgeVersion().clientSize().longValue());
-                    loaderMeta.put("clientSha1", response.forgeVersion().clientSha1Hash());
-                }
-                if (response.forgeVersion().serverSize() != null
-                        && response.forgeVersion().serverSha1Hash() != null) {
-                    loaderMeta.put("serverSize", response.forgeVersion().serverSize().longValue());
-                    loaderMeta.put("serverSha1", response.forgeVersion().serverSha1Hash());
-                }
-
-                packVersion.loader.metadata = loaderMeta;
-
-                if (Utils.matchVersion(packVersion.minecraft, "1.13", false, true)) {
-                    packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.Forge113Loader";
-                } else if (Utils.matchVersion(packVersion.minecraft, "1.5", true, true)) {
-                    packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.LegacyForgeLoader";
-                } else {
-                    packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.ForgeLoader";
-                }
+                packVersion.loader.className = LoaderVersions.getForgeClassName(packVersion.minecraft);
             }
         }
 
@@ -1782,66 +1582,16 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
         if (neoForgedComponent != null) {
             String neoForgeVersionString = neoForgedComponent.version;
 
-            GetNeoForgeLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetNeoForgeLoaderVersionQuery(neoForgeVersionString));
-
-            if (response == null || response.neoForgeVersion() == null) {
-                throw new Exception("Failed to find loader version for " + neoForgeVersionString);
-            }
-
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", minecraftVersion);
-
-            loaderMeta.put("version", response.neoForgeVersion().version());
-            loaderMeta.put("rawVersion", response.neoForgeVersion().rawVersion());
-
-            packVersion.loader.metadata = loaderMeta;
+            packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.NEOFORGE,
+                    minecraftVersion, neoForgeVersionString);
             packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.neoforge.NeoForgeLoader";
         } else if (forgeComponent != null) {
             String forgeVersionString = forgeComponent.version;
 
-            GetForgeLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetForgeLoaderVersionQuery(forgeVersionString));
+            packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.FORGE,
+                    minecraftVersion, forgeVersionString);
 
-            if (response == null || response.forgeVersion() == null) {
-                throw new Exception("Failed to find loader version for " + forgeVersionString);
-            }
-
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", minecraftVersion);
-
-            loaderMeta.put("version", response.forgeVersion().version());
-            loaderMeta.put("rawVersion", response.forgeVersion().rawVersion());
-            if (response.forgeVersion().installerSize() != null
-                    && response.forgeVersion().installerSha1Hash() != null) {
-                loaderMeta.put("installerSize", response.forgeVersion().installerSize().longValue());
-                loaderMeta.put("installerSha1", response.forgeVersion().installerSha1Hash());
-            }
-            if (response.forgeVersion().universalSize() != null
-                    && response.forgeVersion().universalSha1Hash() != null) {
-                loaderMeta.put("universalSize", response.forgeVersion().universalSize().longValue());
-                loaderMeta.put("universalSha1", response.forgeVersion().universalSha1Hash());
-            }
-            if (response.forgeVersion().clientSize() != null
-                    && response.forgeVersion().clientSha1Hash() != null) {
-                loaderMeta.put("clientSize", response.forgeVersion().clientSize().longValue());
-                loaderMeta.put("clientSha1", response.forgeVersion().clientSha1Hash());
-            }
-            if (response.forgeVersion().serverSize() != null
-                    && response.forgeVersion().serverSha1Hash() != null) {
-                loaderMeta.put("serverSize", response.forgeVersion().serverSize().longValue());
-                loaderMeta.put("serverSha1", response.forgeVersion().serverSha1Hash());
-            }
-
-            packVersion.loader.metadata = loaderMeta;
-
-            if (Utils.matchVersion(minecraftVersion, "1.13", false, true)) {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.Forge113Loader";
-            } else if (Utils.matchVersion(packVersion.minecraft, "1.5", true, true)) {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.LegacyForgeLoader";
-            } else {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.ForgeLoader";
-            }
+            packVersion.loader.className = LoaderVersions.getForgeClassName(minecraftVersion);
         } else if (fabricLoaderComponent != null) {
             String fabricVersionString = fabricLoaderComponent.version;
 
@@ -1884,48 +1634,10 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
         if (loaderVersion != null && loaderVersion.isForge()) {
             packVersion.loader = new com.atlauncher.data.json.Loader();
 
-            GetForgeLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetForgeLoaderVersionQuery(loaderVersion.version));
+            packVersion.loader.metadata = LoaderVersions.getForgeMetadata(LoaderType.FORGE,
+                    version.minecraftVersion.id, loaderVersion.version);
 
-            if (response == null || response.forgeVersion() == null) {
-                throw new Exception("Failed to find loader version for " + loaderVersion.version);
-            }
-
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", version.minecraftVersion.id);
-
-            loaderMeta.put("version", response.forgeVersion().version());
-            loaderMeta.put("rawVersion", response.forgeVersion().rawVersion());
-            if (response.forgeVersion().installerSize() != null
-                    && response.forgeVersion().installerSha1Hash() != null) {
-                loaderMeta.put("installerSize", response.forgeVersion().installerSize().longValue());
-                loaderMeta.put("installerSha1", response.forgeVersion().installerSha1Hash());
-            }
-            if (response.forgeVersion().universalSize() != null
-                    && response.forgeVersion().universalSha1Hash() != null) {
-                loaderMeta.put("universalSize", response.forgeVersion().universalSize().longValue());
-                loaderMeta.put("universalSha1", response.forgeVersion().universalSha1Hash());
-            }
-            if (response.forgeVersion().clientSize() != null
-                    && response.forgeVersion().clientSha1Hash() != null) {
-                loaderMeta.put("clientSize", response.forgeVersion().clientSize().longValue());
-                loaderMeta.put("clientSha1", response.forgeVersion().clientSha1Hash());
-            }
-            if (response.forgeVersion().serverSize() != null
-                    && response.forgeVersion().serverSha1Hash() != null) {
-                loaderMeta.put("serverSize", response.forgeVersion().serverSize().longValue());
-                loaderMeta.put("serverSha1", response.forgeVersion().serverSha1Hash());
-            }
-
-            packVersion.loader.metadata = loaderMeta;
-
-            if (Utils.matchVersion(version.minecraftVersion.id, "1.13", false, true)) {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.Forge113Loader";
-            } else if (Utils.matchVersion(packVersion.minecraft, "1.5", true, true)) {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.LegacyForgeLoader";
-            } else {
-                packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.forge.ForgeLoader";
-            }
+            packVersion.loader.className = LoaderVersions.getForgeClassName(version.minecraftVersion.id);
         } else if (loaderVersion != null && loaderVersion.isFabric()) {
             packVersion.loader = new com.atlauncher.data.json.Loader();
             Map<String, Object> loaderMeta = new HashMap<>();
@@ -1948,60 +1660,14 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             packVersion.loader.metadata = loaderMeta;
             packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.neoforge.NeoForgeLoader";
         } else if (loaderVersion != null && loaderVersion.isPaper()) {
-            String paperBuildString = loaderVersion.version;
-
-            int paperBuild;
-
-            try {
-                paperBuild = Integer.parseInt(paperBuildString);
-            } catch (NumberFormatException ignored) {
-                throw new Exception("Failed to find loader version for " + paperBuildString);
-            }
-
-            GetPaperLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetPaperLoaderVersionQuery(paperBuild, version.minecraftVersion.id));
-
-            if (response == null || response.paperVersion() == null) {
-                throw new Exception("Failed to find loader version for " + paperBuildString);
-            }
-
             packVersion.loader = new com.atlauncher.data.json.Loader();
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", version.minecraftVersion.id);
-            loaderMeta.put("build", response.paperVersion().build());
-            loaderMeta.put("filename", response.paperVersion().filename());
-            loaderMeta.put("sha256", response.paperVersion().sha256());
-            loaderMeta.put("downloadUrl", response.paperVersion().downloadUrl());
-
-            packVersion.loader.metadata = loaderMeta;
+            packVersion.loader.metadata = LoaderVersions.getPaperMetadata(version.minecraftVersion.id,
+                    loaderVersion.version);
             packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.paper.PaperLoader";
         } else if (loaderVersion != null && loaderVersion.isPurpur()) {
-            String purpurBuildString = loaderVersion.version;
-
-            int purpurBuild;
-
-            try {
-                purpurBuild = Integer.parseInt(purpurBuildString);
-            } catch (NumberFormatException ignored) {
-                throw new Exception("Failed to find loader version for " + purpurBuildString);
-            }
-
-            GetPurpurLoaderVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetPurpurLoaderVersionQuery(purpurBuild, version.minecraftVersion.id));
-
-            if (response == null || response.purpurVersion() == null) {
-                throw new Exception("Failed to find loader version for " + purpurBuildString);
-            }
-
             packVersion.loader = new com.atlauncher.data.json.Loader();
-            Map<String, Object> loaderMeta = new HashMap<>();
-            loaderMeta.put("minecraft", version.minecraftVersion.id);
-            loaderMeta.put("build", response.purpurVersion().build());
-            loaderMeta.put("filename", response.purpurVersion().filename());
-            loaderMeta.put("md5", response.purpurVersion().md5());
-            loaderMeta.put("downloadUrl", response.purpurVersion().downloadUrl());
-
-            packVersion.loader.metadata = loaderMeta;
+            packVersion.loader.metadata = LoaderVersions.getPurpurMetadata(version.minecraftVersion.id,
+                    loaderVersion.version);
             packVersion.loader.className = "com.atlauncher.data.minecraft.loaders.purpur.PurpurLoader";
         } else if (loaderVersion != null && loaderVersion.isQuilt()) {
             packVersion.loader = new com.atlauncher.data.json.Loader();

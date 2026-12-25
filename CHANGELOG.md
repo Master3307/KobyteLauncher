@@ -21,7 +21,10 @@ This changelog only contains the changes that are unreleased. For changes for in
 - Remove the "Enable Logging" setting, which mostly controlled those counters
 - Rename the launcher to Kobyte Launcher, with new icons and an orange accent; old settings are kept
 - Updates come from our own server and are only installed when signed; off until the server is set
-- The News tab only shows Minecraft news, and packs without a picture show just the launcher icon
+- Get Minecraft and mod loader versions straight from their makers, not from ATLauncher's servers
+- Remove ATLauncher's own packs, the News tab and the search across all platforms
+- Logs are uploaded to mclo.gs, and the network check in Tools keeps its results on your computer
+- Packs without a picture show just the launcher icon
 - Show who makes Kobyte Launcher on the About page and stop cutting off the contributors' names
 - Use one background colour for panels, text and scroll areas in every theme, and fix missing theme colours
 - Make empty checkboxes and faint button texts readable in the themes that hid them

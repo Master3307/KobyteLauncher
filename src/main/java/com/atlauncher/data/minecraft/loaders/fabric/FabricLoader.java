@@ -38,17 +38,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import com.atlauncher.FileSystem;
-import com.atlauncher.Gsons;
 import com.atlauncher.data.minecraft.Arguments;
 import com.atlauncher.data.minecraft.Library;
 import com.atlauncher.data.minecraft.loaders.Loader;
+import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
-import com.atlauncher.graphql.GetFabricLoaderVersionQuery;
-import com.atlauncher.graphql.GetFabricLoaderVersionsForMinecraftVersionQuery;
-import com.atlauncher.graphql.GetLatestFabricLoaderVersionQuery;
-import com.atlauncher.managers.ConfigManager;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.workers.InstanceInstaller;
 
@@ -80,33 +76,12 @@ public class FabricLoader implements Loader {
     }
 
     private FabricMetaProfile getLoader(String version) {
-        GetFabricLoaderVersionQuery.Data response = GraphqlClient
-                .callAndWait(GetFabricLoaderVersionQuery.builder().fabricVersion(version)
-                        .minecraftVersion(this.minecraft).includeClientJson(
-                                !instanceInstaller.isServer)
-                        .includeServerJson(instanceInstaller.isServer).build());
-
-        if (response == null || response.fabricLoaderVersion() == null) {
-            return null;
-        }
-
-        if (instanceInstaller.isServer) {
-            return Gsons.DEFAULT.fromJson(response.fabricLoaderVersion().serverJson(), FabricMetaProfile.class);
-        }
-
-        return Gsons.DEFAULT.fromJson(response.fabricLoaderVersion().clientJson(), FabricMetaProfile.class);
+        return LoaderVersions.getProfile(LoaderType.FABRIC, this.minecraft, version, instanceInstaller.isServer,
+                FabricMetaProfile.class);
     }
 
     public String getLatestVersion() {
-        GetLatestFabricLoaderVersionQuery.Data response = GraphqlClient
-                .callAndWait(new GetLatestFabricLoaderVersionQuery());
-
-        if (response == null || response.fabricLoaderVersions() == null
-                || response.fabricLoaderVersions().isEmpty()) {
-            return null;
-        }
-
-        return response.fabricLoaderVersions().get(0).version();
+        return LoaderVersions.getLatest(LoaderType.FABRIC, this.minecraft);
     }
 
     @Override
@@ -247,26 +222,7 @@ public class FabricLoader implements Loader {
     }
 
     public static List<LoaderVersion> getChoosableVersions(String minecraft) {
-        try {
-            List<String> disabledVersions = ConfigManager.getConfigItem("loaders.fabric.disabledVersions",
-                    new ArrayList<>());
-
-            GetFabricLoaderVersionsForMinecraftVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetFabricLoaderVersionsForMinecraftVersionQuery(minecraft));
-
-            if (response == null || response.loaderVersions() == null
-                    || response.loaderVersions().fabric() == null
-                    || response.loaderVersions().fabric().isEmpty()) {
-                return null;
-            }
-
-            return response.loaderVersions().fabric().stream()
-                    .filter(fv -> !disabledVersions.contains(fv.version()))
-                    .map(version -> new LoaderVersion(version.version(), false, "Fabric"))
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            return new ArrayList<>();
-        }
+        return LoaderVersions.getChoosable(LoaderType.FABRIC, minecraft);
     }
 
     @Override

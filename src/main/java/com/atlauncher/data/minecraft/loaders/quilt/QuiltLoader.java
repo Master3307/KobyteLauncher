@@ -31,17 +31,13 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import com.atlauncher.Gsons;
 import com.atlauncher.data.minecraft.Arguments;
 import com.atlauncher.data.minecraft.Library;
 import com.atlauncher.data.minecraft.loaders.Loader;
+import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
-import com.atlauncher.graphql.GetLatestQuiltLoaderVersionQuery;
-import com.atlauncher.graphql.GetQuiltLoaderVersionQuery;
-import com.atlauncher.graphql.GetQuiltLoaderVersionsForMinecraftVersionQuery;
-import com.atlauncher.managers.ConfigManager;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.workers.InstanceInstaller;
 
@@ -72,35 +68,12 @@ public class QuiltLoader implements Loader {
     }
 
     private QuiltMetaProfile getLoader(String version) {
-        GetQuiltLoaderVersionQuery.Data response = GraphqlClient
-                .callAndWait(GetQuiltLoaderVersionQuery.builder().quiltVersion(version)
-                        .minecraftVersion(this.minecraft).includeClientJson(
-                                !instanceInstaller.isServer)
-                        .includeServerJson(instanceInstaller.isServer).build());
-
-        if (response == null || response.quiltLoaderVersion() == null) {
-            return null;
-        }
-
-        if (instanceInstaller.isServer) {
-            return Gsons.DEFAULT.fromJson(response.quiltLoaderVersion().serverJson(),
-                    QuiltMetaProfile.class);
-        }
-
-        return Gsons.DEFAULT.fromJson(response.quiltLoaderVersion().clientJson(),
+        return LoaderVersions.getProfile(LoaderType.QUILT, this.minecraft, version, instanceInstaller.isServer,
                 QuiltMetaProfile.class);
     }
 
     public String getLatestVersion() {
-        GetLatestQuiltLoaderVersionQuery.Data response = GraphqlClient
-                .callAndWait(new GetLatestQuiltLoaderVersionQuery());
-
-        if (response == null || response.quiltLoaderVersions() == null
-                || response.quiltLoaderVersions().isEmpty()) {
-            return null;
-        }
-
-        return response.quiltLoaderVersions().get(0).version();
+        return LoaderVersions.getLatest(LoaderType.QUILT, this.minecraft);
     }
 
     @Override
@@ -193,26 +166,7 @@ public class QuiltLoader implements Loader {
     }
 
     public static List<LoaderVersion> getChoosableVersions(String minecraft) {
-        try {
-            List<String> disabledVersions = ConfigManager.getConfigItem("loaders.quilt.disabledVersions",
-                    new ArrayList<>());
-
-            GetQuiltLoaderVersionsForMinecraftVersionQuery.Data response = GraphqlClient
-                    .callAndWait(new GetQuiltLoaderVersionsForMinecraftVersionQuery(minecraft));
-
-            if (response == null || response.loaderVersions() == null
-                    || response.loaderVersions().quilt() == null
-                    || response.loaderVersions().quilt().isEmpty()) {
-                return null;
-            }
-
-            return response.loaderVersions().quilt().stream()
-                    .filter(fv -> !disabledVersions.contains(fv.version()))
-                    .map(version -> new LoaderVersion(version.version(), false, "Quilt"))
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            return new ArrayList<>();
-        }
+        return LoaderVersions.getChoosable(LoaderType.QUILT, minecraft);
     }
 
     @Override

@@ -18,7 +18,7 @@
 package com.atlauncher.viewmodel.impl;
 
 import java.awt.Font;
-import java.util.ArrayList;
+import java.io.IOException;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
 import java.util.HashMap;
@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -38,10 +37,6 @@ import org.joda.time.format.DateTimeFormatter;
 import org.joda.time.format.ISODateTimeFormat;
 import org.mini2Dx.gettext.GetText;
 
-import com.apollographql.apollo.ApolloQueryCall;
-import com.apollographql.apollo.api.Response;
-import com.apollographql.apollo.api.cache.http.HttpCachePolicy;
-import com.apollographql.apollo.rx3.Rx3Apollo;
 import com.atlauncher.App;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.MCVersionRow;
@@ -51,17 +46,16 @@ import com.atlauncher.data.minecraft.VersionManifestVersion;
 import com.atlauncher.data.minecraft.VersionManifestVersionType;
 import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.evnt.listener.SettingsListener;
 import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
-import com.atlauncher.graphql.GetLoaderVersionsForMinecraftVersionQuery;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.utils.Pair;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.viewmodel.base.ICreatePackViewModel;
@@ -347,34 +341,6 @@ public class CreatePackViewModel implements SettingsListener, ICreatePackViewMod
     public final Observable<Boolean> isQuiltVisible = selectedMinecraftVersionFlow
             .map(version -> !quiltDisabledMCVersions.contains(version.orElse(null)))
             .subscribeOn(Schedulers.computation());
-
-    // was lazy
-    private final List<String> disabledQuiltVersions = ConfigManager.getConfigItem(
-            "loaders.quilt.disabledVersions", emptyList());
-
-    // was lazy
-    private final List<String> disabledFabricVersions = ConfigManager.getConfigItem(
-            "loaders.fabric.disabledVersions", emptyList());
-
-    // was lazy
-    private final List<String> disabledLegacyFabricVersions = ConfigManager.getConfigItem(
-            "loaders.legacyfabric.disabledVersions", emptyList());
-
-    // was lazy
-    private final List<String> disabledNeoForgeVersions = ConfigManager.getConfigItem(
-            "loaders.neoforge.disabledVersions", emptyList());
-
-    // was lazy
-    private final List<String> disabledPaperVersions = ConfigManager.getConfigItem(
-            "loaders.paper.disabledVersions", emptyList());
-
-    // was lazy
-    private final List<String> disabledPurpurVersions = ConfigManager.getConfigItem(
-            "loaders.purpur.disabledVersions", emptyList());
-
-    // was lazy
-    private final List<String> disabledForgeVersions = ConfigManager.getConfigItem(
-            "loaders.forge.disabledVersions", emptyList());
 
     private final LoaderVersion noLoaderVersions = new LoaderVersion(GetText.tr("No Versions Found"));
     private final LoaderVersion errorLoadingVersions = new LoaderVersion(GetText.tr("Error Getting Versions"));
@@ -999,115 +965,14 @@ public class CreatePackViewModel implements SettingsListener, ICreatePackViewMod
     private List<LoaderVersion> loadLoaderVersions(LoaderType selectedLoader,
             @Nonnull String selectedMinecraftVersion) {
         try {
-            ApolloQueryCall<GetLoaderVersionsForMinecraftVersionQuery.Data> call = GraphqlClient.apolloClient.query(
-                    new GetLoaderVersionsForMinecraftVersionQuery(
-                            selectedMinecraftVersion))
-                    .toBuilder().httpCachePolicy(
-                            new HttpCachePolicy.Policy(
-                                    HttpCachePolicy.FetchStrategy.CACHE_FIRST, 5, TimeUnit.MINUTES, false))
-                    .build();
-
-            Response<GetLoaderVersionsForMinecraftVersionQuery.Data> response = Rx3Apollo.from(call).blockingFirst();
-
-            final ArrayList<LoaderVersion> loaderVersionsList = new ArrayList<>();
-            final GetLoaderVersionsForMinecraftVersionQuery.Data data = response.getData();
-
-            if (data != null)
-                switch (selectedLoader) {
-                    case FABRIC:
-                        loaderVersionsList.addAll(data.loaderVersions().fabric().stream()
-                                .filter(fv -> !disabledFabricVersions.contains(fv.version()))
-                                .map(version -> new LoaderVersion(version.version(), false, "Fabric"))
-                                .collect(Collectors.toList()));
-                        break;
-
-                    case FORGE:
-                        loaderVersionsList.addAll(data.loaderVersions().forge().stream()
-                                .filter(fv -> !disabledForgeVersions.contains(fv.version()))
-                                .map(version -> {
-                                    final LoaderVersion lv = new LoaderVersion(
-                                            version.version(), version.rawVersion(), version.recommended(), "Forge");
-                                    if (version.installerSha1Hash() != null && version.installerSize() != null) {
-                                        lv.downloadables.put("installer", new Pair<>(
-                                                version.installerSha1Hash(), version.installerSize().longValue()));
-                                    }
-                                    if (version.universalSha1Hash() != null && version.universalSize() != null) {
-                                        lv.downloadables.put("universal", new Pair<>(
-                                                version.universalSha1Hash(), version.universalSize().longValue()));
-                                    }
-                                    if (version.clientSha1Hash() != null && version.clientSize() != null) {
-                                        lv.downloadables.put("client", new Pair<>(
-                                                version.clientSha1Hash(), version.clientSize().longValue()));
-                                    }
-                                    if (version.serverSha1Hash() != null && version.serverSize() != null) {
-                                        lv.downloadables.put("server", new Pair<>(
-                                                version.serverSha1Hash(), version.serverSize().longValue()));
-                                    }
-                                    return lv;
-                                }).collect(Collectors.toList()));
-                        break;
-
-                    case LEGACY_FABRIC:
-                        loaderVersionsList.addAll(data.loaderVersions().legacyfabric()
-                                .stream()
-                                .filter(fv -> !disabledLegacyFabricVersions.contains(fv.version()))
-                                .map(version -> new LoaderVersion(
-                                        version.version(),
-                                        false,
-                                        "LegacyFabric"))
-                                .collect(Collectors.toList()));
-                        break;
-
-                    case NEOFORGE:
-                        loaderVersionsList.addAll(data.loaderVersions().neoforge()
-                                .stream()
-                                .filter(fv -> !disabledNeoForgeVersions.contains(fv.version()))
-                                .map(version -> {
-                                    LoaderVersion lv = new LoaderVersion(
-                                            version.version(),
-                                            false,
-                                            "NeoForge");
-                                    lv.rawVersion = version.rawVersion();
-                                    return lv;
-                                })
-                                .collect(Collectors.toList()));
-                        break;
-
-                    case PAPER:
-                        loaderVersionsList.addAll(data.loaderVersions().paper()
-                                .stream()
-                                .filter(fv -> !disabledPaperVersions.contains(Integer.toString(fv.build())))
-                                .map(version -> new LoaderVersion(
-                                        Integer.toString(version.build()),
-                                        false,
-                                        "Paper"))
-                                .collect(Collectors.toList()));
-                        break;
-
-                    case PURPUR:
-                        loaderVersionsList.addAll(data.loaderVersions().purpur()
-                                .stream()
-                                .filter(fv -> !disabledPurpurVersions.contains(Integer.toString(fv.build())))
-                                .map(version -> new LoaderVersion(
-                                        Integer.toString(version.build()),
-                                        false,
-                                        "Purpur"))
-                                .collect(Collectors.toList()));
-                        break;
-
-                    case QUILT:
-                        loaderVersionsList.addAll(data.loaderVersions().quilt().stream()
-                                .filter(fv -> !disabledQuiltVersions.contains(fv.version()))
-                                .map(version -> new LoaderVersion(version.version(), false, "Quilt"))
-                                .collect(Collectors.toList()));
-                        break;
-                }
+            final List<LoaderVersion> loaderVersionsList = LoaderVersions.fetchChoosable(selectedLoader,
+                    selectedMinecraftVersion);
             if (loaderVersionsList.isEmpty()) {
                 setLoaderGroupEnabled(false);
                 return singletonList(noLoaderVersions);
             }
             return loaderVersionsList;
-        } catch (RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             LogManager.logStackTrace("Error fetching loading versions", e);
             setLoaderGroupEnabled(false);
             return singletonList(errorLoadingVersions);

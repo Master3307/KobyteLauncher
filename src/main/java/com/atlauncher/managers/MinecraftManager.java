@@ -42,10 +42,9 @@ import com.atlauncher.data.minecraft.VersionManifest;
 import com.atlauncher.data.minecraft.VersionManifestVersion;
 import com.atlauncher.data.minecraft.VersionManifestVersionType;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
-import com.google.gson.JsonIOException;
+import com.atlauncher.network.Download;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonSyntaxException;
 
 import okhttp3.Request;
 import okhttp3.Response;
@@ -169,18 +168,12 @@ public class MinecraftManager {
         PerformanceManager.start();
         LogManager.debug("Loading Minecraft versions");
 
-        Data.MINECRAFT.clear();
+        VersionManifest versionManifest = loadMojangFile(Constants.MINECRAFT_VERSION_MANIFEST_URL,
+            "minecraft_versions.json", VersionManifest.class);
 
-        try (InputStreamReader fileReader = new InputStreamReader(
-            Files.newInputStream(FileSystem.JSON.resolve("minecraft_versions.json")),
-                StandardCharsets.UTF_8)) {
-            VersionManifest versionManifest = Gsons.DEFAULT.fromJson(fileReader, VersionManifest.class);
-
-            if (versionManifest != null) {
-                versionManifest.versions.forEach((version) -> Data.MINECRAFT.put(version.id, version));
-            }
-        } catch (JsonSyntaxException | IOException | JsonIOException e) {
-            LogManager.logStackTrace(e);
+        if (versionManifest != null) {
+            Data.MINECRAFT.clear();
+            versionManifest.versions.forEach((version) -> Data.MINECRAFT.put(version.id, version));
         }
 
         LogManager.debug("Finished loading Minecraft versions");
@@ -194,16 +187,47 @@ public class MinecraftManager {
         PerformanceManager.start();
         LogManager.debug("Loading Java runtimes");
 
-        try (InputStreamReader fileReader = new InputStreamReader(
-            Files.newInputStream(FileSystem.JSON.resolve("java_runtimes.json")),
-                StandardCharsets.UTF_8)) {
-            Data.JAVA_RUNTIMES = Gsons.DEFAULT.fromJson(fileReader, JavaRuntimes.class);
-        } catch (JsonSyntaxException | IOException | JsonIOException e) {
-            LogManager.logStackTrace(e);
+        JavaRuntimes javaRuntimes = loadMojangFile(Constants.MINECRAFT_JAVA_RUNTIME_URL, "java_runtimes.json",
+            JavaRuntimes.class);
+
+        if (javaRuntimes != null) {
+            Data.JAVA_RUNTIMES = javaRuntimes;
         }
 
         LogManager.debug("Finished loading Java runtimes");
         PerformanceManager.end();
+    }
+
+    /**
+     * Gets a list from Mojang and keeps a copy of it, which is used while there is no connection.
+     */
+    private static <T> T loadMojangFile(String url, String filename, Class<T> tClass) {
+        Path copy = FileSystem.JSON.resolve(filename);
+
+        try {
+            String json = Download.build().setUrl(url).asString();
+            T parsed = json == null ? null : Gsons.DEFAULT.fromJson(json, tClass);
+
+            if (parsed != null) {
+                Files.write(copy, json.getBytes(StandardCharsets.UTF_8));
+                return parsed;
+            }
+        } catch (JsonParseException | IOException e) {
+            LogManager.logStackTrace("Failed to get " + url, e);
+        }
+
+        if (!Files.exists(copy)) {
+            return null;
+        }
+
+        LogManager.warn("Using the saved copy of " + filename);
+        try (InputStreamReader fileReader = new InputStreamReader(Files.newInputStream(copy),
+            StandardCharsets.UTF_8)) {
+            return Gsons.DEFAULT.fromJson(fileReader, tClass);
+        } catch (JsonParseException | IOException e) {
+            LogManager.logStackTrace(e);
+            return null;
+        }
     }
 
     public static boolean isMinecraftVersion(String version) {

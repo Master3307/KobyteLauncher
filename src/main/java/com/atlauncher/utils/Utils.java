@@ -54,11 +54,9 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.Enumeration;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -94,12 +92,11 @@ import com.atlauncher.data.minecraft.MCMod;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.network.NetworkClient;
+import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 
 import net.iharder.Base64;
-import okhttp3.Headers;
-import okhttp3.MediaType;
-import okhttp3.RequestBody;
+import okhttp3.FormBody;
 
 public class Utils {
     public static EnumSet<StandardOpenOption> WRITE = EnumSet.of(StandardOpenOption.CREATE_NEW,
@@ -200,20 +197,15 @@ public class Utils {
     /**
      * Upload paste.
      *
-     * @param title the title
-     * @param log   the log
-     * @return the url of the paste
+     * @param log the log
+     * @return the url of the paste, or null if it failed
      */
     @Nullable
-    public static String uploadPaste(String title, String log) {
-        Map<Object, Object> data = new HashMap<>();
-        data.put("title", title);
-        data.put("text", log);
+    public static String uploadPaste(String log) {
+        JsonObject response = NetworkClient.post(Constants.PASTE_API_URL,
+            new FormBody.Builder().add("content", log).build(), JsonObject.class);
 
-        return NetworkClient.post(Constants.PASTE_API_URL,
-            Headers.of("Content-Type", "application/json"),
-            RequestBody.create(Gsons.DEFAULT.toJson(data), MediaType.get("application/json; charset=utf-8")),
-            String.class);
+        return response != null && response.has("url") ? response.get("url").getAsString() : null;
     }
 
     /**
@@ -1012,7 +1004,7 @@ public class Utils {
     public static boolean testProxy(Proxy proxy) {
         try {
             HttpURLConnection connection;
-            URL url = new URL(String.format("%s/ping", Constants.DOWNLOAD_SERVER));
+            URL url = new URL(Constants.MINECRAFT_VERSION_MANIFEST_URL);
             connection = (HttpURLConnection) url.openConnection(proxy);
             connection.setUseCaches(false);
             connection.setDefaultUseCaches(false);

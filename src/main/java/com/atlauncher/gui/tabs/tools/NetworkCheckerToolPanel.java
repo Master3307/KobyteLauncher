@@ -25,10 +25,8 @@ import javax.swing.JLabel;
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.builders.HTMLBuilder;
-import com.atlauncher.constants.Constants;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.DialogManager;
-import com.atlauncher.managers.LogManager;
 
 public class NetworkCheckerToolPanel extends AbstractToolPanel implements ActionListener {
     private final ToolsViewModel viewModel;
@@ -51,32 +49,25 @@ public class NetworkCheckerToolPanel extends AbstractToolPanel implements Action
     public void actionPerformed(ActionEvent e) {
         int ret = DialogManager.yesNoDialog().setTitle(GetText.tr("Network Checker"))
             .setContent(new HTMLBuilder().center().split(75).text(GetText.tr(
-                    "Please note that the data from this tool is sent to ATLauncher so we can diagnose possible issues in your setup. This test may take up to 10 minutes or longer to complete and you will be unable to do anything while it's running. Please also keep in mind that this test will use some of your bandwidth, it will use approximately 100MB.<br/><br/>Do you wish to continue?"))
+                    "This test can take 10 minutes or longer, and you can't use the launcher while it's running. The results are only written to the console, nothing is sent.<br/><br/>Do you want to continue?"))
                 .build())
             .setType(DialogManager.INFO).show();
 
         if (ret == 0) {
             final ProgressDialog<Boolean> dialog = new ProgressDialog<>(GetText.tr("Network Checker"),
-                17 + viewModel.hostsLength(), GetText.tr("Network Checker Running. Please Wait!"),
+                viewModel.hostsLength(), GetText.tr("Network Checker Running. Please Wait!"),
                 "Network Checker Tool Cancelled!");
             dialog.addThread(new Thread(() -> {
-                viewModel.runNetworkChecker(
-                    taskComplete -> dialog.doneTask(),
-                    fail -> dialog.setReturnValue(false),
-                    success -> dialog.setReturnValue(true));
-
+                viewModel.runNetworkChecker(taskComplete -> dialog.doneTask());
+                dialog.setReturnValue(true);
                 dialog.close();
             }));
             dialog.start();
 
-            if (!Boolean.TRUE.equals(dialog.getReturnValue())) {
-                LogManager.error("Network Test failed to run!");
-            } else {
-                LogManager.info("Network Test ran and submitted to " + Constants.LAUNCHER_NAME + "!");
-
+            if (Boolean.TRUE.equals(dialog.getReturnValue())) {
                 DialogManager.okDialog().setTitle(GetText.tr("Network Checker"))
                     .setContent(new HTMLBuilder().center().text(GetText.tr(
-                            "The network checker tool has completed and the data sent off to ATLauncher.<br/><br/>Thanks for your input to help understand and fix network related issues."))
+                            "The test is finished and the results are in the console.<br/><br/>If you want to show them to someone, use the Upload Log button there."))
                         .build())
                     .setType(DialogManager.INFO).show();
             }

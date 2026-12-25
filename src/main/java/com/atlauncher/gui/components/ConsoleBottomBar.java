@@ -32,7 +32,6 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
-import com.atlauncher.constants.Constants;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
 import com.atlauncher.gui.dialogs.ProgressDialog;
@@ -112,7 +111,7 @@ public class ConsoleBottomBar extends BottomBar implements RelocalizationListene
             dialog.start();
             result = dialog.getReturnValue();
 
-            if (result != null && result.contains(Constants.PASTE_CHECK_URL)) {
+            if (result != null) {
                 Analytics.trackEvent(AnalyticsEvent.simpleEvent("console_upload"));
                 App.TOASTER.pop("Log uploaded and link copied to clipboard");
                 LogManager.info("Log uploaded and link copied to clipboard: " + result);

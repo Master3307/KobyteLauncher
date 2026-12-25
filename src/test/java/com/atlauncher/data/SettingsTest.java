@@ -125,7 +125,7 @@ public class SettingsTest {
 
     @Test
     public void testRestrictionIsMigratedBeforeOtherValidationSavesSettings() {
-        TestSettings settings = readSettings("{\"disableAddModRestrictions\":true}");
+        TestSettings settings = readSettings("{\"disableAddModRestrictions\":true,\"showPackNameAndVersion\":true}");
 
         settings.validate();
 

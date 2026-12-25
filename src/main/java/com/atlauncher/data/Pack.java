@@ -33,7 +33,6 @@ import com.atlauncher.data.json.Version;
 import com.atlauncher.data.modrinth.ModrinthProject;
 import com.atlauncher.data.technic.TechnicModpack;
 import com.atlauncher.managers.AccountManager;
-import com.atlauncher.managers.PackManager;
 import com.atlauncher.utils.Utils;
 
 public class Pack {
@@ -185,7 +184,7 @@ public class Pack {
         if (this.type == PackType.PRIVATE) {
             return isTester() || (hasVersions() && isAllowedPlayer());
         } else if (this.type == PackType.SEMIPUBLIC && this.code != null) {
-            return isTester() || (hasVersions() && PackManager.canViewSemiPublicPackByCode(this.code));
+            return isTester() || hasVersions();
         } else {
             return isTester() || hasVersions();
         }

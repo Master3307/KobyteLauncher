@@ -37,12 +37,12 @@ import com.atlauncher.data.minecraft.ArgumentRule;
 import com.atlauncher.data.minecraft.Arguments;
 import com.atlauncher.data.minecraft.Library;
 import com.atlauncher.data.minecraft.loaders.Loader;
+import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
-import com.atlauncher.graphql.GetNeoForgeLoaderVersionsForMinecraftVersionQuery;
+import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Download;
-import com.atlauncher.network.GraphqlClient;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.workers.InstanceInstaller;
 import com.google.gson.JsonIOException;
@@ -265,26 +265,7 @@ public class NeoForgeLoader implements Loader {
     }
 
     public static List<LoaderVersion> getChoosableVersions(String minecraft) {
-        GetNeoForgeLoaderVersionsForMinecraftVersionQuery.Data response = GraphqlClient
-                .callAndWait(new GetNeoForgeLoaderVersionsForMinecraftVersionQuery(minecraft));
-
-        if (response == null) {
-            return new ArrayList<>();
-        }
-
-        List<String> disabledVersions = ConfigManager.getConfigItem("loaders.neoforge.disabledVersions",
-                new ArrayList<>());
-
-        return response.loaderVersions().neoforge().stream().filter(fv -> !disabledVersions.contains(
-                fv.version()))
-                .map(version -> {
-                    LoaderVersion lv = new LoaderVersion(version.version(), version.rawVersion(),
-                            version.recommended(),
-                            "NeoForge");
-
-                    return lv;
-                })
-                .collect(Collectors.toList());
+        return LoaderVersions.getChoosable(LoaderType.NEOFORGE, minecraft);
     }
 
     @Override

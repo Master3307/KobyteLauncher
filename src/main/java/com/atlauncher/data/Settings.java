@@ -40,6 +40,7 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
 import com.atlauncher.annot.ExcludeFromGsonSerialization;
 import com.atlauncher.constants.Constants;
+import com.atlauncher.constants.UIConstants;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Timestamper;
@@ -73,7 +74,9 @@ public class Settings {
     public String dateFormat = Constants.DATE_FORMATS[0];
     public String instanceTitleFormat = Constants.INSTANCE_TITLE_FORMATS[0];
     public InstanceSortingStrategies defaultInstanceSorting = InstanceSortingStrategies.BY_NAME;
-    public int selectedTabOnStartup = 0;
+    // not ATLauncher's name, because the tabs have other numbers there
+    @SerializedName("startTab")
+    public int selectedTabOnStartup = UIConstants.LAUNCHER_INSTANCES_TAB;
     public String customDownloadsPath = null;
     public Boolean showPackNameAndVersion = null;
     public boolean keepLauncherOpen = true;
@@ -144,7 +147,6 @@ public class Settings {
     public String wrapperCommand = null;
 
     // "migrations"
-    public boolean hasFixedSelectedTabOnStartup_3_4_13_5 = false;
 
     public void convert(Properties properties) {
         String importedDateFormat = properties.getProperty("dateformat");
@@ -275,8 +277,6 @@ public class Settings {
 
         validateWindowSettings();
 
-        validateSelectedTabOnStartup();
-
         validateDefaultModPlatform();
 
         validateCustomDownloadsPath();
@@ -324,18 +324,6 @@ public class Settings {
         if (consolePosition != null
             && !OS.getScreenVirtualBounds().contains(new Rectangle(consolePosition, consoleSize))) {
             consolePosition = null;
-        }
-    }
-
-    private void validateSelectedTabOnStartup() {
-        if (!hasFixedSelectedTabOnStartup_3_4_13_5) {
-            hasFixedSelectedTabOnStartup_3_4_13_5 = true;
-
-            if (selectedTabOnStartup > 2) {
-                selectedTabOnStartup = selectedTabOnStartup - 1;
-            }
-
-            save();
         }
     }
 

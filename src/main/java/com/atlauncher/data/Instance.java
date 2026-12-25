@@ -128,7 +128,6 @@ import com.atlauncher.data.multimc.MultiMCManifest;
 import com.atlauncher.data.multimc.MultiMCRequire;
 import com.atlauncher.exceptions.CommandException;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
-import com.atlauncher.exceptions.InvalidPack;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.dialogs.RenameInstanceDialog;
@@ -142,7 +141,6 @@ import com.atlauncher.managers.LWJGLManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
 import com.atlauncher.managers.ModrinthModpackUpdateManager;
-import com.atlauncher.managers.PackManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.managers.TechnicModpackUpdateManager;
 import com.atlauncher.mclauncher.MCLauncher;
@@ -240,16 +238,11 @@ public class Instance extends MinecraftVersion implements ModManagement {
         return this.ROOT;
     }
 
+    /**
+     * ATLauncher's own packs can't be installed here, so there is never one. Kept to match upstream.
+     */
     public Pack getPack() {
-        if (this.isExternalPack() || this.isVanillaInstance()) {
-            return null;
-        }
-
-        try {
-            return PackManager.getPackByID(this.launcher.packId);
-        } catch (InvalidPack e) {
-            return null;
-        }
+        return null;
     }
 
     public PackVersion getLatestVersion() {

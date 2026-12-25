@@ -20,7 +20,6 @@ package com.atlauncher.thread;
 import java.util.concurrent.Callable;
 
 import com.atlauncher.App;
-import com.atlauncher.constants.Constants;
 import com.atlauncher.utils.Utils;
 
 public final class PasteUpload implements Callable<String> {
@@ -28,6 +27,6 @@ public final class PasteUpload implements Callable<String> {
     public String call() {
         String log = App.console.getLog().replace(System.lineSeparator(), "\n");
 
-        return Utils.uploadPaste(Constants.LAUNCHER_NAME + " - Log", log);
+        return Utils.uploadPaste(log);
     }
 }

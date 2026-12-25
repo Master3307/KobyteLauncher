@@ -40,7 +40,6 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
-import com.atlauncher.constants.Constants;
 import com.atlauncher.data.BackupMode;
 import com.atlauncher.data.Instance;
 import com.atlauncher.data.minecraft.loaders.LoaderType;
@@ -73,7 +72,6 @@ public class InstanceCard extends CollapsiblePanel {
     private final JButton exportButton = new JButton(GetText.tr("Export"));
     private final JButton addButton = new JButton(GetText.tr("Add Mods"));
     private final JButton editButton = new JButton(GetText.tr("Edit Mods"));
-    private final JButton serversButton = new JButton(GetText.tr("Servers"));
     private final JButton openWebsite = new JButton(GetText.tr("Open Website"));
     private final JButton settingsButton = new JButton(GetText.tr("Settings"));
 
@@ -220,14 +218,6 @@ public class InstanceCard extends CollapsiblePanel {
             this.updateButton.setVisible(instance.isUpdatable());
         }
 
-        if (instance.isExternalPack() || instance.launcher.vanillaInstance) {
-            this.serversButton.setVisible(false);
-        }
-
-        if (instance.getPack() != null && instance.getPack().system) {
-            this.serversButton.setVisible(false);
-        }
-
         this.openWebsite.setVisible(instance.hasWebsite());
 
         if (instance.launcher.enableCurseForgeIntegration
@@ -241,7 +231,6 @@ public class InstanceCard extends CollapsiblePanel {
             bottom.add(this.editButton);
         }
 
-        bottom.add(this.serversButton);
         bottom.add(this.openWebsite);
         bottom.add(this.openButton);
 
@@ -514,9 +503,6 @@ public class InstanceCard extends CollapsiblePanel {
             editModsDialog.setVisible(true);
             exportButton.setVisible(instance.canBeExported());
         });
-        this.serversButton.addActionListener(e -> OS.openWebBrowser(
-                String.format("%s/%s?utm_source=launcher&utm_medium=button&utm_campaign=instance_v2_button",
-                        Constants.SERVERS_LIST_PACK, instance.getSafePackName())));
         this.openWebsite.addActionListener(e -> OS.openWebBrowser(instance.getWebsiteUrl()));
         this.settingsButton.addActionListener(e -> {
             Analytics.trackEvent(AnalyticsEvent.forInstanceEvent("instance_settings", instance));
@@ -710,7 +696,6 @@ public class InstanceCard extends CollapsiblePanel {
         this.deleteButton.setText(GetText.tr("Delete"));
         this.addButton.setText(GetText.tr("Add Mods"));
         this.editButton.setText(GetText.tr("Edit Mods"));
-        this.serversButton.setText(GetText.tr("Servers"));
         this.openWebsite.setText(GetText.tr("Open Website"));
         this.openButton.setText(GetText.tr("Open Folder"));
         this.openResourceMenuItem.setText(GetText.tr("Open Resources"));

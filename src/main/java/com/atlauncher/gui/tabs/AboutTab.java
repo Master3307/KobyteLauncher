@@ -21,7 +21,6 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.BufferedReader;
@@ -52,7 +51,6 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.Contributor;
-import com.atlauncher.gui.components.BackgroundImageLabel;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.themes.ATLauncherLaf;
@@ -66,8 +64,7 @@ import com.atlauncher.viewmodel.impl.AboutTabViewModel;
  * other basic diagnostic information to let users more easily report errors.
  */
 public class AboutTab extends HierarchyPanel implements Tab {
-    private JScrollPane contributorsScrollPane;
-    private JPanel authorsList;
+    private JEditorPane contributorsPane;
 
     private IAboutTabViewModel viewModel;
 
@@ -154,20 +151,20 @@ public class AboutTab extends HierarchyPanel implements Tab {
 
             // Content
             {
-                // Create list
-                authorsList = new JPanel();
-                authorsList.setLayout(new GridLayout(1, 0));
-
-                // Populate list
+                contributorsPane = new JEditorPane("text/html", "");
+                contributorsPane.setEditable(false);
+                contributorsPane.setFocusable(false);
+                contributorsPane.addHyperlinkListener(e -> {
+                    if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+                        OS.openWebBrowser(e.getURL());
+                    }
+                });
                 addDisposable(viewModel.getContributors().subscribe(this::renderAuthors));
 
-                // Create scroll panel
-                contributorsScrollPane = new JScrollPane(authorsList);
-                contributorsScrollPane.getHorizontalScrollBar().setUnitIncrement(16);
-                contributorsScrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-                contributorsScrollPane.setPreferredSize(new Dimension(0, 115));
-                contributorsScrollPane.setMinimumSize(new Dimension(0, 115));
-                contributorsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, 115));
+                JScrollPane contributorsScrollPane = new JScrollPane(contributorsPane);
+                contributorsScrollPane.setPreferredSize(new Dimension(0, 80));
+                contributorsScrollPane.setMinimumSize(new Dimension(0, 80));
+                contributorsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
                 add(contributorsScrollPane);
             }
         }
@@ -250,8 +247,7 @@ public class AboutTab extends HierarchyPanel implements Tab {
     protected void onDestroy() {
         removeAll();
 
-        authorsList = null;
-        contributorsScrollPane = null;
+        contributorsPane = null;
     }
 
     /**
@@ -260,16 +256,10 @@ public class AboutTab extends HierarchyPanel implements Tab {
      * @param contributors contributors to render
      */
     private void renderAuthors(List<Contributor> contributors) {
-        for (Contributor contributor : contributors) {
-            authorsList.add(createPerson(new BackgroundImageLabel(contributor.avatarUrl, 64, 64), contributor.name,
-                contributor.url));
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            if (contributorsScrollPane != null) {
-                contributorsScrollPane.getHorizontalScrollBar().setValue(0);
-            }
-        });
+        contributorsPane.setText(new HTMLBuilder().text(contributors.stream()
+            .map(contributor -> "<a href=\"" + contributor.url + "\">" + contributor.name + "</a>")
+            .collect(Collectors.joining(", "))).build());
+        contributorsPane.setCaretPosition(0);
     }
 
     private JPanel createPerson(JLabel icon, String name, String url) {

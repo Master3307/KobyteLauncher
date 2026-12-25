@@ -76,12 +76,10 @@ import com.atlauncher.data.modrinth.ModrinthProjectType;
 import com.atlauncher.data.modrinth.ModrinthVersion;
 import com.atlauncher.data.modrinth.pack.ModrinthModpackManifest;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
-import com.atlauncher.exceptions.InvalidPack;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
-import com.atlauncher.managers.PackManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
@@ -142,16 +140,11 @@ public class Server implements ModManagement {
         return this.pack.replaceAll("[^A-Za-z0-9]", "");
     }
 
+    /**
+     * ATLauncher's own packs can't be installed here, so there is never one. Kept to match upstream.
+     */
     public Pack getPack() {
-        if (this.isExternalPack() || this.isVanillaInstance()) {
-            return null;
-        }
-
-        try {
-            return PackManager.getPackByID(this.packId);
-        } catch (InvalidPack e) {
-            return null;
-        }
+        return null;
     }
 
     public boolean isExternalPack() {

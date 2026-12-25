@@ -117,7 +117,7 @@ public class Library {
                 } else {
                     name = "org.apache.logging.log4j:log4j-api:2.16.0";
                     downloads.artifact.path = "org/apache/logging/log4j/log4j-api/2.16.0/log4j-api-2.16.0.jar";
-                    downloads.artifact.sha1 = "f821a18687126c2e2f227038f540e7953ad2cc8c";
+                    downloads.artifact.sha1 = "4727d93a76616ffc4149dffac5801827c0f4ac71";
                     downloads.artifact.size = 301892;
                 }
                 break;
@@ -130,19 +130,20 @@ public class Library {
                 } else {
                     name = "org.apache.logging.log4j:log4j-core:2.16.0";
                     downloads.artifact.path = "org/apache/logging/log4j/log4j-core/2.16.0/log4j-core-2.16.0.jar";
-                    downloads.artifact.sha1 = "539a445388aee52108700f26d9644989e7916e7c";
+                    downloads.artifact.sha1 = "ca12fb3902ecfcba1e1357ebfc55407acec30ede";
                     downloads.artifact.size = 1789565;
                 }
                 break;
             case "log4j-slf4j18-impl":
                 name = "org.apache.logging.log4j:log4j-slf4j18-impl:2.16.0";
                 downloads.artifact.path = "org/apache/logging/log4j/log4j-slf4j18-impl/2.16.0/log4j-slf4j18-impl-2.16.0.jar";
-                downloads.artifact.sha1 = "0c880a059056df5725f5d8d1035276d9749eba6d";
-                downloads.artifact.size = 21249;
+                downloads.artifact.sha1 = "9264545adfac3d41bba0c269fc5578274c3b5cfa";
+                downloads.artifact.size = 21248;
                 break;
         }
 
-        // adjust the download url
-        downloads.artifact.url = String.format("%s/maven/%s", Constants.DOWNLOAD_SERVER, downloads.artifact.path);
+        // Mojang has 2.16.0, but not the fixed beta
+        downloads.artifact.url = (name.endsWith("-fixed") ? Constants.DOWNLOAD_SERVER + "/maven/"
+            : Constants.MINECRAFT_LIBRARIES) + downloads.artifact.path;
     }
 }

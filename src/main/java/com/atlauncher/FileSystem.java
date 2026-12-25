@@ -37,7 +37,6 @@ public final class FileSystem {
     public static final Path LOGS = BASE_DIR.resolve("logs");
     public static final Path BACKUPS = BASE_DIR.resolve("backups");
     public static final Path CACHE = BASE_DIR.resolve("cache");
-    public static final Path APOLLO_CACHE = CACHE.resolve("apolloCache");
     public static final Path HTTP_CACHE = CACHE.resolve("http");
     public static final Path REMOTE_IMAGE_CACHE = CACHE.resolve("remote_image");
     // The previous cache could contain hashes for JARs that the scanner could not fully parse.
