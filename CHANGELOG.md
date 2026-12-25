@@ -11,6 +11,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 
 ### Fixes
 - When an instance becomes corrupt, attempt to recover it on launch [#878]
+- Issue where Create Pack sometimes opened without a chosen version, so nothing could be created
 - Issue where no thumbnail url is coming through for a pack causing an error to be thrown
 - Lower memory usage in a bunch of places, reducing overall memory use by up to 89% [#623]
 - Cache remote images to save on processing and memory usage [#623]

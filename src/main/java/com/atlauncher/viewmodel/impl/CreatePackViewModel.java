@@ -401,6 +401,13 @@ public class CreatePackViewModel implements SettingsListener, ICreatePackViewMod
                     }
                 });
 
+        // the table can't do this, it ignores its selection while it is being filled
+        minecraftVersions.filter(versions -> !versions.isEmpty()).firstElement().subscribe(versions -> {
+            if (!selectedMinecraftVersionFlow.getValue().isPresent()) {
+                setSelectedMinecraftVersion(versions.get(0).id);
+            }
+        });
+
         combineLatest(selectedLoaderType, selectedMinecraftVersionFlow, Pair::new)
                 .observeOn(Schedulers.io())
                 .subscribe(optionalOptionalPair -> {
