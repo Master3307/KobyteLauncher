@@ -2,12 +2,12 @@
 const en = {
   meta: {
     home: {
-      title: 'Kobyte Launcher for Minecraft modpacks',
+      title: 'Kobyte Launcher: free Minecraft modpack launcher',
       description:
         'A free, open-source launcher for Minecraft: Java Edition modpacks. In development, with a first demo.',
     },
     download: {
-      title: 'Download | Kobyte Launcher',
+      title: 'Download for Windows, macOS and Linux | Kobyte Launcher',
       description: 'Release status and downloads of Kobyte Launcher for Windows, macOS and Linux.',
     },
     manager: {
@@ -15,26 +15,28 @@ const en = {
       description: 'See and manage the packs, worlds and settings that Kobyte Launcher has synced for you.',
     },
     privacy: {
-      title: 'Privacy | Kobyte Launcher',
+      title: 'Privacy policy | Kobyte Launcher',
       description:
         'What data Kobyte Launcher, this website and the downloads handle, where it is stored and how to delete it.',
     },
     support: {
-      title: 'Support | Kobyte Launcher',
+      title: 'Help and bug reports | Kobyte Launcher',
       description: 'How to report bugs and security problems, and answers to common questions.',
     },
     terms: {
-      title: 'Terms | Kobyte Launcher',
+      title: 'Terms of use | Kobyte Launcher',
       description: 'What you may do with Kobyte Launcher, and what I can and cannot promise.',
     },
     brand: {
-      title: 'Brand | Kobyte Launcher',
+      title: 'Logos, icons and banners | Kobyte Launcher',
       description: 'Logos, icons and banners of Kobyte Launcher, still and animated, free to use.',
     },
     notFound: { title: 'Page not found | Kobyte Launcher', description: 'This page does not exist.' },
   },
   nav: { label: 'Main', home: 'Home', download: 'Download', docs: 'Docs', manager: 'My Kobyte', privacy: 'Privacy', support: 'Support', dark: 'Dark mode' },
   skipLink: 'Skip to content',
+  keywords:
+    'Minecraft launcher, Minecraft modpacks, modpack launcher, Minecraft mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, open source, Windows, macOS, Linux, Kobyte',
   footer: { label: 'Footer', source: 'Source code', licence: 'GPL-3.0 licence', terms: 'Terms', brand: 'Brand' },
   open: 'Still open:',
   brand: {
@@ -192,12 +194,12 @@ const en = {
 const de: typeof en = {
   meta: {
     home: {
-      title: 'Kobyte Launcher für Minecraft-Modpacks',
+      title: 'Kobyte Launcher: kostenloser Launcher für Minecraft-Modpacks',
       description:
         'Ein kostenloser Open-Source-Launcher für Modpacks der Minecraft: Java Edition. In Entwicklung, mit einer ersten Demo.',
     },
     download: {
-      title: 'Herunterladen | Kobyte Launcher',
+      title: 'Download für Windows, macOS und Linux | Kobyte Launcher',
       description: 'Stand der Veröffentlichung und Downloads von Kobyte Launcher für Windows, macOS und Linux.',
     },
     manager: {
@@ -205,12 +207,12 @@ const de: typeof en = {
       description: 'Sieh und verwalte die Packs, Welten und Einstellungen, die Kobyte Launcher für dich synchronisiert hat.',
     },
     privacy: {
-      title: 'Datenschutz | Kobyte Launcher',
+      title: 'Datenschutzerklärung | Kobyte Launcher',
       description:
         'Welche Daten Kobyte Launcher, diese Website und die Downloads verarbeiten, wo sie liegen und wie du sie löschst.',
     },
     support: {
-      title: 'Hilfe | Kobyte Launcher',
+      title: 'Hilfe und Fehler melden | Kobyte Launcher',
       description: 'So meldest du Fehler und Sicherheitslücken. Dazu Antworten auf häufige Fragen.',
     },
     terms: {
@@ -218,7 +220,7 @@ const de: typeof en = {
       description: 'Was du mit Kobyte Launcher tun darfst und was ich versprechen kann und was nicht.',
     },
     brand: {
-      title: 'Logos und Bilder | Kobyte Launcher',
+      title: 'Logos, Icons und Banner | Kobyte Launcher',
       description: 'Logos, Icons und Banner von Kobyte Launcher, still und bewegt, frei zu benutzen.',
     },
     notFound: { title: 'Seite nicht gefunden | Kobyte Launcher', description: 'Diese Seite gibt es nicht.' },
@@ -236,6 +238,8 @@ const de: typeof en = {
   skipLink: 'Zum Inhalt springen',
   footer: { label: 'Fußzeile', source: 'Quellcode', licence: 'GPL-3.0-Lizenz', terms: 'Nutzungsbedingungen', brand: 'Logos und Bilder' },
   open: 'Noch offen:',
+  keywords:
+    'Minecraft Launcher, Minecraft Modpacks, Modpack Launcher, Minecraft Mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, Open Source, kostenlos, Windows, macOS, Linux, Kobyte',
   brand: {
     title: 'Logos und Bilder',
     intro: 'Alle Logos, Icons und Banner von Kobyte Launcher zum Ansehen und Herunterladen.',

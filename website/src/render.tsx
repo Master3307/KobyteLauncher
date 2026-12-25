@@ -39,7 +39,7 @@ export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
     lang,
     basePath: doc.path,
     path: localPath(lang, doc.path),
-    title: `${doc[lang].title} | Kobyte Launcher`,
+    title: `${doc[lang].title} | Kobyte Launcher ${lang === 'de' ? 'für' : 'for'} Minecraft`,
     description: doc[lang].description,
     Content: () => <DocsPage lang={lang} doc={doc} />,
     needsScript: false,
@@ -62,9 +62,13 @@ function searchTags({ lang, basePath, path, description }: Page) {
   const tags = [
     `<link rel="canonical" href="${siteUrl}${path}" />`,
     ...languages(basePath).map(([code, url]) => `<link rel="alternate" hreflang="${code}" href="${url}" />`),
+const jsonLd = (data: object) =>
+  `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', '\\u003c')}</script>`;
+
   ];
   if (basePath === '/') {
     const launcher = {
+    '<meta name="robots" content="max-image-preview:large" />',
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       name: siteName,
@@ -79,7 +83,25 @@ function searchTags({ lang, basePath, path, description }: Page) {
       author: { '@type': 'Person', name: responsible },
       sameAs: repoUrl,
     };
-    tags.push(`<script type="application/ld+json">${JSON.stringify(launcher).replaceAll('<', '\\u003c')}</script>`);
+    // Google and Bing ignore the keywords, smaller search engines may not.
+    tags.push(
+      `<meta name="keywords" content="${texts[lang].keywords}" />`,
+      jsonLd(launcher),
+      jsonLd({ '@type': 'WebSite', name: siteName, alternateName: 'Kobyte', url: `${siteUrl}/` }),
+    );
+  }
+  const doc = docs.find((entry) => entry.path === basePath && entry.path !== '/docs');
+  if (doc) {
+    const steps = [
+      { name: texts[lang].nav.docs, item: address(lang, '/docs') },
+      { name: doc[lang].title, item: siteUrl + path },
+    ];
+    tags.push(
+      jsonLd({
+        '@type': 'BreadcrumbList',
+        itemListElement: steps.map((step, index) => ({ '@type': 'ListItem', position: index + 1, ...step })),
+      }),
+    );
   }
   return tags.join('\n    ');
 }
