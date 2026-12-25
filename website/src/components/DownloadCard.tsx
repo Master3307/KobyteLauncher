@@ -1,30 +1,36 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { demoUrl, released, releasesUrl, repoUrl, signing } from '../config';
+import { released, releasesUrl, repoUrl, signing } from '../config';
 import { type Format, parseRelease, parseReleases, type Release, systems } from '../release';
+import earlyReleases from '../releases.json';
 import { type Lang, texts } from '../text';
 
-/** The newest release, or that there is none yet. Which one is decided by `released` in config.ts. */
+/** The early versions on GitHub, checked when the website is built. */
+const early = parseReleases(earlyReleases);
+
+/** The newest release. Which one is decided by `released` in config.ts. */
 export function DownloadCard({ lang }: { lang: Lang }) {
-  return released ? <LatestRelease lang={lang} /> : <InDevelopment lang={lang} />;
+  return released ? <LatestRelease lang={lang} /> : <EarlyVersion lang={lang} />;
 }
 
-/** Before the first release: the demo and what is planned. */
-function InDevelopment({ lang }: { lang: Lang }) {
+/** Before the first real release. Works without JavaScript, because the build puts the files into the page. */
+function EarlyVersion({ lang }: { lang: Lang }) {
   const t = texts[lang].download;
+  const [newest, ...older] = early;
+  const later = systems
+    .flatMap(({ formats }) => [...formats])
+    .filter((format) => !newest!.files.some((file) => file.format === format));
   return (
-    <div className="download-card">
-      <h2>{t.inDevelopment}</h2>
-      <p>{t.inDevelopmentText}</p>
-      <h3>{t.demo}</h3>
-      <p>{t.demoText}</p>
+    <>
+      <ReleaseDetails lang={lang} release={newest!}>
+        <p className="download-note">
+          <strong>{t.early}</strong> {t.earlyText}
+        </p>
+      </ReleaseDetails>
       <p>
-        <a className="button" href={demoUrl}>
-          {t.demoLink}
-        </a>
+        {t.later} {later.map((format) => t.laterFormats[format] ?? t.formats[format]).join(', ')}.
       </p>
-      <h3>{t.planned}</h3>
-      <FormatGrid lang={lang} renderItem={(format) => t.formats[format]} />
-    </div>
+      <OlderVersions lang={lang} versions={older} />
+    </>
   );
 }
 
@@ -88,8 +94,13 @@ export function OlderVersions({ lang, versions }: { lang: Lang; versions: Releas
               <li key={file.format}>
                 <a href={file.url} download="">
                   {t.formats[file.format]}
-                </a>{' '}
-                (<a href={file.signatureUrl}>{t.signature}</a>)
+                </a>
+                {file.signatureUrl && (
+                  <>
+                    {' '}
+                    (<a href={file.signatureUrl}>{t.signature}</a>)
+                  </>
+                )}
                 <br />
                 SHA-256: <code>{file.sha256}</code>
               </li>
@@ -125,7 +136,7 @@ function FormatGrid({ lang, renderItem }: { lang: Lang; renderItem: (format: For
 }
 
 /** One release with its downloads and how to check them. */
-export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release }) {
+export function ReleaseDetails({ lang, release, children }: { lang: Lang; release: Release; children?: ReactNode }) {
   const t = texts[lang].download;
   const locale = lang === 'de' ? 'de-DE' : 'en-GB';
   const tag = `v${release.version}`;
@@ -137,6 +148,7 @@ export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release
       <p>
         {t.released} <time dateTime={release.date}>{formatDate(release.date, lang)}</time>
       </p>
+      {children}
       <h3>{t.choose}</h3>
       <FormatGrid
         lang={lang}
@@ -152,7 +164,7 @@ export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release
         }}
       />
       <h3>{t.check}</h3>
-      {signing && (
+      {signing && release.files.some((file) => file.signatureUrl) && (
         <p>
           {t.checkSignature} <code>{signing.command}</code>
           <br />
@@ -163,8 +175,12 @@ export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release
         {release.files.map((file) => (
           <li key={file.format}>
             <strong>{file.url.split('/').pop()}</strong> (
-            {(file.size / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 })} MB),{' '}
-            <a href={file.signatureUrl}>{t.signature}</a>
+            {(file.size / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 })} MB)
+            {file.signatureUrl && (
+              <>
+                , <a href={file.signatureUrl}>{t.signature}</a>
+              </>
+            )}
             <br />
             SHA-256: <code>{file.sha256}</code>
           </li>
@@ -180,9 +196,11 @@ export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release
         <li>
           <a href={releasesUrl}>{t.older}</a>
         </li>
-        <li>
-          <a href={`${releasesUrl}/tag/${tag}`}>{t.mirror}</a>
-        </li>
+        {release.files.some((file) => file.signatureUrl) && (
+          <li>
+            <a href={`${releasesUrl}/tag/${tag}`}>{t.mirror}</a>
+          </li>
+        )}
       </ul>
     </div>
   );

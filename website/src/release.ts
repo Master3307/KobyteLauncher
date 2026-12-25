@@ -17,18 +17,20 @@ const storePages: Partial<Record<Format, RegExp>> = {
 };
 const fileFormats: string[] = systems.flatMap(({ formats }) => formats.filter((format) => !(format in storePages)));
 
-/** A release as scripts/release.mjs writes it. */
+/** A release as scripts/release.mjs or fetch-release.js writes it. Files on GitHub have no signature. */
 export type Release = {
   version: string;
   date: string;
-  files: { format: Format; url: string; signatureUrl: string; size: number; sha256: string }[];
+  files: { format: Format; url: string; signatureUrl?: string; size: number; sha256: string }[];
   stores: { format: Format; url: string }[];
 };
 
-/** Only files on our own server. */
+/** Only files on our own server, or of our releases on GitHub. */
 const isDownloadPath = (value: unknown) => typeof value === 'string' && /^\/files\/[\w.-]+$/.test(value);
+const isOnGitHub = (value: unknown) =>
+  typeof value === 'string' && /^https:\/\/github\.com\/Master3307\/KobyteLauncher\/releases\/download\/v[\d.]+\/[\w.-]+$/.test(value);
 
-/** Checks /files/latest.json, so a broken file never turns into a broken download link. */
+/** Checks the list, so a broken file never turns into a broken download link. */
 export function parseRelease(data: unknown): Release {
   const release = data as Release;
   const valid =
@@ -40,8 +42,7 @@ export function parseRelease(data: unknown): Release {
     release.files.every(
       (file) =>
         fileFormats.includes(file?.format) &&
-        isDownloadPath(file.url) &&
-        isDownloadPath(file.signatureUrl) &&
+        (isOnGitHub(file.url) ? file.signatureUrl === undefined : isDownloadPath(file.url) && isDownloadPath(file.signatureUrl)) &&
         Number.isInteger(file.size) &&
         file.size > 0 &&
         /^[\da-f]{64}$/i.test(file.sha256),
@@ -54,7 +55,7 @@ export function parseRelease(data: unknown): Release {
   return release;
 }
 
-/** /files/versions.json: every release, the newest first. */
+/** Every release, the newest first: releases.json from GitHub, or /files/versions.json. */
 export function parseReleases(data: unknown): Release[] {
   if (!Array.isArray(data)) throw new Error('versions.json is not valid');
   return data.map(parseRelease);

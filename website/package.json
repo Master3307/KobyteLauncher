@@ -16,7 +16,7 @@
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "vite",
-    "build": "node fetch-avatar.js && vite build && node prerender.js",
+    "build": "node fetch-avatar.js && node fetch-release.js && vite build && node prerender.js",
     "preview": "vite preview",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc",

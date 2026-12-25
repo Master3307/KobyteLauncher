@@ -6,6 +6,7 @@ import { recolour, recolourSvg } from './brandColours';
 import { basics, themes } from './colours';
 import { contactEmail, released, signing } from './config';
 import { parseRelease, parseReleases } from './release';
+import earlyReleases from './releases.json';
 import { findPage, lastChange, pages, renderPage, sitemap } from './render';
 
 const template = '<html lang="en"><title><!--title--></title><meta content="<!--description-->"><body><!--page--></body>';
@@ -49,7 +50,7 @@ describe('pages', () => {
       item,
       all: [...content!.matchAll(/data-look="(.*?)" data-colour="(.*?)" data-motion="(.*?)" data-style="(.*?)"/g)].map(([, ...choice]) => choice.map((values) => values!.split(' '))),
     }));
-    expect(versions).toHaveLength(12);
+    expect(versions).toHaveLength(13);
     for (const { item, all } of versions)
       for (const look of ['dark', 'light'])
         for (const colour of ['orange', 'plain'])
@@ -82,10 +83,12 @@ describe('pages', () => {
     expect(html('/de/support')).toContain('<html lang="de">');
   });
 
-  it('offer downloads only after a release, and then with signature instructions', () => {
+  it('offer the files of the newest version, and signature instructions after the first real release', () => {
     if (released) expect(signing).not.toBeNull();
-    else expect(html('/download')).toContain('In development');
-    expect(html('/download')).not.toContain(' download=');
+    else for (const { files } of parseReleases(earlyReleases).slice(0, 1)) for (const { url, sha256 } of files) {
+      expect(html('/download')).toContain(url);
+      expect(html('/de/download')).toContain(sha256);
+    }
   });
 
   it('have a picture and text for shared links', () => {
@@ -198,6 +201,7 @@ describe('latest.json', () => {
     ['no files', { ...release, files: [] }],
     ['an empty file entry', { ...release, files: [null] }],
     ['a script link', { ...release, files: [{ ...file, url: 'javascript:alert(1)' }] }],
+    ['a file of another project on GitHub', { ...release, files: [{ ...file, signatureUrl: undefined, url: 'https://github.com/x/y/releases/download/v1/a.jar' }] }],
     ['another website', { ...release, files: [{ ...file, url: '//example.com/x' }] }],
     ['a short checksum', { ...release, files: [{ ...file, sha256: 'abc' }] }],
     ['an unknown format', { ...release, files: [{ ...file, format: 'exe' }] }],

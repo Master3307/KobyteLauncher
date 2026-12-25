@@ -1,0 +1,27 @@
+[
+  {
+    "version": "0.1.0.0",
+    "date": "2026-12-25",
+    "files": [
+      {
+        "format": "windows-portable",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.1.0.0/KobyteLauncher-0.1.0.0.exe",
+        "size": 27911523,
+        "sha256": "e84d1db66675bfcb74c22a45e88a7453b946f81ab53ee0a691745d4127024db5"
+      },
+      {
+        "format": "macos-app",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.1.0.0/KobyteLauncher-0.1.0.0.zip",
+        "size": 25098134,
+        "sha256": "05080e51059467f3d9bec4ee28b71db2d86249cc80ec2ee33b098fd9f0eff892"
+      },
+      {
+        "format": "jar",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.1.0.0/KobyteLauncher-0.1.0.0.jar",
+        "size": 27486051,
+        "sha256": "707835ed5f837dbbe14ccdd3c952425b1b3f1d71027bc97f415559eb7b40b629"
+      }
+    ],
+    "stores": []
+  }
+]

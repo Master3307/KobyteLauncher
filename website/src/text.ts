@@ -4,7 +4,7 @@ const en = {
     home: {
       title: 'Kobyte Launcher: free Minecraft modpack launcher',
       description:
-        'Free, open-source launcher for Minecraft: Java Edition modpacks from Modrinth, FTB and Technic, on Windows, macOS and Linux. In development, with a first demo.',
+        'Free, open-source launcher for Minecraft: Java Edition modpacks from Modrinth, FTB and Technic, on Windows, macOS and Linux. In development, with a first early version.',
     },
     download: {
       title: 'Download for Windows, macOS and Linux | Kobyte Launcher',
@@ -88,6 +88,7 @@ const en = {
       logo: ['Logo', 'With the name in one line'],
       'logo-stacked': ['Logo in two lines', 'With the name next to the cube'],
       icon: ['Program icon', 'Fills its space, for taskbars and shortcuts'],
+      loading: ['Loading animation', 'While something loads, always moving'],
       card: ['Banner', 'For repositories and posts'],
       preview: ['Link preview', 'Shown when someone shares this website'],
       'preview-de': ['Link preview, German', 'Shown when someone shares the German website'],
@@ -114,7 +115,7 @@ const en = {
   },
   home: {
     tagline: 'Install a modpack and play. The launcher takes care of the rest.',
-    status: 'The launcher is in development. There is a first demo, but you can’t play with it yet.',
+    status: 'The launcher is in development. You can try an early version, but not play with it yet.',
     viewSource: 'View the source code',
     releaseStatus: 'Release status',
     featuresTitle: 'What it can do',
@@ -122,12 +123,14 @@ const en = {
       ['Install modpacks', 'Pick a pack from Modrinth, Feed The Beast or Technic. The launcher sets up the game, the mods and the settings.'],
       ['The right Java', 'Every Minecraft version runs with the Java it needs. The launcher downloads it for you.'],
       ['Make your own pack', 'Choose a Minecraft version and Fabric, Forge, NeoForge, Quilt or Legacy Fabric.'],
-      ['Add mods', 'Search Modrinth for mods, resource packs and shaders, and update them later.'],
+      ['Add mods', 'Search Modrinth for mods, resource packs and shaders. Updates only pick versions that work together.'],
+      ['Collect skins', 'Keep your skins in one place, turn them around in 3D, paint new ones and share them.'],
+      ['Find what is wrong', 'Check a pack for missing mods, broken files and clashing keys, and scan mods for malware.'],
       ['Keep packs separate', 'Every pack has its own mods, worlds and settings. You can even install the same one twice.'],
       ['Back up your worlds', 'Save a copy of your worlds and settings, or of the whole pack.'],
       ['Run a server', 'Set up a server from a modpack and start it from the same window.'],
       ['Use several accounts', 'Add more than one Microsoft account and switch between them.'],
-      ['Move from elsewhere', 'Import and export Modrinth packs and MultiMC instances.'],
+      ['Move from elsewhere', 'Take instances from other launchers, or import and export Modrinth packs and MultiMC zips.'],
       ['Change the look', 'Light and dark themes, including all four Catppuccin flavours.'],
     ],
     notReady:
@@ -144,7 +147,7 @@ const en = {
     label: 'Documentation',
     onThisPage: 'On this page',
     unreleased:
-      'There is only a demo so far, without sign-in, sync and automatic updates. These guides describe the finished launcher, and installing may still change.',
+      'There is only an early version so far, without sign-in, sync and automatic updates. These guides describe the finished launcher, and installing may still change.',
     groups: { start: 'Getting started', guides: 'Guides' },
   },
   sitemap: { title: 'Sitemap', text: 'Every page of this website, in English and in German.' },
@@ -155,18 +158,15 @@ const en = {
   },
   download: {
     title: 'Download',
-    inDevelopment: 'In development',
-    inDevelopmentText:
-      'The first real release needs Mojang’s approval for Microsoft sign-in, and then a final check.',
-    demo: 'Try the demo',
-    demoText:
-      'Look around, browse packs and set up servers. You can’t sign in yet, so you can’t install, import or play packs. The files are not signed, so Windows and macOS warn you before opening them.',
-    demoLink: 'Get the demo on GitHub',
+    early: 'This is an early version.',
+    earlyText:
+      'You can browse packs, collect and edit skins, scan mods and set up servers. You can’t sign in yet, because Mojang has to approve that first. So you can’t install or play packs yet. The files are not signed, so Windows and macOS warn you before opening them.',
+    later: 'Coming later:',
+    laterFormats: { 'android-apk': 'the Android app' } as Partial<Record<string, string>>,
     loading: 'Loading the latest version. If nothing appears, get it from GitHub:',
     failed: 'The release details could not be loaded. You can get every version from GitHub:',
     version: 'Version',
     released: 'Released:',
-    planned: 'Planned for every version',
     choose: 'Choose your download',
     systems: { windows: 'Windows', macos: 'macOS', linux: 'Linux', other: 'Any system with Java', android: 'Android' },
     formats: {
@@ -198,7 +198,7 @@ const de: typeof en = {
     home: {
       title: 'Kobyte Launcher: kostenloser Launcher für Minecraft-Modpacks',
       description:
-        'Kostenloser Open-Source-Launcher für Minecraft-Modpacks (Java Edition) von Modrinth, FTB und Technic, für Windows, macOS und Linux. In Entwicklung, mit erster Demo.',
+        'Kostenloser Open-Source-Launcher für Minecraft-Modpacks (Java Edition) von Modrinth, FTB und Technic, für Windows, macOS und Linux. In Entwicklung, mit einer ersten frühen Version.',
     },
     download: {
       title: 'Download für Windows, macOS und Linux | Kobyte Launcher',
@@ -291,6 +291,7 @@ const de: typeof en = {
       logo: ['Logo', 'Mit dem Namen in einer Zeile'],
       'logo-stacked': ['Logo in zwei Zeilen', 'Mit dem Namen neben dem Würfel'],
       icon: ['Programm-Icon', 'Füllt seinen Platz, für Taskleisten und Verknüpfungen'],
+      loading: ['Ladeanimation', 'Während etwas lädt, immer in Bewegung'],
       card: ['Banner', 'Für Repositorys und Beiträge'],
       preview: ['Linkvorschau, Englisch', 'Erscheint, wenn jemand die englische Website teilt'],
       'preview-de': ['Linkvorschau', 'Erscheint, wenn jemand diese Website teilt'],
@@ -317,7 +318,7 @@ const de: typeof en = {
   },
   home: {
     tagline: 'Modpack installieren und losspielen. Der Rest läuft von selbst.',
-    status: 'Der Launcher ist in Entwicklung. Es gibt eine erste Demo, aber spielen kannst du damit noch nicht.',
+    status: 'Der Launcher ist in Entwicklung. Eine frühe Version kannst du schon ausprobieren, aber noch nicht damit spielen.',
     viewSource: 'Quellcode ansehen',
     releaseStatus: 'Stand der Veröffentlichung',
     featuresTitle: 'Was er kann',
@@ -325,12 +326,14 @@ const de: typeof en = {
       ['Modpacks installieren', 'Wähle ein Modpack von Modrinth, Feed The Beast oder Technic. Der Launcher richtet Spiel, Mods und Einstellungen ein.'],
       ['Das passende Java', 'Jede Minecraft-Version läuft mit dem Java, das sie braucht. Der Launcher lädt es für dich herunter.'],
       ['Eigene Modpacks bauen', 'Wähle eine Minecraft-Version und dazu Fabric, Forge, NeoForge, Quilt oder Legacy Fabric.'],
-      ['Mods hinzufügen', 'Suche auf Modrinth nach Mods, Ressourcenpaketen und Shadern und aktualisiere sie später.'],
+      ['Mods hinzufügen', 'Suche auf Modrinth nach Mods, Ressourcenpaketen und Shadern. Updates nehmen nur Versionen, die zusammenpassen.'],
+      ['Skins sammeln', 'Bewahre deine Skins an einem Ort auf, dreh sie in 3D, mal neue und teile sie.'],
+      ['Fehler finden', 'Prüfe ein Modpack auf fehlende Mods, kaputte Dateien und doppelte Tasten, und Mods auf Schadsoftware.'],
       ['Alles getrennt halten', 'Jedes Modpack hat eigene Mods, Welten und Einstellungen. Du kannst sogar dasselbe zweimal installieren.'],
       ['Welten sichern', 'Speichere eine Kopie deiner Welten und Einstellungen oder gleich des ganzen Modpacks.'],
       ['Server betreiben', 'Richte einen Server aus einem Modpack ein und starte ihn im selben Fenster.'],
       ['Mehrere Konten nutzen', 'Füge mehrere Microsoft-Konten hinzu und wechsle zwischen ihnen.'],
-      ['Einfach umziehen', 'Importiere und exportiere Modrinth-Modpacks und MultiMC-Instanzen.'],
+      ['Einfach umziehen', 'Hol Instanzen aus anderen Launchern, oder importiere und exportiere Modrinth-Modpacks und MultiMC-Zips.'],
       ['Aussehen ändern', 'Helle und dunkle Designs, darunter alle vier Catppuccin-Varianten.'],
     ],
     notReady:
@@ -347,7 +350,7 @@ const de: typeof en = {
     label: 'Anleitung',
     onThisPage: 'Auf dieser Seite',
     unreleased:
-      'Bisher gibt es nur eine Demo ohne Anmeldung, Sync und automatische Updates. Die Anleitung beschreibt den fertigen Launcher, und die Installation kann sich noch ändern. Fett gedruckt sind die englischen Bezeichnungen im Launcher.',
+      'Bisher gibt es nur eine frühe Version ohne Anmeldung, Sync und automatische Updates. Die Anleitung beschreibt den fertigen Launcher, und die Installation kann sich noch ändern. Fett gedruckt sind die englischen Bezeichnungen im Launcher.',
     groups: { start: 'Erste Schritte', guides: 'Anleitungen' },
   },
   sitemap: { title: 'Sitemap', text: 'Jede Seite dieser Website, auf Englisch und auf Deutsch.' },
@@ -358,18 +361,15 @@ const de: typeof en = {
   },
   download: {
     title: 'Herunterladen',
-    inDevelopment: 'In Entwicklung',
-    inDevelopmentText:
-      'Für die erste richtige Version muss Mojang die Microsoft-Anmeldung genehmigen, danach folgt eine letzte Prüfung.',
-    demo: 'Demo ausprobieren',
-    demoText:
-      'Sieh dich um, stöbere in Modpacks und richte Server ein. Anmelden geht noch nicht, deshalb kannst du keine Modpacks installieren, importieren oder spielen. Die Dateien sind nicht signiert, darum warnen Windows und macOS vor dem Öffnen.',
-    demoLink: 'Demo auf GitHub holen',
+    early: 'Das ist eine frühe Version.',
+    earlyText:
+      'Du kannst Modpacks durchstöbern, Skins sammeln und bearbeiten, Mods prüfen und Server einrichten. Anmelden geht noch nicht, denn das muss Mojang erst genehmigen. Deshalb kannst du noch keine Modpacks installieren oder spielen. Die Dateien sind nicht signiert, darum warnen Windows und macOS vor dem Öffnen.',
+    later: 'Kommt später:',
+    laterFormats: { 'android-apk': 'die Android-App' } as Partial<Record<string, string>>,
     loading: 'Die neueste Version wird geladen. Falls nichts erscheint, findest du sie auf GitHub:',
     failed: 'Die Angaben zur Version konnten nicht geladen werden. Alle Versionen findest du auf GitHub:',
     version: 'Version',
     released: 'Veröffentlicht:',
-    planned: 'Für jede Version geplant',
     choose: 'Wähle deinen Download',
     systems: { windows: 'Windows', macos: 'macOS', linux: 'Linux', other: 'Jedes System mit Java', android: 'Android' },
     formats: {
