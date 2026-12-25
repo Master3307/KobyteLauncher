@@ -120,9 +120,6 @@ public class GeneralSettingsViewModel implements SettingsListener {
 
     /**
      * Get the languages to have as options.
-     * <p>
-     * TODO Upon implementation of translations, ensure the returned value is
-     * cached in the view model to avoid extra processing.
      *
      * @return languages
      */
@@ -144,14 +141,18 @@ public class GeneralSettingsViewModel implements SettingsListener {
      * @param language language
      */
     public void setSelectedLanguage(String language) {
-        Language.setLanguage(language);
         App.settings.language = language;
+        // first, because the page is built again in the new language and would set the old one
+        pushSelectedLanguage();
+        Language.setLanguage(language);
         SettingsManager.post();
     }
 
     private void pushSelectedLanguage() {
-        for (int index = 0; index < getLanguages().length; index++) {
-            if (getLanguages()[index].equals(App.settings.language))
+        String[] languages = getLanguages();
+
+        for (int index = 0; index < languages.length; index++) {
+            if (languages[index].equals(App.settings.language))
                 _addOnSelectedLanguage.onNext(index);
         }
     }

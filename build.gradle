@@ -113,7 +113,7 @@ dependencies {
 
     // RxJava
     implementation("io.reactivex.rxjava3:rxjava:3.1.10")
-    implementation("com.gitlab.doomsdayrs:rxswing:a5749ad421") // TODO tag
+    implementation("com.gitlab.doomsdayrs:rxswing:a5749ad421") // its newest commit, there are no tags
 
     testImplementation 'org.mockito:mockito-core:4.11.0' // Cannot update to 5.x.x as Java 11 min
     testImplementation 'org.mockito:mockito-inline:4.11.0' // Cannot update to 5.x.x as Java 11 min
@@ -198,6 +198,8 @@ tasks.register('uiTest', Test) {
     useJUnitPlatform {
         includeTags 'ui'
     }
+    // each class starts a launcher, and only one fits into a process
+    forkEvery = 1
 }
 
 jar {

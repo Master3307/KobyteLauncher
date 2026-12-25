@@ -17,21 +17,39 @@
  */
 package com.atlauncher.evnt.manager;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.SwingUtilities;
+
 import com.atlauncher.evnt.listener.RelocalizationListener;
-import com.gitlab.doomsdayrs.lib.rxswing.schedulers.SwingSchedulers;
 
-import io.reactivex.rxjava3.disposables.Disposable;
-import io.reactivex.rxjava3.subjects.PublishSubject;
-
+/**
+ * Tells everything that shows text when the user picks another language.
+ */
 public final class RelocalizationManager {
-    private static final PublishSubject<Object> emission = PublishSubject.create();
+    private static final List<WeakReference<RelocalizationListener>> listeners = new ArrayList<>();
 
-    // TODO: this leaks listeners as time goes on. Listeners aren't disposed of from non HierarchyPanel components
-    public static synchronized Disposable addListener(RelocalizationListener listener) {
-        return emission.observeOn(SwingSchedulers.edt()).subscribe((e) -> listener.onRelocalization());
+    /**
+     * Tells this listener when the language changes, for as long as something else uses it. It never has to be removed,
+     * so a listener that only exists for this, like a lambda, would be gone at once.
+     */
+    public static synchronized void addListener(RelocalizationListener listener) {
+        listeners.removeIf(reference -> reference.get() == null);
+        listeners.add(new WeakReference<>(listener));
     }
 
+    /**
+     * Every listener is called on its own on Swing's thread, so an error in one doesn't stop the others.
+     */
     public static synchronized void post() {
-        emission.onNext(0);
+        for (WeakReference<RelocalizationListener> reference : listeners) {
+            RelocalizationListener listener = reference.get();
+
+            if (listener != null) {
+                SwingUtilities.invokeLater(listener::onRelocalization);
+            }
+        }
     }
 }

@@ -1,0 +1,8 @@
+# One word of German, so that tests can change the language
+msgid ""
+msgstr ""
+"Language: de_DE\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "General"
+msgstr "Allgemein"

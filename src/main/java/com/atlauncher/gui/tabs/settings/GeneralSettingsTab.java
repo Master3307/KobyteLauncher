@@ -85,7 +85,7 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
             if (itemEvent.getStateChange() == ItemEvent.SELECTED)
                 viewModel.setSelectedLanguage((String) itemEvent.getItem());
         });
-        addDisposable(viewModel.getSelectedLanguage().subscribe(language::setSelectedItem));
+        addDisposable(viewModel.getSelectedLanguage().subscribe(language::setSelectedIndex));
         languagePanel.add(language);
 
         add(languagePanel, gbc);
