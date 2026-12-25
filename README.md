@@ -2,8 +2,8 @@
   <a href="https://kobyte.master3307.org"><picture>
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="website/public/brand/logo-light.svg">
     <source media="(prefers-reduced-motion: reduce)" srcset=".github/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="website/public/brand/logo-light-build.svg">
-    <img src="website/public/brand/logo-dark-build.svg" alt="Kobyte Launcher" width="480">
+    <source media="(prefers-color-scheme: light)" srcset="website/public/brand/logo-light-float.svg">
+    <img src="website/public/brand/logo-dark-float.svg" alt="Kobyte Launcher" width="480">
   </picture></a>
 </h1>
 
@@ -17,11 +17,12 @@
   <a href="https://kobyte.master3307.org/download"><img src="https://img.shields.io/badge/Windows-0078d4?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D" alt="For Windows"></a>
   <a href="https://kobyte.master3307.org/download"><img src="https://img.shields.io/badge/macOS-555555?logo=apple&amp;logoColor=white" alt="For macOS"></a>
   <a href="https://kobyte.master3307.org/download"><img src="https://img.shields.io/badge/Linux-fcc624?logo=linux&amp;logoColor=black" alt="For Linux"></a>
+  <a href="https://github.com/ATLauncher/ATLauncher"><img src="https://img.shields.io/badge/fork%20of-ATLauncher-3b3b3b?labelColor=1c1c1c&amp;logo=git&amp;logoColor=white" alt="Fork of ATLauncher"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-a42e2b?labelColor=1c1c1c&amp;logo=gnu&amp;logoColor=white" alt="License: GPL-3.0"></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/vibecoded%20with-Claude%20AI-d97757?labelColor=1c1c1c&amp;logo=claude" alt="Vibecoded with Claude AI"></a>
 </p>
 
-It is in development. There is a [demo](https://github.com/Master3307/KobyteLauncher/releases/tag/v3.4.44.0), but you can't sign in or play with it yet. The code still uses the name ATLauncher in many places.
+It is in development. There is a [demo](https://github.com/Master3307/KobyteLauncher/releases/tag/v0.1.0.0), but you can't sign in or play with it yet. The code still uses the name ATLauncher in many places.
 
 <h2>🔗・Links</h2>
 
