@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { createHook } from './hook.mjs';
 
@@ -27,7 +28,7 @@ async function start() {
     sites: { [one]: pack({ 'index.html': 'one', 'de/index.html': 'eins' }), [two]: pack({ 'index.html': 'two' }) },
     wait: 1,
     newest: async () => github.commit,
-    fetchSite: async (commit) => (github.fetched.push(commit), github.sites[commit]),
+    fetchSite: async (commit) => (github.fetched.push(commit), Buffer.isBuffer(github.sites[commit]) ? Readable.from([github.sites[commit]]) : Readable.from(github.sites[commit])),
   };
   const { server, update } = createHook(folder, secret, github);
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -83,7 +84,11 @@ test('something broken or with links changes nothing', async () => {
   const s = await start();
   await s.update();
   s.github.commit = two;
-  for (const site of [Buffer.from('not a website'), pack({ 'other.html': 'two' }), pack({ 'index.html': 'two' }, '/etc/passwd')]) {
+  const cutOff = async function* () {
+    yield pack({ 'index.html': 'two' }).subarray(0, 60);
+    throw new Error('the connection broke');
+  };
+  for (const site of [Buffer.from('not a website'), cutOff(), pack({ 'other.html': 'two' }), pack({ 'index.html': 'two' }, '/etc/passwd')]) {
     s.github.sites[two] = site;
     await s.update();
     assert.equal(s.page(), 'one');

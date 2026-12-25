@@ -3,25 +3,30 @@
 // The call only means "go and look": what goes online is always what is in that branch now, so a forged or repeated call
 // can't bring anything else. The servers and the dashboard are in the branch "servers". This may not replace them, so it only
 // writes the call down, and deploy/kobyte-update does it.
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { createLimits, listener, readBytes, Refused } from './shared.mjs';
 
 const repo = 'Master3307/KobyteLauncher';
 const isCommit = /^[0-9a-f]{40}$/;
 
-async function download(url, headers) {
+const exec = promisify(execFile);
+
+async function open(url, headers) {
   const response = await fetch(url, { headers: { 'User-Agent': 'kobyte-server', ...headers }, signal: AbortSignal.timeout(120_000) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  return Buffer.from(await response.arrayBuffer());
+  return response;
 }
 const github = {
-  newest: async () => (await download(`https://api.github.com/repos/${repo}/commits/site`, { Accept: 'application/vnd.github.sha' })).toString(),
-  fetchSite: (commit) => download(`https://codeload.github.com/${repo}/tar.gz/${commit}`),
+  newest: async () => (await open(`https://api.github.com/repos/${repo}/commits/site`, { Accept: 'application/vnd.github.sha' })).text(),
+  fetchSite: async (commit) => Readable.fromWeb((await open(`https://codeload.github.com/${repo}/tar.gz/${commit}`)).body),
   wait: 10_000,
 };
 
@@ -36,7 +41,10 @@ export function createHook(folder, secret, { newest, fetchSite, wait } = github)
     rmSync(pages, { recursive: true, force: true });
     mkdirSync(pages);
     try {
-      execFileSync('tar', ['-xz', '--strip-components=1', '--no-same-owner', '--no-same-permissions', '-C', pages], { input: site, stdio: ['pipe', 'ignore', 'pipe'] });
+      // unpacked while it arrives: the whole website doesn't fit into this service's memory
+      const tar = exec('tar', ['-xz', '--strip-components=1', '--no-same-owner', '--no-same-permissions', '-C', pages]);
+      const failed = (await Promise.allSettled([pipeline(site, tar.child.stdin), tar])).find(({ reason }) => reason);
+      if (failed) throw failed.reason;
       // a link could show visitors other files of the server
       const entries = readdirSync(pages, { recursive: true, withFileTypes: true });
       if (!entries.every((entry) => entry.isFile() || entry.isDirectory())) throw new Error('The website contains something other than files');
