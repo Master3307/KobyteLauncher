@@ -1,0 +1,62 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+This is a fork of ATLauncher, a Minecraft launcher (Java Swing desktop app), being turned into **Kobyte Launcher**. Visible names are Kobyte's. Java packages, licence headers and the services it uses (GraphQL, CDN, packs) are still ATLauncher's. The roadmap is in `PLAN.md`, which is gitignored and may be missing; read it first if it exists. `upstream` is ATLauncher's repository, so keep changes to inherited files small to make merges easier.
+
+## Commands
+
+Launcher (from the root):
+
+```sh
+./gradlew run --args="--debug --working-dir=testLauncher"   # always set working-dir, or files land in the repo root
+./gradlew build                                             # Windows, Linux and macOS files in dist/
+./gradlew :test                                             # unit tests, always run on JDK 17
+./gradlew :test --tests 'com.atlauncher.workers.RemoteImageCacheTest'
+./gradlew uiTest                                            # tests tagged "ui"; needs a display (CI uses xvfb)
+./gradlew checkLicenses                                     # CI fails if a new Java file has no licence header
+./gradlew updateLicenses                                    # adds the header
+./gradlew generateApolloSources                             # after changing src/main/graphql
+```
+
+Website (from `website/`, pnpm only): `pnpm dev`, `pnpm build`, `pnpm preview`, `pnpm lint`, `pnpm typecheck`, `pnpm test`. One test: `pnpm vitest run -t 'part of its name'`.
+
+## Constraints
+
+- Compiled with JDK 17 but limited to Java 8 APIs and bytecode. Several dependencies are pinned for this reason; see the comments in `build.gradle` before updating them.
+- Wrap text shown to users in `GetText.tr("...")`. Classes with visible text implement `RelocalizationListener` and set it again in `onRelocalization()`.
+- Forks must not use ATLauncher's Microsoft client ID, CurseForge API key, Mixpanel token, CDN or packs. The IDs and addresses are in `constants/Constants.java`.
+- `CHANGELOG.md` lists unreleased changes only, in lines of about 100 characters. The version is in `src/main/resources/version` (`Reserved.Major.Minor.Revision[.Beta]`).
+
+## Launcher architecture
+
+Paths are below `src/main/java/com/atlauncher/`.
+
+- **Startup:** `App.main` parses arguments, prepares folders (`FileSystem`), loads `Settings`, then the theme, and calls `Launcher.loadEverything()`. That fills the static managers in a fixed order: config, news, Minecraft versions, accounts, packs, instances, servers. `App.settings` and `App.launcher` are global state used everywhere.
+- **Storage:** there is no database. `FileSystem` defines every path; managers read and write JSON through `Gsons`. Accounts, including tokens, are plain text in `configs/accounts.json`. On Linux the base folder is the one containing the jar, unless `--working-dir` is set.
+- **Instances:** `data/Instance` extends `data/minecraft/MinecraftVersion`, so an instance's `instance.json` is Mojang's version file plus a `launcher` object (`InstanceLauncher`) with this launcher's own data.
+- **Installing:** every source (Modrinth, CurseForge, FTB, Technic, MultiMC, vanilla, ATLauncher) has a subclass of `data/installables/Installable`. They all end in `workers/InstanceInstaller`, a large `SwingWorker` that also handles updates and servers. Mod loaders implement `data/minecraft/loaders/Loader`.
+- **Network:** use `network/Download` for files and `network/NetworkClient` for JSON; both use the shared OkHttp clients in `Network`. Loader versions and some pack data come from ATLauncher's GraphQL API through `GraphqlClient`. Platform APIs are in `utils/*Api.java`.
+- **Remote switches:** `ConfigManager.getConfigItem("some.key", default)` reads a config file downloaded from ATLauncher's CDN. It turns platforms, loaders and other features on or off.
+- **No tracking:** `network/Analytics` is an empty stub, kept so the files calling it match upstream. When merging upstream, keep it empty and don't bring back pack or launch counters. Crash reports (`network/ErrorReporting`) need the user's consent (`Settings.enableErrorReporting`, off by default) and a `SENTRY_DSN`, which is empty for now.
+- **Updates and releases:** `network/LauncherUpdate` reads `/files/latest.json` from our own server and checks its signature; it is off while `Constants.UPDATE_PUBLIC_KEY` is empty. `scripts/release.mjs` signs and lists versions.
+- **UI:** Swing with FlatLaf. Newer tabs separate the view (`gui/tabs`) from a view model (`viewmodel/base` interfaces, `viewmodel/impl`) with RxJava; observe on `SwingSchedulers.edt()`. Older UI calls managers directly. `evnt/` has the listeners for theme, language and settings changes.
+- **Themes:** a class in `themes/` plus a `.properties` file with the same name in `src/main/resources/com/atlauncher/themes/`, registered in `gui/tabs/settings/GeneralSettingsTab.java`. Brand colours are in `ATLauncherLaf.properties`.
+
+UI tests in `src/test/java/ui` start the whole launcher against a mock server that answers with files from `src/test/resources/mocks`.
+
+## Server
+
+`server/` has the optional sync server (one file, Node.js only, `node --test server/sync.test.mjs`) and the setup of the container that serves https://kobyte.master3307.org. See `server/README.md`; `server/deploy/deploy.sh` publishes the website, so run it only when asked.
+
+## Website architecture
+
+`website/` is React rendered to plain HTML at build time. `prerender.js` renders each entry in `src/render.tsx` into `dist/<page>.html`, and the German version into `dist/de/`; `vite.config.ts` does the same for `pnpm dev`. Pages work without JavaScript. They only load `public/theme.js` (light/dark switch), and the download page also loads `/files/latest.json` and `versions.json` once `released` in `src/config.ts` is `true`.
+
+- Every page exists in English (`/`) and German (`/de`). Short texts are in `src/text.ts`; `Privacy` and `Support` have a separate `.de.tsx` file. Change both languages together.
+- Documentation pages are in `src/docs/`, with English and German side by side. Bold words are the launcher's own labels, so update them when a label or feature changes.
+- `fetch-avatar.js` runs before the build and saves the Discord picture from HomeSite's profile API into `public/author/`. The website itself loads nothing from Discord.
+- The contact address is defined only in `package.json` (`bugs.email`), the disclaimer only in `components/Disclaimer.tsx`.
+- The privacy page describes what the launcher really does. When you change the hosts it contacts, stored data, sign-in or statistics, update `src/pages/Privacy.tsx`, `Privacy.de.tsx` and `privacyUpdated` in `src/config.ts`.
+- Mark undecided facts with `<Open>`. `pnpm check:live` fails until none are left.
+- No trackers, cookies, or fonts and scripts from other sites. Ask before adding a dependency.

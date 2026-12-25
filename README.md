@@ -1,24 +1,38 @@
-# ATLauncher
+# Kobyte Launcher
 
-![Application](https://github.com/ATLauncher/ATLauncher/workflows/Application/badge.svg?branch=master)
-[![Discord](https://discordapp.com/api/guilds/117047818136322057/embed.png?style=shield)](https://atl.pw/discord)
+![Application](https://github.com/Master3307/KobyteLauncher/actions/workflows/application.yml/badge.svg?branch=master)
 
 ## What is it
 
-ATLauncher is a launcher for Minecraft which integrates multiple different modpacks to allow you to download and install
-modpacks easily and quickly.
+Kobyte Launcher is a launcher for Minecraft: Java Edition. It finds, installs and updates modpacks, and keeps each one
+separate.
 
-## Links
+It is in development and there is no release yet. The code, and the launcher when you run it, still use the name
+ATLauncher in many places.
 
--   [ATLauncher Website](https://atlauncher.com)
--   [ATLauncher Discord](https://atl.pw/discord)
--   [ATLauncher Facebook](https://www.facebook.com/ATLauncher)
--   [ATLauncher Reddit](https://www.reddit.com/r/ATLauncher)
--   [ATLauncher Twitter](https://twitter.com/ATLauncher)
+## Where it comes from
 
-## Contributing to ATLauncher
+Kobyte Launcher is a modified fork of [ATLauncher](https://github.com/ATLauncher/ATLauncher), which does not endorse or
+support it. Please don't contact ATLauncher about Kobyte Launcher.
 
-Take a look at [CONTRIBUTING.md](CONTRIBUTING.md)
+The changes made in this fork are vibecoded with [Claude AI](https://claude.com/claude-code): the code is written by AI,
+directed by [Master3307](https://github.com/Master3307). The original launcher was written by ATLauncher's contributors.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+
+## Help and contact
+
+-   Bugs and ideas: [GitHub Issues](https://github.com/Master3307/KobyteLauncher/issues)
+-   Security problems: by email, see [SECURITY.md](SECURITY.md)
+-   Everything else: <hirmerkorbinian122@gmail.com>
+
+## Privacy
+
+There is no tracking. Crash reports are off unless you turn them on in the settings.
+
+## Website
+
+The website is in [website/](website/README.md).
 
 ## Testing
 
@@ -26,7 +40,7 @@ Please see the [TESTING.md](TESTING.md) file for information on how we write tes
 
 ## Prerequisites
 
-In order to build ATLauncher, you will need any Java version 8 or above. Java 8 is recommended since we compile to Java
+In order to build Kobyte Launcher, you will need any Java version 8 or above. Java 8 is recommended since we compile to Java
 8 compatability regardless.
 
 Everything else that's needed for the project is provided by Gradle, and accessed using the Gradle wrapper which can be
@@ -106,10 +120,10 @@ this to all new files you create.
 
 ## Create Custom Themes
 
-ATLauncher supports custom themes. The process is fairly straight forward, but may require a lot of trial and error.
+Kobyte Launcher supports custom themes. The process is fairly straight forward, but may require a lot of trial and error.
 
 First you must create a `MyThemeName.java` in the `src/main/java/com/atlauncher/themes/` directory. Your theme should
-extend one of the base ATLauncher themes depending on what you need:
+extend one of the base themes depending on what you need:
 
 -   `Dark` is the default theme and is a dark theme. It's a good place to start with some defaults for new dark themes.
 -   `Light` is a light theme. It's a good place to start with some defaults for new light themes.
@@ -136,7 +150,7 @@ good references listed below to see the default values for the themes and see wh
 
 ### IntelliJ theme.json Support
 
-You can also take IntelliJ `theme.json` files and convert them to themes for ATLauncher. From within the `theme.json`
+You can also take IntelliJ `theme.json` files and convert them to themes for Kobyte Launcher. From within the `theme.json`
 file, take the `UI` object and plug that into [this site](https://tools.fromdev.com/json-to-property-converter.html) to
 convert it from JSON to properties format.
 
@@ -158,14 +172,12 @@ in your `.properties` file.
 To get started with the code and plug in your own data, you need to edit the
 `/src/main/java/com/atlauncher/constants/Constants.java` file.
 
-By using this source code you don't get permissions to use our CDN/files/assets/modpacks. See the License section at the
-bottom for more.
+ATLauncher does not allow forks to use its CDN, files, assets or modpacks. See the License section at the bottom for more.
 
-Most of of them should be self explanatory, if not please stop by our [Discord](https://atl.pw/discord) and ask in the
-`#development` channel if you need help understanding any of the values.
+Some values in the constants file belong to ATLauncher and must be replaced before Kobyte Launcher is released. These
+include the CurseForge Core API key and the Microsoft Login Client ID.
 
-A couple values in the constants file are specific for ATLauncher and shouldn't be used in any forks. These are the
-CurseForge Core api key and the Microsoft Login Client ID.
+Crash reports go to the address in `SENTRY_DSN`. While it is empty, none can be sent.
 
 You can apply for a CurseForge Core key through
 [this link](https://forms.monday.com/forms/dce5ccb7afda9a1c21dab1a1aa1d84eb) and a Microsoft Login Client ID through
@@ -196,19 +208,19 @@ Stream is used to define if it's a "Release" or a "Beta". When not provided, it 
 The version can be updated in a single place in the `/src/main/resources/version` file.
 
 The stream value doesn't need to be provided, but should only ever be "Beta". When a release is ready to go out, the
-stream should be removed from the version so that everything will automatically release.
+stream should be removed from the version. Then start the "Application" workflow by hand on GitHub to make the release.
+
+### Publishing A Release
+
+`scripts/release.mjs` takes the files in `dist`, signs them and adds them to the release folder that the website and the
+updater read. Run `node scripts/release.mjs --help` for the steps; `server/deploy/deploy.sh files` uploads them. Old versions stay in that folder.
 
 ## Translating
 
-ATLauncher is written for English speakers. All our translations are community run by those who take their time and
-submit updates to the text in a different language.
-
-If you wish to help translate ATLauncher, please visit our page on [Crowdin](https://crowdin.com/project/atlauncher) and
-start translating.
+The launcher is written in English. Kobyte Launcher has no translation project of its own yet. The steps below come from
+ATLauncher, which translates through [Crowdin](https://crowdin.com/project/atlauncher).
 
 ### Updating the template file
-
-Every push to master will automatically add any new strings that need translating via GitHub actions.
 
 #### Manual Steps
 
@@ -221,12 +233,9 @@ In order to do this, run `./gradlew generatePots` which will scan the source fil
 Note that out of the box, this will not generate in the correct format. You must run the `deduplicateTranslations` script in
 the `scripts/deduplicateTranslations` folder which will use Docker to fix the `translations.pot` file.
 
-This file can then be uploaded to Crowdin by ATLauncher staff to give access to the translators.
+This file can then be uploaded to a translation service such as Crowdin.
 
-### Adding new languages from Crowdin
-
-Running [this action](https://github.com/ATLauncher/ATLauncher/actions/workflows/download-translations.yml) will
-download all approved translations strings and make a commit to master with then changed language files.
+### Adding new languages
 
 #### Manual Steps
 
@@ -260,10 +269,7 @@ Now the launcher should have the option to change to the language/s.
 This work is licensed under the GNU General Public License v3.0. To view a copy of this license, visit
 <http://www.gnu.org/licenses/gpl-3.0.txt>.
 
-A simple way to keep in terms of the license is by forking this repository and leaving it open source under the same
-license. We love free software, seeing people use our code and then not share the code, breaking the license, is
-saddening. So please take a look at the license and respect what we're doing.
+The original code is copyright ATLauncher and its contributors. If you share a changed version, you must share its source
+code under the same license.
 
-Also, while we cannot enforce this under the license, you cannot use our CDN/files/assets/modpacks on your own launcher.
-Again we cannot enforce this under the license, but needless to say, we'd be very unhappy if you did that and really
-would like to leave cease and desist letters as a last resort.
+ATLauncher also asks that forks do not use its CDN, files, assets or modpacks.

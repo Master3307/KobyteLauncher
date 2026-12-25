@@ -1,9 +1,11 @@
 # Contributing
 
-Looking to contribute to ATLauncher? Excellent, we welcome any and all contributions.
+Looking to contribute to Kobyte Launcher? Any and all contributions are welcome.
 
-When contributing to this repository, please first discuss the change you wish to make via GitHub issue,
-[Discord](https://atl.pw/discord), or any other method with the owners of this repository before making a change.
+Before you make a change, please open a [GitHub issue](https://github.com/Master3307/KobyteLauncher/issues) to discuss it.
+
+Kobyte Launcher is a modified fork of [ATLauncher](https://github.com/ATLauncher/ATLauncher). Problems that also happen in
+the original launcher are best fixed there, so both benefit.
 
 ## Code of Conduct
 
@@ -11,16 +13,10 @@ Please note we have a code of conduct, please follow it in all your interactions
 
 ## Reporting an Issue
 
-If you have an issue with any product/service of ATLauncher, please create an issue in the appropriate GitHub
-repository.
+Please report bugs and ideas as a [GitHub issue](https://github.com/Master3307/KobyteLauncher/issues). You can also write
+to <hirmerkorbinian122@gmail.com>.
 
-If there is no appropriate repository for your issue, please speak to any ATLauncher Staff member on our
-[Discord](https://atl.pw/discord).
-
-Alternatively you may email support@atlauncher.com with your issue.
-
-If you have a security issue to disclose, please send an email to security@atlauncher.com so we can ensure that it's
-looked after in a timely and sensitive manner.
+Please send security problems by email only, not as a public issue. See [SECURITY.md](SECURITY.md).
 
 ## Pull Request's
 
@@ -62,14 +58,14 @@ issues or pull requests you're interested in.
 | `bug`                     | Confirmed bugs or reports that are very likely to be bugs.                              |
 | `question`                | Questions more than bug reports or feature requests (e.g. how do I do X).               |
 | `feedback`                | General feedback more than bug reports or feature requests.                             |
-| `help-wanted`             | The ATLauncher team would appreciate help from the community in resolving these issues. |
+| `help-wanted`             | The maintainers would appreciate help from the community in resolving these issues. |
 | `beginner`                | Less complex issues which would be good first issues to work on.                        |
 | `more-information-needed` | More information needs to be collected about these problems or feature requests.        |
 | `triage-help-needed`      | Help is needed to triage the issue.                                                     |
 | `blocked`                 | Issues blocked on other issues.                                                         |
 | `known-workaround`        | Issues which have a known workaround.                                                   |
 | `duplicate`               | Issues which are duplicates of other issues, i.e. they have been reported before.       |
-| `wontfix`                 | The ATLauncher team has decided not to fix these issues for now for some reason.        |
+| `wontfix`                 | The maintainers has decided not to fix these issues for now for some reason.        |
 | `invalid`                 | Issues which aren't valid (e.g. user errors).                                           |
 | `wrong-repo`              | Issues reported on the wrong repository.                                                |
 | `discussion`              | Issue that is having/needs discussion.                                                  |
@@ -80,8 +76,8 @@ issues or pull requests you're interested in.
 | Label name         | Description                                                                              |
 |--------------------|------------------------------------------------------------------------------------------|
 | `work-in-progress` | Pull requests which are still being worked on, more changes will follow.                 |
-| `needs-review`     | Pull requests which need code review, and approval from maintainers or ATLauncher team.  |
-| `under-review`     | Pull requests being reviewed by maintainers and/or ATLauncher team.                      |
+| `needs-review`     | Pull requests which need code review, and approval from maintainers.  |
+| `under-review`     | Pull requests being reviewed by maintainers.                      |
 | `requires-changes` | Pull requests which need to be updated based on review comments and then reviewed again. |
 | `needs-testing`    | Pull requests which need manual testing.                                                 |
 | `ready-to-merge`   | Pull requests which have been reviewed and are ready to merge.                           |
