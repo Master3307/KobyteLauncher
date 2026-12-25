@@ -12,6 +12,8 @@ on:
 jobs:
   noResponse:
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     steps:
       - uses: MBilalShafi/no-response-add-label@v0.0.6
         with:

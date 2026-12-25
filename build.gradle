@@ -349,6 +349,8 @@ task downloadNewerUniversalJavaApplicationStub(type: Download) {
     src 'https://raw.githubusercontent.com/tofi86/universalJavaApplicationStub/404f5c1b008d6296065de7a93406b387c9f3dce1/src/universalJavaApplicationStub'
     dest file("$buildDir/macApp/${project.name}.app/Contents/MacOS/universalJavaApplicationStub")
     overwrite true
+    // GitHub sometimes refuses when all builds ask at the same time
+    retries 5
 }
 
 task createTestLauncherDir {
