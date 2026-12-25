@@ -346,14 +346,25 @@ export const guides: Doc[] = [
             <>
               <ol>
                 <li>
-                  Open <strong>Settings</strong>, then <strong>Sync</strong>, and choose <strong>Turn On Sync</strong>.
+                  Open <strong>Settings</strong>, then <strong>Sync</strong>, and choose <strong>Sign In With The Browser</strong>.
                 </li>
-                <li>Write down the recovery key. It is only shown once, and nobody can give it to you again.</li>
+                <li>
+                  Sign in on the page that opens. If you don’t have an account yet, choose “Create an account” and pick a
+                  name and a password with at least 10 characters.
+                </li>
+                <li>
+                  Write down the recovery key. You need it if you forget your password. It is only shown once, and nobody
+                  can give it to you again.
+                </li>
+                <li>Choose “Allow”, and the launcher is connected.</li>
                 <li>
                   Pick what to sync and choose <strong>Sync Now</strong>.
                 </li>
               </ol>
-              <p>You don’t need an account or email address. 3 GB are free.</p>
+              <p>
+                You don’t need an email address. 3 GB are free. This account has nothing to do with your Minecraft account.
+                You can also do all of this in the launcher, without the browser.
+              </p>
             </>
           ),
         },
@@ -362,8 +373,30 @@ export const guides: Doc[] = [
           title: 'Add another computer',
           body: (
             <p>
-              Choose <strong>Connect Another Computer</strong> to get a code. On the other computer, open the same page
-              and choose <strong>Use A Code From Another Computer</strong>. The code works once, for 10 minutes.
+              Open the same page there and choose <strong>Sign In With The Browser</strong> or <strong>Sign In</strong>. If you don’t want to type your password, choose{' '}
+              <strong>Connect Another Computer</strong> on the first one to get a code, and{' '}
+              <strong>Use A Code From Another Computer</strong> on the other. The code works once, for 10 minutes.
+            </p>
+          ),
+        },
+        {
+          id: 'web',
+          title: 'See it in the browser or on your phone',
+          body: (
+            <p>
+              <a href="/app">My Kobyte</a> on this website shows your packs, worlds and used space. You can download or
+              delete them there, change your name, password and picture, and remove devices. The Android app does the same.
+            </p>
+          ),
+        },
+        {
+          id: 'password',
+          title: 'If you forgot your password',
+          body: (
+            <p>
+              Choose <strong>I Forgot My Password</strong> and enter your recovery key and a new password. All devices are
+              signed out, and you get a new recovery key. Without the key and without a connected device, nobody can get
+              back in.
             </p>
           ),
         },
@@ -413,17 +446,25 @@ export const guides: Doc[] = [
             <>
               <ol>
                 <li>
-                  Öffne <strong>Settings</strong>, dann <strong>Sync</strong>, und wähle <strong>Turn On Sync</strong>.
+                  Öffne <strong>Settings</strong>, dann <strong>Sync</strong>, und wähle <strong>Sign In With The Browser</strong>.
                 </li>
                 <li>
-                  Schreib den Wiederherstellungsschlüssel auf. Er wird nur einmal gezeigt, und niemand kann ihn dir noch
-                  einmal geben.
+                  Melde dich auf der Seite an, die sich öffnet. Hast du noch kein Konto, wähle „Konto erstellen“ und such dir
+                  einen Namen und ein Passwort mit mindestens 10 Zeichen aus.
                 </li>
+                <li>
+                  Schreib den Wiederherstellungsschlüssel auf. Du brauchst ihn, wenn du dein Passwort vergisst. Er wird nur
+                  einmal gezeigt, und niemand kann ihn dir noch einmal geben.
+                </li>
+                <li>Wähle „Erlauben“, und der Launcher ist verbunden.</li>
                 <li>
                   Wähle, was synchronisiert wird, und dann <strong>Sync Now</strong>.
                 </li>
               </ol>
-              <p>Du brauchst kein Konto und keine E-Mail-Adresse. 3 GB sind kostenlos.</p>
+              <p>
+                Eine E-Mail-Adresse brauchst du nicht. 3 GB sind kostenlos. Mit deinem Minecraft-Konto hat dieses Konto
+                nichts zu tun. Das alles geht auch direkt im Launcher, ohne Browser.
+              </p>
             </>
           ),
         },
@@ -432,9 +473,31 @@ export const guides: Doc[] = [
           title: 'Einen weiteren Computer verbinden',
           body: (
             <p>
-              Mit <strong>Connect Another Computer</strong> bekommst du einen Code. Öffne auf dem anderen Computer
-              dieselbe Seite und wähle <strong>Use A Code From Another Computer</strong>. Der Code gilt einmal und 10
-              Minuten lang.
+              Öffne dort dieselbe Seite und wähle <strong>Sign In With The Browser</strong> oder <strong>Sign In</strong>. Wenn du dein Passwort nicht eintippen willst,
+              holst du dir auf dem ersten Computer mit <strong>Connect Another Computer</strong> einen Code und wählst auf
+              dem anderen <strong>Use A Code From Another Computer</strong>. Der Code gilt einmal und 10 Minuten lang.
+            </p>
+          ),
+        },
+        {
+          id: 'web',
+          title: 'Im Browser oder auf dem Handy ansehen',
+          body: (
+            <p>
+              <a href="/de/app">Mein Kobyte</a> auf dieser Website zeigt deine Modpacks, Welten und den belegten Platz. Dort
+              kannst du sie herunterladen oder löschen, Name, Passwort und Bild ändern und Geräte abmelden. Die Android-App
+              kann dasselbe.
+            </p>
+          ),
+        },
+        {
+          id: 'password',
+          title: 'Wenn du dein Passwort vergessen hast',
+          body: (
+            <p>
+              Wähle <strong>I Forgot My Password</strong> und gib deinen Wiederherstellungsschlüssel und ein neues Passwort
+              ein. Alle Geräte werden abgemeldet, und du bekommst einen neuen Schlüssel. Ohne Schlüssel und ohne
+              verbundenes Gerät kommt niemand mehr hinein.
             </p>
           ),
         },

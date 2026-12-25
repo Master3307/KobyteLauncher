@@ -14,7 +14,7 @@ export function Terms({ lang }: { lang: Lang }) {
             Zuletzt geändert:{' '}
             <time dateTime={termsUpdated}>{termsUpdated.split('-').toReversed().join('.')}</time>
           </p>
-          <p>Das solltest du wissen, bevor du {siteName} oder diese Website benutzt. Ein Kobyte-Konto gibt es nicht.</p>
+          <p>Das solltest du wissen, bevor du {siteName} oder diese Website benutzt. Ein Kobyte-Konto brauchst du nur für Sync.</p>
 
           <h2>Der Launcher ist freie Software</h2>
           <p>
@@ -66,7 +66,7 @@ export function Terms({ lang }: { lang: Lang }) {
           <p>
             Last updated: <time dateTime={termsUpdated}>{termsUpdated}</time>
           </p>
-          <p>This is what you should know before you use {siteName} or this website. There is no Kobyte account.</p>
+          <p>This is what you should know before you use {siteName} or this website. You only need a Kobyte account for sync.</p>
 
           <h2>The launcher is free software</h2>
           <p>

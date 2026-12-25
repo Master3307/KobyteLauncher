@@ -7,6 +7,7 @@ export const navLinks = (lang: Lang) =>
     { path: '/', label: texts[lang].nav.home },
     { path: '/download', label: texts[lang].nav.download },
     { path: '/docs', label: texts[lang].nav.docs },
+    { path: '/app', label: texts[lang].nav.manager },
     { path: '/privacy', label: texts[lang].nav.privacy },
     { path: '/support', label: texts[lang].nav.support },
   ].map((link) => ({ ...link, href: localPath(lang, link.path) }));

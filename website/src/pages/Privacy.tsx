@@ -1,6 +1,4 @@
-import { Open } from '../components/Open';
 import { contactEmail, privacyUpdated, responsible, siteName } from '../config';
-import type { Lang } from '../text';
 import { hosts } from './privacyHosts';
 
 const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
@@ -15,11 +13,11 @@ const services = [
   { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Searching for and downloading packs' },
   { name: 'Technic', hosts: hosts.technic, why: 'Searching for and downloading packs' },
   { name: 'Mod loaders', hosts: hosts.loaders, why: 'Version lists, and downloading the loader or server you picked' },
-  { name: 'My own server', hosts: hosts.kobyte, why: 'A few files that very old Minecraft versions need, and sync if you turn it on' },
+  { name: 'My own server', hosts: hosts.kobyte, why: 'Our own packs, a few files that very old Minecraft versions need, and sync and crash reports if you turn them on' },
   { name: 'mclo.gs', hosts: hosts.paste, why: 'Only when you choose to upload a log' },
 ];
 
-export function Privacy({ lang }: { lang: Lang }) {
+export function Privacy() {
   return (
     <div className="wrap article">
       <h1>Your data, plainly explained</h1>
@@ -30,12 +28,11 @@ export function Privacy({ lang }: { lang: Lang }) {
       <p className="in-short">
         <strong>In short:</strong> your instances, settings and accounts stay on your computer, unless you turn on
         sync. Even then, your Minecraft account stays with you. The launcher has no
-        statistics or tracking, and crash reports are off unless you turn them on. This website has no accounts and no
-        cookies. You can delete everything yourself at any time.
+        statistics or tracking, and crash reports are off unless you turn them on. This website sets one cookie,
+        and only when you sign in to your Kobyte account. You can delete everything yourself at any time.
       </p>
       <p>
-        {siteName} has not been released yet, and this website is a preview. Points marked “Still open” will be settled
-        before the first release.
+        {siteName} has not been released yet, and this website is a preview.
       </p>
       <ul>
         <li>
@@ -116,13 +113,13 @@ export function Privacy({ lang }: { lang: Lang }) {
       </p>
       <p>
         A report contains the error message, where the error happened in the code, and your launcher, Java and operating
-        system versions. Error messages can contain folder names, and those can include your user name. A report has no
-        ID that identifies you.
+        system versions. My server removes user names in folder names, email addresses and IP addresses from the message
+        before it saves the report. A report has no ID that identifies you.
       </p>
-      <Open lang={lang}>
-        which service receives crash reports and how long it keeps them. Until that is decided, the launcher cannot send
-        any, and the setting is greyed out.
-      </Open>
+      <p>
+        Reports go to my own server, through Cloudflare, and are deleted after 90 days. Because they don’t say who they
+        are from, I can’t find yours for you. The server doesn’t take any reports yet.
+      </p>
       <h3>Services the launcher contacts</h3>
       <p>
         Every service the launcher connects to receives your IP address and the launcher’s name and version. Its own
@@ -157,12 +154,19 @@ export function Privacy({ lang }: { lang: Lang }) {
       </p>
       <ul>
         <li>
-          <strong>No name or email:</strong> you get a random ID and a recovery key. I only store a fingerprint of the
-          key, so I can’t tell you the key if you lose it.
+          <strong>Your account:</strong> a name you choose, which doesn’t have to be your real one, and a picture if you
+          add one. Only you and I can see them. I don’t ask for an email address.
         </li>
         <li>
-          <strong>Also stored:</strong> the names and sizes of the files, when they changed, the names you give your
-          computers, and when each was added and last used.
+          <strong>Your password and recovery key:</strong> I only store fingerprints of them, so I can’t read them or
+          tell you them if you lose them.
+        </li>
+        <li>
+          <strong>Also stored:</strong> the names and sizes of the files, when they changed, the names of your
+          computers, and when each was added and last used. If you sign in through the browser, the name is only your
+          operating system, such as “Linux”. While you are signed in, the launcher loads your name and picture when it
+          starts. To stop people from guessing passwords, the server also counts
+          attempts per IP address. That is only in its memory and gone after two days at most.
         </li>
         <li>
           <strong>Never synced:</strong> your Minecraft account and its sign-in tokens.
@@ -179,8 +183,13 @@ export function Privacy({ lang }: { lang: Lang }) {
 
       <h2 id="website">Website</h2>
       <p>
-        The website has no accounts, forms, advertising or statistics. It sets no cookies and loads nothing from other
-        websites.
+        The website has no advertising or statistics and loads nothing from other websites. You can use all of it without
+        an account, except “My Kobyte”.
+      </p>
+      <p>
+        “My Kobyte” shows what you synced. When you sign in there, your browser gets one cookie, <code>__Host-kobyte</code>.
+        It keeps you signed in for up to a year and does nothing else, so no consent is needed for it (§ 25(2) TDDDG).
+        Signing out deletes it.
       </p>
       <p>
         Light or dark mode follows your device. If you pick the other one with the button at the top, your browser
@@ -212,6 +221,10 @@ export function Privacy({ lang }: { lang: Lang }) {
         an ID or anything else about you.
       </p>
       <p>
+        For our own packs, I count how often each version was downloaded. Only that number is saved, nothing about who
+        downloaded it or when.
+      </p>
+      <p>
         GitHub Releases will be a second source. If you use it, GitHub processes your data under the{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           GitHub Privacy Statement
@@ -223,7 +236,7 @@ export function Privacy({ lang }: { lang: Lang }) {
       <p>You don’t need to ask me for any of this, and it takes effect right away.</p>
       <ul>
         <li>
-          <strong>An account:</strong> open the Accounts tab, choose it and select “Delete”. This removes its tokens. To
+          <strong>A Minecraft account:</strong> open the Accounts tab, choose it and select “Delete”. This removes its tokens. To
           also withdraw access at Microsoft, see the{' '}
           <a href="https://account.live.com/consent/Manage">apps with access to your Microsoft account</a>.
         </li>
@@ -234,7 +247,8 @@ export function Privacy({ lang }: { lang: Lang }) {
           <strong>Everything:</strong> delete the launcher’s folder. Without a backup, your worlds are gone too.
         </li>
         <li>
-          <strong>Synced files:</strong> open Settings, then Sync, and choose “Delete Everything”. The files on your
+          <strong>Your Kobyte account and synced files:</strong> open Settings, then Sync, or “My Kobyte” on this website,
+          and choose “Delete Everything”. The files on your
           computers stay.
         </li>
         <li>

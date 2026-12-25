@@ -37,8 +37,8 @@ export const gettingStarted: Doc[] = [
                 <li>Open the app.</li>
               </ol>
               <p>
-                <strong>Careful:</strong> on macOS your instances are saved inside the app itself. Copy them somewhere
-                safe before you delete or replace the app.
+                Your instances are saved in <code>~/Library/Application Support/.kobytelauncher</code>, not in the app. They
+                stay when you replace it with a new version.
               </p>
             </>
           ),
@@ -116,8 +116,8 @@ export const gettingStarted: Doc[] = [
                 <li>Öffne die App.</li>
               </ol>
               <p>
-                <strong>Vorsicht:</strong> Unter macOS liegen deine Instanzen in der App selbst. Kopiere sie an einen
-                sicheren Ort, bevor du die App löschst oder ersetzt.
+                Deine Instanzen liegen in <code>~/Library/Application Support/.kobytelauncher</code>, nicht in der App. Sie
+                bleiben also da, wenn du sie durch eine neue Version ersetzt.
               </p>
             </>
           ),
@@ -192,6 +192,16 @@ export const gettingStarted: Doc[] = [
           ),
         },
         {
+          id: 'more',
+          title: 'Use several accounts',
+          body: (
+            <p>
+              Add each account the same way. To switch, pick one from the list at the bottom of the window. It is the
+              one you play with next.
+            </p>
+          ),
+        },
+        {
           id: 'private',
           title: 'Keep your account safe',
           body: (
@@ -224,6 +234,16 @@ export const gettingStarted: Doc[] = [
               </ol>
               <p>Dein Passwort gibst du nur auf der Website von Microsoft ein. {siteName} sieht es nie.</p>
             </>
+          ),
+        },
+        {
+          id: 'more',
+          title: 'Mehrere Konten nutzen',
+          body: (
+            <p>
+              Füge jedes Konto auf dieselbe Weise hinzu. Zum Wechseln wählst du eins aus der Liste unten im Fenster. Mit
+              diesem spielst du als Nächstes.
+            </p>
           ),
         },
         {

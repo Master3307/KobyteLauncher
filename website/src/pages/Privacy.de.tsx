@@ -1,6 +1,4 @@
-import { Open } from '../components/Open';
 import { contactEmail, privacyUpdated, responsible, siteName } from '../config';
-import type { Lang } from '../text';
 import { hosts } from './privacyHosts';
 
 const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
@@ -15,11 +13,11 @@ const services = [
   { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Modpacks suchen und herunterladen' },
   { name: 'Technic', hosts: hosts.technic, why: 'Modpacks suchen und herunterladen' },
   { name: 'Mod-Loader', hosts: hosts.loaders, why: 'Versionslisten, und den gewählten Loader oder Server herunterladen' },
-  { name: 'Mein eigener Server', hosts: hosts.kobyte, why: 'Einige Dateien, die sehr alte Minecraft-Versionen brauchen, und Sync, wenn du es einschaltest' },
+  { name: 'Mein eigener Server', hosts: hosts.kobyte, why: 'Unsere eigenen Modpacks, einige Dateien für sehr alte Minecraft-Versionen, und Sync und Absturzberichte, wenn du sie einschaltest' },
   { name: 'mclo.gs', hosts: hosts.paste, why: 'Nur wenn du selbst ein Log hochlädst' },
 ];
 
-export function PrivacyDe({ lang }: { lang: Lang }) {
+export function PrivacyDe() {
   return (
     <div className="wrap article">
       <h1>Deine Daten, einfach erklärt</h1>
@@ -30,12 +28,11 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
       <p className="in-short">
         <strong>Kurz gesagt:</strong> Deine Instanzen, Einstellungen und Konten bleiben auf deinem Computer, außer du
         schaltest Sync ein. Auch dann bleibt dein Minecraft-Konto bei dir. Der Launcher
-        hat keine Statistik und kein Tracking, und Absturzberichte sind aus, bis du sie einschaltest. Diese Website hat
-        keine Konten und keine Cookies. Du kannst jederzeit alles selbst löschen.
+        hat keine Statistik und kein Tracking, und Absturzberichte sind aus, bis du sie einschaltest. Diese Website setzt
+        nur ein Cookie, und nur wenn du dich mit deinem Kobyte-Konto anmeldest. Du kannst jederzeit alles selbst löschen.
       </p>
       <p>
-        {siteName} ist noch nicht veröffentlicht, und diese Website ist eine Vorschau. Mit „Noch offen“ markierte Punkte
-        werden vor der ersten Version geklärt.
+        {siteName} ist noch nicht veröffentlicht, und diese Website ist eine Vorschau.
       </p>
       <ul>
         <li>
@@ -123,13 +120,13 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
       </p>
       <p>
         Ein Bericht enthält die Fehlermeldung, die Stelle im Code und die Versionen von Launcher, Java und
-        Betriebssystem. In Fehlermeldungen können Ordnernamen stehen, und darin auch dein Benutzername. Eine Kennung, die
-        dich identifiziert, enthält der Bericht nicht.
+        Betriebssystem. Benutzernamen in Ordnernamen, E-Mail-Adressen und IP-Adressen entfernt mein Server aus der
+        Meldung, bevor er den Bericht speichert. Eine Kennung, die dich identifiziert, enthält der Bericht nicht.
       </p>
-      <Open lang={lang}>
-        welcher Dienst die Absturzberichte erhält und wie lange er sie speichert. Bis das entschieden ist, kann der
-        Launcher keine senden, und die Option ist ausgegraut.
-      </Open>
+      <p>
+        Die Berichte gehen über Cloudflare an meinen eigenen Server und werden nach 90 Tagen gelöscht. Weil nicht
+        darin steht, von wem sie sind, kann ich deine nicht heraussuchen. Noch nimmt der Server keine Berichte an.
+      </p>
       <h3>Dienste, mit denen sich der Launcher verbindet</h3>
       <p>
         Jeder dieser Dienste erhält deine IP-Adresse sowie Name und Version des Launchers. Es gilt jeweils die
@@ -164,13 +161,20 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
       </p>
       <ul>
         <li>
-          <strong>Kein Name, keine E-Mail:</strong> Du bekommst eine zufällige ID und einen
-          Wiederherstellungsschlüssel. Ich speichere nur einen Fingerabdruck davon und kann dir den Schlüssel deshalb
-          nicht sagen, wenn du ihn verlierst.
+          <strong>Dein Konto:</strong> ein Name, den du dir aussuchst und der nicht dein echter sein muss, und ein Bild,
+          wenn du eins hinzufügst. Nur du und ich können beides sehen. Nach einer E-Mail-Adresse frage ich nicht.
         </li>
         <li>
-          <strong>Außerdem gespeichert:</strong> Namen und Größen der Dateien, wann sie geändert wurden, die Namen, die
-          du deinen Computern gibst, und wann jeder hinzugefügt und zuletzt benutzt wurde.
+          <strong>Passwort und Wiederherstellungsschlüssel:</strong> Ich speichere nur Fingerabdrücke davon. Lesen kann
+          ich sie nicht, und sagen kann ich sie dir auch nicht, wenn du sie verlierst.
+        </li>
+        <li>
+          <strong>Außerdem gespeichert:</strong> Namen und Größen der Dateien, wann sie geändert wurden, die Namen
+          deiner Computer, und wann jeder hinzugefügt und zuletzt benutzt wurde. Meldest du dich über den Browser an, ist
+          der Name nur dein Betriebssystem, zum Beispiel „Linux“. Solange du angemeldet bist, lädt der Launcher beim
+          Start deinen Namen und dein Bild.
+          Damit niemand Passwörter durchprobiert, zählt der Server außerdem Versuche pro IP-Adresse. Das steht nur in
+          seinem Arbeitsspeicher und ist nach spätestens zwei Tagen weg.
         </li>
         <li>
           <strong>Nie synchronisiert:</strong> dein Minecraft-Konto und seine Tokens.
@@ -187,8 +191,13 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
 
       <h2 id="website">Website</h2>
       <p>
-        Die Website hat keine Konten, Formulare, Werbung oder Statistik. Sie setzt keine Cookies und lädt nichts von
-        anderen Websites.
+        Die Website hat keine Werbung und keine Statistik und lädt nichts von anderen Websites. Außer „Mein Kobyte“ kannst
+        du alles ohne Konto benutzen.
+      </p>
+      <p>
+        „Mein Kobyte“ zeigt, was du synchronisiert hast. Wenn du dich dort anmeldest, bekommt dein Browser ein Cookie,{' '}
+        <code>__Host-kobyte</code>. Es hält dich bis zu einem Jahr angemeldet und tut sonst nichts. Deshalb ist dafür
+        keine Einwilligung nötig (§ 25 Absatz 2 TDDDG). Beim Abmelden wird es gelöscht.
       </p>
       <p>
         Ob sie hell oder dunkel erscheint, richtet sich nach deinem Gerät. Wählst du oben mit dem Schalter das andere,
@@ -222,6 +231,10 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
         eine ID oder andere Angaben über dich.
       </p>
       <p>
+        Bei unseren eigenen Modpacks zähle ich, wie oft jede Version heruntergeladen wurde. Gespeichert wird nur diese
+        Zahl, nicht wer sie heruntergeladen hat oder wann.
+      </p>
+      <p>
         GitHub Releases wird die zweite Quelle. Wenn du sie nutzt, verarbeitet GitHub deine Daten nach der{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           Datenschutzerklärung von GitHub
@@ -233,7 +246,7 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
       <p>Dafür musst du mich nicht fragen, und es wirkt sofort.</p>
       <ul>
         <li>
-          <strong>Ein Konto:</strong> Öffne den Tab „Accounts“, wähle es aus und klicke auf „Delete“. Damit sind auch
+          <strong>Ein Minecraft-Konto:</strong> Öffne den Tab „Accounts“, wähle es aus und klicke auf „Delete“. Damit sind auch
           seine Tokens weg. Den Zugriff bei Microsoft entziehst du unter{' '}
           <a href="https://account.live.com/consent/Manage">Apps mit Zugriff auf dein Microsoft-Konto</a>.
         </li>
@@ -244,7 +257,8 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
           <strong>Alles:</strong> Lösche den Ordner des Launchers. Ohne Backup sind dann auch deine Welten weg.
         </li>
         <li>
-          <strong>Synchronisierte Dateien:</strong> Öffne „Settings“, dann „Sync“, und wähle „Delete Everything“. Die
+          <strong>Dein Kobyte-Konto und synchronisierte Dateien:</strong> Öffne „Settings“, dann „Sync“, und wähle „Delete
+          Everything“, oder auf dieser Website „Mein Kobyte“ und dann „Alles löschen“. Die
           Dateien auf deinen Computern bleiben.
         </li>
         <li>

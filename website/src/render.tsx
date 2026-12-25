@@ -5,6 +5,7 @@ import { docs } from './docs';
 import { DocsPage } from './docs/DocsPage';
 import { Download } from './pages/Download';
 import { Home } from './pages/Home';
+import { MyKobyte } from './pages/MyKobyte';
 import { NotFound } from './pages/NotFound';
 import { Privacy } from './pages/Privacy';
 import { PrivacyDe } from './pages/Privacy.de';
@@ -16,6 +17,7 @@ import { type Lang, localPath, texts } from './text';
 const contents = [
   { path: '/', meta: 'home', en: Home, de: Home },
   { path: '/download', meta: 'download', en: Download, de: Download },
+  { path: '/app', meta: 'manager', en: MyKobyte, de: MyKobyte },
   { path: '/privacy', meta: 'privacy', en: Privacy, de: PrivacyDe },
   { path: '/support', meta: 'support', en: Support, de: SupportDe },
   { path: '/terms', meta: 'terms', en: Terms, de: Terms },
@@ -29,7 +31,7 @@ export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
     path: localPath(lang, path),
     ...texts[lang].meta[meta],
     Content,
-    needsScript: released && path === '/download',
+    needsScript: path === '/app' || (released && path === '/download'),
   })),
   ...docs.map((doc) => ({
     lang,

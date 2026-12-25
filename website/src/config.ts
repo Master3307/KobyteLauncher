@@ -28,7 +28,7 @@ export const signing: { keyUrl: string; command: string } | null = {
 export const responsible = 'Korbinian Hirmer';
 
 /** Update whenever the terms change. */
-export const termsUpdated = '2026-12-24';
+export const termsUpdated = '2026-12-25';
 
 /** Update whenever the privacy pages change. */
 export const privacyUpdated = '2026-12-25';

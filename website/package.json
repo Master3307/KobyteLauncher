@@ -7,6 +7,9 @@
     "url": "https://github.com/Master3307/KobyteLauncher/issues",
     "email": "hirmerkorbinian122@gmail.com"
   },
+  "imports": {
+    "#platform": "./src/manager/web.ts"
+  },
   "engines": {
     "node": ">=26"
   },

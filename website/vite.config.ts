@@ -22,4 +22,9 @@ const devPages: Plugin = {
   },
 };
 
-export default defineConfig({ appType: 'mpa', plugins: [devPages] });
+export default defineConfig({
+  appType: 'mpa',
+  plugins: [devPages],
+  // the test server: node server/dev.mjs
+  server: { proxy: { '/sync/': 'http://127.0.0.1:4400' } },
+});

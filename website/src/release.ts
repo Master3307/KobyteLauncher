@@ -4,6 +4,7 @@ export const systems = [
   { id: 'macos', formats: ['macos-app'] },
   { id: 'linux', formats: ['linux-deb', 'linux-rpm', 'linux-aur', 'linux-aur-bin', 'linux-flathub'] },
   { id: 'other', formats: ['jar'] },
+  { id: 'android', formats: ['android-apk'] },
 ] as const;
 
 export type Format = (typeof systems)[number]['formats'][number];
