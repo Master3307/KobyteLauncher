@@ -38,7 +38,7 @@ public class QuickPlay {
 
     public final String serverAddress;
     public final String worldName;
-    // TODO: Should we rename the realmId (--quickPlayRealms "1234")? if yes then make sure to rename it from all places
+    // the name is also in the instance.json of every instance, so it has to stay
     public final String realmId;
 
     public QuickPlay(String serverAddress, String worldName, String realmId) {

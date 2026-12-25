@@ -17,13 +17,17 @@
  */
 package com.atlauncher.gui.dialogs.instancesettings;
 
+import java.awt.Component;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
@@ -39,6 +43,7 @@ import com.atlauncher.gui.components.JLabelWithHover;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.utils.ComboItem;
+import com.atlauncher.utils.ServersDat;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.ValidationUtils;
 
@@ -47,13 +52,10 @@ public class GeneralInstanceSettingsTab extends JPanel {
 
     private JComboBox<ComboItem<String>> account;
 
-    // TODO: We might want to add a Swing component that hold both the label and the
-    // input (text field or dropdown etc...)
-
     private JComboBox<ComboItem<QuickPlayOption>> quickPlayType;
 
     private JLabelWithHover quickPlayServerAddressLabel;
-    private JTextField quickPlayServerAddress;
+    private JComboBox<String> quickPlayServerAddress;
 
     private JLabelWithHover quickPlaySinglePlayerWorldLabel;
     private JComboBox<ComboItem<String>> quickPlaySinglePlayerWorld;
@@ -154,9 +156,6 @@ public class GeneralInstanceSettingsTab extends JPanel {
 
         // Quick play server address
 
-        // TODO: Allow to select the list of the servers in the game using dropdown as a
-        // value for this text input
-
         prepareLabelConstraints();
 
         quickPlayServerAddressLabel = new JLabelWithHover(
@@ -168,11 +167,8 @@ public class GeneralInstanceSettingsTab extends JPanel {
         add(quickPlayServerAddressLabel, gbc);
 
         prepareAfterLabelComponentConstraints();
-        quickPlayServerAddress = new JTextField(13);
-        quickPlayServerAddress.putClientProperty("JTextField.showClearButton", true);
-        quickPlayServerAddress.putClientProperty("JTextField.clearCallback",
-                (Runnable) () -> quickPlayServerAddress.setText(""));
-        quickPlayServerAddress.setText(quickPlay.serverAddress);
+        quickPlayServerAddress = createServerAddressInput(ServersDat.read(instance.getRoot().resolve("servers.dat")));
+        quickPlayServerAddress.setSelectedItem(quickPlay.serverAddress);
 
         add(quickPlayServerAddress, gbc);
 
@@ -205,7 +201,7 @@ public class GeneralInstanceSettingsTab extends JPanel {
                         "Type the id of the realm to join after launching the game."));
         add(quickPlayRealmIdLabel, gbc);
 
-        // TODO: We might want to make this as dropdown to all the realms
+        // TODO: Offer the realms of the account in a list. Needs signing in, which only works with our own Microsoft ID
         prepareAfterLabelComponentConstraints();
         quickPlayRealmId = new JTextField(13);
         quickPlayRealmId.putClientProperty("JTextField.showClearButton", true);
@@ -216,6 +212,36 @@ public class GeneralInstanceSettingsTab extends JPanel {
 
         // Show only the input for the selected quick play type
         showInputForTheSelectedQuickPlayOption();
+    }
+
+    /**
+     * A field for any address, with a list of the servers that are saved in the game.
+     *
+     * @param servers the names of the servers by their address
+     */
+    static JComboBox<String> createServerAddressInput(Map<String, String> servers) {
+        JComboBox<String> input = new JComboBox<>(servers.keySet().stream()
+                .filter(ValidationUtils::isValidMinecraftServerAddress).toArray(String[]::new));
+        input.setEditable(true);
+        input.setPrototypeDisplayValue("play.example.com:25565");
+        input.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected,
+                    boolean cellHasFocus) {
+                String name = servers.getOrDefault(value, "");
+                // the address is first, because Swing would show a name that starts with <html> as a web page
+                return super.getListCellRendererComponent(list, name.isEmpty() ? value : value + " (" + name + ")",
+                        index, isSelected, cellHasFocus);
+            }
+        });
+        return input;
+    }
+
+    /**
+     * What is typed in right now, also if the field still has the focus
+     */
+    private String getServerAddress() {
+        return String.valueOf(quickPlayServerAddress.getEditor().getItem()).trim();
     }
 
     /**
@@ -274,7 +300,7 @@ public class GeneralInstanceSettingsTab extends JPanel {
                 }
                 return true;
             case multiPlayer:
-                if (quickPlayServerAddress.getText().isEmpty()) {
+                if (getServerAddress().isEmpty()) {
                     DialogManager.okDialog().setTitle(GetText.tr("Invalid Input"))
                             .setContent(new HTMLBuilder().center()
                                     .text(GetText.tr("The server address is empty."))
@@ -282,7 +308,7 @@ public class GeneralInstanceSettingsTab extends JPanel {
                             .setType(DialogManager.ERROR).show();
                     return false;
                 }
-                if (!ValidationUtils.isValidMinecraftServerAddress(quickPlayServerAddress.getText())) {
+                if (!ValidationUtils.isValidMinecraftServerAddress(getServerAddress())) {
                     DialogManager.okDialog().setTitle(GetText.tr("Invalid Input"))
                             .setContent(new HTMLBuilder().center()
                                     .text(GetText.tr("The entered server address is invalid."))
@@ -309,7 +335,7 @@ public class GeneralInstanceSettingsTab extends JPanel {
         this.instance.launcher.account = ((ComboItem<String>) account.getSelectedItem()).getValue();
         QuickPlayOption quickPlayOption = ((ComboItem<QuickPlayOption>) quickPlayType.getSelectedItem()).getValue();
         this.instance.launcher.quickPlay = new QuickPlay(
-                quickPlayOption == QuickPlayOption.multiPlayer ? quickPlayServerAddress.getText() : null,
+                quickPlayOption == QuickPlayOption.multiPlayer ? getServerAddress() : null,
                 quickPlayOption == QuickPlayOption.singlePlayer
                         ? ((ComboItem<String>) quickPlaySinglePlayerWorld.getSelectedItem()).getValue()
                         : null,
