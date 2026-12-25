@@ -113,13 +113,13 @@ test('with the right password, codes can not be guessed', async () => {
 });
 
 test('nothing works without a session or from another page, and sessions end', async () => {
-  const s = await start({ idleMinutes: 0.002 });
+  const s = await start({ idleMinutes: 1 / 60 });
   for (const path of ['session', 'sessions', 'packs', 'log', 'overview', 'accounts', 'crashes', 'crashes/ABCDEFGH']) assert.equal((await s.call('GET', path)).status, 401, path);
   for (const path of ['packs', 'packs/order', 'packs/ABCDEFGHIJKL/publish', 'accounts/ABCDEFGHIJKL/plan']) assert.equal((await s.call('POST', path, { body: {} })).status, 401, path);
   const cookie = await s.signIn();
   assert.equal((await s.call('GET', 'session', { cookie })).data.name, 'boss');
   for (const from of ['https://evil.example', null]) assert.equal((await s.call('POST', 'packs', { cookie, from, body: pack('1') })).status, 403);
-  await new Promise((done) => setTimeout(done, 200));
+  await new Promise((done) => setTimeout(done, 1200));
   assert.equal((await s.call('GET', 'session', { cookie })).status, 401, 'unused for too long');
   s.admin.close();
 });

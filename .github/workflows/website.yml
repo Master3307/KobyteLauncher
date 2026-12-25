@@ -42,7 +42,8 @@ jobs:
         with:
           node-version-file: website/.node-version
 
-      - run: node --test --test-timeout=20000 server/*.test.mjs
+      # force-exit: a failed test leaves its server open, and the run would wait for it
+      - run: node --test --test-force-exit --test-timeout=20000 server/*.test.mjs
 
   check:
     runs-on: ubuntu-latest
