@@ -24,6 +24,7 @@ It is in development and there is no release yet. The code still uses the name A
 <h2>🔗・Links</h2>
 
 - [Website](https://kobyte.master3307.org)
+- [Downloads](https://kobyte.master3307.org/download)
 - [Documentation](https://kobyte.master3307.org/docs)
 - [Privacy](https://kobyte.master3307.org/privacy)
 
