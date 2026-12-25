@@ -62,6 +62,9 @@ public class FileChooserDialog extends JDialog {
 
     private boolean closed = false;
 
+    /** If a folder is chosen and not files of mods. */
+    private final boolean directory;
+
     public FileChooserDialog(
             Window parent,
             String title,
@@ -103,6 +106,7 @@ public class FileChooserDialog extends JDialog {
             @Nullable String[] subOptions,
             Boolean directory) {
         super(parent, title, ModalityType.DOCUMENT_MODAL);
+        this.directory = directory;
         setSize(400, 175);
         setMinimumSize(new Dimension(400, 175));
         setLocationRelativeTo(null);
@@ -141,7 +145,7 @@ public class FileChooserDialog extends JDialog {
         selectButton.addActionListener(e -> {
             if (OS.isUsingFlatpak()) {
                 filesChosen = DBusUtils.selectFiles(directory);
-            } else if (App.settings.useNativeFilePicker) {
+            } else if (App.settings.useNativeFilePicker && !directory) { // Java's native one can't choose folders
                 filesChosen = getFilesUsingFileDialog();
             } else {
                 filesChosen = getFilesUsingJFileChooser();
@@ -204,6 +208,13 @@ public class FileChooserDialog extends JDialog {
 
     private File[] getFilesUsingJFileChooser() {
         JFileChooser fileChooser = new JFileChooser(FileSystem.BASE_DIR.toFile());
+        if (directory) {
+            fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            boolean chosen = fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION;
+
+            return chosen ? new File[] { fileChooser.getSelectedFile() } : new File[0];
+        }
+
         fileChooser.setMultiSelectionEnabled(true);
         fileChooser.setFileFilter(new FileFilter() {
             @Override
@@ -252,7 +263,7 @@ public class FileChooserDialog extends JDialog {
             return null;
         }
         for (File file : filesChosen) {
-            if (Utils.isAcceptedModFile(file)) {
+            if (directory || Utils.isAcceptedModFile(file)) {
                 files.add(file);
             }
         }

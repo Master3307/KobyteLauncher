@@ -18,6 +18,7 @@
 package com.atlauncher.dbus;
 
 import java.io.File;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -93,7 +94,7 @@ public class DBusUtils {
 
             Optional<String[]> selectedFiles = queue.take();
             if (selectedFiles.isPresent()) {
-                return Arrays.stream(selectedFiles.get()).map(File::new).toArray(size -> new File[selectedFiles.get().length]);
+                return Arrays.stream(selectedFiles.get()).map(uri -> new File(URI.create(uri))).toArray(size -> new File[selectedFiles.get().length]);
             }
         } catch (Throwable t) {
             LogManager.logStackTrace("Error selecting files using DBus", t);
