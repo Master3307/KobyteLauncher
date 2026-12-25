@@ -42,6 +42,11 @@
   });
 })();
 
+// Fast clicks count as a double click, which would select the nearest text.
+document.addEventListener('mousedown', (event) => {
+  if (event.target.closest('.hero-scene')) event.preventDefault();
+});
+
 // A click on the orange block of the home page switches it off, takes the logo apart and builds it up again. Another click
 // before that switches it back on. Both start from wherever it is; the movements are in src/components/BlockShow.css.
 let untouched;
