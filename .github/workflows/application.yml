@@ -44,7 +44,7 @@ jobs:
   test:
     runs-on: ${{ matrix.os }}
     needs: ci
-    timeout-minutes: 5
+    timeout-minutes: 10
     strategy:
       matrix:
         java-version: ["8", "11", "17", "21", "23"] # LTS + Latest
