@@ -230,6 +230,185 @@
     margin: 0.5rem 0;
     padding-inline-start: 1.25rem;
   }
+  select {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    background: var(--page);
+    color: var(--ink);
+    font: inherit;
+  }
+  .hint {
+    margin-block: 0.75rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+  .skins-area {
+    margin-block-start: 1.5rem;
+
+    > h2 {
+      font-size: 1.375rem;
+    }
+    &.over > .card {
+      outline: 3px dashed var(--accent);
+      outline-offset: -3px;
+    }
+    input[type='search'] {
+      flex: 1 1 9rem;
+      inline-size: auto;
+    }
+  }
+  /* The list on the left, the chosen skin on the right, like in the launcher */
+  .library {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+    gap: 1.25rem;
+    margin-block-start: 1rem;
+
+    @media (width < 36rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* A library can have hundreds, which would push everything else off the page */
+  .skins {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    align-content: start;
+    gap: 0.5rem;
+    max-block-size: 36rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      margin: 0;
+      content-visibility: auto;
+      contain-intrinsic-size: auto 10rem;
+    }
+    button {
+      inline-size: 100%;
+      block-size: 100%;
+      padding: 0.4rem;
+      background: none;
+      color: inherit;
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
+
+      &:hover {
+        background: var(--sunken);
+      }
+    }
+    .chosen button {
+      background: var(--sunken);
+      box-shadow: inset 0 -3px var(--accent);
+    }
+    canvas {
+      display: block;
+      inline-size: 66px;
+      block-size: 110px;
+      margin: 0 auto 0.3rem;
+    }
+    input {
+      position: absolute;
+      inset: 0.4rem auto auto 0.4rem;
+      inline-size: 1.1rem;
+      block-size: 1.1rem;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+  }
+  .skin {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+
+    p {
+      margin: 0;
+    }
+    .player {
+      block-size: 18rem;
+    }
+    .notes {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    label.check {
+      margin-block: 0;
+      font-weight: 400;
+    }
+  }
+  .player {
+    display: block;
+    inline-size: 100%;
+    background: var(--sunken);
+    cursor: grab;
+    /* a finger still scrolls the page up and down */
+    touch-action: pan-y;
+  }
+  .paintable,
+  .flat {
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .skin-editor {
+    .tools {
+      justify-content: flex-start;
+      margin-block: 0.75rem;
+    }
+    [aria-pressed='true'] {
+      background: var(--accent);
+      box-shadow: none;
+      color: var(--on-accent);
+    }
+    label {
+      font-weight: 400;
+    }
+    .colour,
+    .number,
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-block: 0;
+    }
+    [type='color'] {
+      inline-size: 2.5rem;
+      block-size: 2.2rem;
+      padding: 0.15rem;
+    }
+    .paint {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 1rem;
+
+      @media (width < 40rem) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    /* as high as the flat skin beside it */
+    .player {
+      aspect-ratio: 2 / 3;
+
+      @media (width < 40rem) {
+        aspect-ratio: 1;
+      }
+    }
+    .flat {
+      inline-size: 100%;
+      aspect-ratio: 1;
+      image-rendering: pixelated;
+    }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+      gap: 0 1rem;
+    }
+  }
   .picture {
     display: flex;
     align-items: center;
@@ -315,6 +494,9 @@
     font-size: 0.875rem;
   }
 
+  dialog.wide {
+    inline-size: min(56rem, calc(100% - 2rem));
+  }
   dialog {
     inline-size: min(32rem, calc(100% - 2rem));
     padding: 1.5rem;

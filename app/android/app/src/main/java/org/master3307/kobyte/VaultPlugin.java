@@ -22,7 +22,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
-import java.util.List;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -120,19 +119,39 @@ public class VaultPlugin extends Plugin {
      */
     @PluginMethod
     public void download(PluginCall call) {
+        saveTo(call, out -> {
+            for (Object url : call.getArray("urls").toList()) {
+                fetch((String) url, out);
+            }
+        });
+    }
+
+    /**
+     * Writes something that was made in the app into Downloads. It comes as Base64.
+     */
+    @PluginMethod
+    public void write(PluginCall call) {
+        saveTo(call, out -> out.write(Base64.decode(call.getString("data"), Base64.NO_WRAP)));
+    }
+
+    private interface Writer {
+        void write(OutputStream out) throws Exception;
+    }
+
+    /**
+     * Others only see the file once it is complete. A failure leaves nothing.
+     */
+    private void saveTo(PluginCall call, Writer writer) {
         execute(() -> {
             ContentResolver files = getContext().getContentResolver();
             Uri target = null;
             try {
-                List<String> urls = call.getArray("urls").toList();
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME, call.getString("name"));
                 values.put(MediaStore.Downloads.IS_PENDING, 1);
                 target = files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 try (OutputStream out = files.openOutputStream(target)) {
-                    for (String url : urls) {
-                        fetch(url, out);
-                    }
+                    writer.write(out);
                 }
                 values.clear();
                 values.put(MediaStore.Downloads.IS_PENDING, 0);

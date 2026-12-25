@@ -1,6 +1,7 @@
 // Everything the manager asks the server. How it is sent differs: #platform is web.ts on the website and
 // app/phone/android.ts in the Android app. Times are in milliseconds, sizes in bytes.
 import * as platform from '#platform';
+import { hash as getHash, readSkins, type Skin, writeSkins } from './skins';
 
 /** What a platform gets back, before anything is read from it. */
 export type Answer = { status: number; text: string };
@@ -24,10 +25,12 @@ export class ApiError extends Error {
 }
 
 /** Sends a request and reads the JSON of the answer. */
-export async function call<T>(method: string, path: string, body?: object): Promise<T> {
+export const call = <T>(method: string, path: string, body?: object) => read<T>(platform.call(method, path, body));
+
+async function read<T>(request: Promise<Answer>): Promise<T> {
   let answer: Answer;
   try {
-    answer = await platform.call(method, path, body);
+    answer = await request;
   } catch {
     throw new ApiError('offline', 'The server can not be reached');
   }
@@ -99,6 +102,23 @@ export async function loadPack(item: Item) {
   if (answer.status !== 200) throw new ApiError('not-found', '');
   return toPack(answer.text);
 }
+/** The whole collection. Even thousands of skins fit into one part. */
+export const loadSkins = async (path: string) => readSkins(await platform.load(address(path)));
+/**
+ * Changes the collection. It is loaded again first, so what another device changed meanwhile stays. The new version is
+ * complete before the old one goes, like in the launcher (SyncRun.java).
+ */
+export async function changeSkins(change: (skins: Skin[]) => Skin[]) {
+  const item = (await loadItems()).find(({ kind }) => kind === 'skins');
+  const skins = change(item ? await loadSkins(item.paths[0]!) : []);
+  if (!skins.length) return item && removeItem(item);
+  const file = await writeSkins(skins);
+  const path = `skins/${await getHash(file)}-1-1`;
+  if (!item?.all.includes(path)) await read(platform.upload(address(path), file));
+  for (const old of item?.all ?? []) if (old !== path) await call('DELETE', address(old));
+}
+/** Saves something made here under this name. */
+export const saveFile = platform.save;
 /** Also deletes older versions and uploads that were cut off. */
 export async function removeItem(item: Item) {
   for (const path of item.all) await call('DELETE', address(path));

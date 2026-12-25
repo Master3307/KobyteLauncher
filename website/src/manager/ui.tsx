@@ -22,11 +22,13 @@ export function Meter({ used, all, label }: { used: number; all: number; label: 
 }
 
 /** A question before something that can't be undone. The browser's own dialog keeps the focus inside. */
-export function Ask({ title, children, action, cancel, onYes, onClose }: {
+export function Ask({ title, children, action, cancel, wide, onYes, onClose }: {
   title: string;
   children: ReactNode;
   action: string;
   cancel: string;
+  /** As much room as there is. */
+  wide?: boolean;
   onYes: (form: FormData) => Promise<void>;
   onClose: () => void;
 }) {
@@ -47,7 +49,7 @@ export function Ask({ title, children, action, cancel, onYes, onClose }: {
     }
   };
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="ask">
+    <dialog ref={dialog} className={wide ? 'wide' : undefined} onClose={onClose} aria-labelledby="ask">
       <form onSubmit={submit}>
         <h2 id="ask">{title}</h2>
         {children}

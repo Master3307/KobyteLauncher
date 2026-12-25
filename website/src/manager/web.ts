@@ -21,6 +21,18 @@ export const disconnected = () => Promise.resolve();
 /** The browser sends the cookie along, so the address is enough. */
 export const picture = (path: string) => Promise.resolve(path);
 
+/** A small file, to show what is in it. */
+export async function load(path: string) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function upload(path: string, file: Uint8Array<ArrayBuffer>): Promise<Answer> {
+  const response = await fetch(path, { method: 'PUT', body: file });
+  return { status: response.status, text: await response.text() };
+}
+
 /** Large files are stored in parts. */
 export async function download(paths: string[], name: string) {
   const parts: Blob[] = [];
@@ -29,6 +41,10 @@ export async function download(paths: string[], name: string) {
     if (!response.ok) throw new Error(`${path}: ${response.status}`);
     parts.push(await response.blob());
   }
+  await save(parts, name);
+}
+
+export async function save(parts: BlobPart[], name: string) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob(parts));
   link.download = name;

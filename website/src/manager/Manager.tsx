@@ -5,6 +5,7 @@ import {
 } from './api';
 import { BlockMark } from '../components/BlockMark';
 import { t } from './text';
+import { Skins } from './Skins';
 import { Ask, Meter, showDate, showSize } from './ui';
 
 /** An error in the person's language. */
@@ -139,13 +140,13 @@ function Picture({ account }: { account: Account }) {
 }
 
 /** What Ask shows before something is changed. */
-type Question = { title: string; text: string; action: string; fields?: ReactNode; run: (form: FormData) => Promise<unknown> };
+type Question = { title: string; text: string; action: string; wide?: boolean; fields?: ReactNode; run: (form: FormData) => Promise<unknown> };
 type AskFor = (question: Question) => void;
 
 /** A world, folder or picture, with buttons to download and delete it. */
 function Entry({ item, title, label, ask }: { item: Item; title: string; label: string; ask: AskFor }) {
   const [state, setState] = useState<{ busy?: boolean; done?: string; error?: string }>({});
-  const file = item.kind === 'worlds' || item.names.at(-1) === 'config' ? `${item.names.at(-1)}.zip` : item.names.at(-1)!;
+  const file = item.kind === 'skins' ? 'Skins.kobyteskins' : item.kind === 'worlds' || item.names.at(-1) === 'config' ? `${item.names.at(-1)}.zip` : item.names.at(-1)!;
   const download = async () => {
     setState({ busy: true });
     try {
@@ -247,6 +248,7 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
   const [question, setQuestion] = useState<Question | null>(null);
   const folders = [...new Set(items.filter(({ names }) => names.length).map(({ names }) => names[0]!))].toSorted();
   const settings = items.find(({ kind }) => kind === 'settings');
+  const skins = items.find(({ kind }) => kind === 'skins');
   const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const changePicture = (file: File | null) => {
@@ -268,6 +270,13 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
         {folders.map((folder) => (
           <PackCard key={folder} folder={folder} items={items.filter(({ names }) => names[0] === folder)} ask={setQuestion} />
         ))}
+        <Skins item={skins} ask={setQuestion} onChange={onChange} explain={explain}>
+          {skins && (
+            <ul className="items">
+              <Entry item={skins} title={t.allSkins} label="" ask={setQuestion} />
+            </ul>
+          )}
+        </Skins>
       </div>
       <aside>
         <section>
@@ -365,6 +374,7 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
           title={question.title}
           action={question.action}
           cancel={t.cancel}
+          wide={question.wide}
           onYes={(form) => orExplain(question.run(form))}
           onClose={() => {
             setQuestion(null);
