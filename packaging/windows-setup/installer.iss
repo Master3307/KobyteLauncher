@@ -62,6 +62,7 @@ Type: filesandordirs; Name: "{app}\jre"
 [Code]
 const
   // when you change the version, also change the hash and the folder inside the zip
+  // the same version as bundledJre in config.json, or the launcher replaces it at the first start
   JREURL = 'https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_windows_hotspot_17.0.21.1_2.zip';
   JREHASH = '739d8f2fd286dc2736d55cc8c9260980baefd275ad48cda242335bb0f08e0795';
   JREFOLDER = 'jdk-17.0.21.1+2-jre';

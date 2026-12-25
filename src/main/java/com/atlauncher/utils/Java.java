@@ -373,8 +373,10 @@ public class Java {
     }
 
     public static boolean bundledJreOutOfDate() {
+        // Adoptium stopped making 32 bit builds, so the two have different versions
+        String platform = OS.is64Bit() ? "windowsx64" : "windowsx86";
         return !Java.getVersionForJavaPath(FileSystem.JRE.toFile())
-            .equals(ConfigManager.getConfigItem("bundledJre.version", ""));
+            .equals(ConfigManager.getConfigItem("bundledJre." + platform + ".version", ""));
     }
 
     public static boolean shouldPromptToUpdateOutdatedJava() {
