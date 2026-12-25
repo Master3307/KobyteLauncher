@@ -14,9 +14,9 @@ const services = [
   { name: 'CurseForge', hosts: hosts.curseforge, why: 'Searching for and downloading mods and packs' },
   { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Searching for and downloading packs' },
   { name: 'Technic', hosts: hosts.technic, why: 'Searching for and downloading packs' },
-  { name: 'Mod loaders', hosts: hosts.loaders, why: 'Downloading the loader you picked' },
-  { name: 'ATLauncher', hosts: hosts.atlauncher, why: 'Version lists, pack details, Minecraft news and launcher files' },
-  { name: 'ATLauncher paste service', hosts: hosts.paste, why: 'Only when you choose to upload a log' },
+  { name: 'Mod loaders', hosts: hosts.loaders, why: 'Version lists, and downloading the loader or server you picked' },
+  { name: 'My own server', hosts: hosts.kobyte, why: 'A few files that very old Minecraft versions need, and sync if you turn it on' },
+  { name: 'mclo.gs', hosts: hosts.paste, why: 'Only when you choose to upload a log' },
 ];
 
 export function Privacy({ lang }: { lang: Lang }) {
@@ -28,7 +28,8 @@ export function Privacy({ lang }: { lang: Lang }) {
         is everything, in plain words.
       </p>
       <p className="in-short">
-        <strong>In short:</strong> your instances, settings and accounts stay on your computer. The launcher has no
+        <strong>In short:</strong> your instances, settings and accounts stay on your computer, unless you turn on
+        sync. Even then, your Minecraft account stays with you. The launcher has no
         statistics or tracking, and crash reports are off unless you turn them on. This website has no accounts and no
         cookies. You can delete everything yourself at any time.
       </p>
@@ -42,6 +43,9 @@ export function Privacy({ lang }: { lang: Lang }) {
         </li>
         <li>
           <a href="#launcher">Launcher</a>
+        </li>
+        <li>
+          <a href="#sync">Sync</a>
         </li>
         <li>
           <a href="#website">Website</a>
@@ -72,7 +76,7 @@ export function Privacy({ lang }: { lang: Lang }) {
 
       <h2 id="launcher">Launcher</h2>
       <h3>What is stored on your computer</h3>
-      <p>All of this is in the launcher’s own folder on your computer. None of it is sent to a Kobyte server.</p>
+      <p>All of this is in the launcher’s own folder on your computer. It only leaves it if you turn on <a href="#sync">sync</a>.</p>
       <ul>
         <li>
           <strong>Your instances:</strong> mods, worlds, screenshots and settings of each one, and the backups you make.
@@ -141,6 +145,38 @@ export function Privacy({ lang }: { lang: Lang }) {
         software’s makers chose.
       </p>
 
+      <h2 id="sync">Sync</h2>
+      <p>
+        Sync is optional and off until you turn it on. It is not open yet: my server refuses it for now. This is how it
+        will work.
+      </p>
+      <p>
+        You choose what is synced: settings, the lists of your packs, worlds, configs and screenshots. These files are
+        stored on my own server, so that your other computers can get them (Article 6(1)(b) GDPR). They travel through
+        Cloudflare, like this website.
+      </p>
+      <ul>
+        <li>
+          <strong>No name or email:</strong> you get a random ID and a recovery key. I only store a fingerprint of the
+          key, so I can’t tell you the key if you lose it.
+        </li>
+        <li>
+          <strong>Also stored:</strong> the names and sizes of the files, when they changed, the names you give your
+          computers, and when each was added and last used.
+        </li>
+        <li>
+          <strong>Never synced:</strong> your Minecraft account and its sign-in tokens.
+        </li>
+        <li>
+          <strong>Not end-to-end encrypted:</strong> I run the server, so I could technically open the files. Don’t sync
+          anything that nobody else may ever see.
+        </li>
+      </ul>
+      <p>
+        “Delete Everything” removes all of it from the server at once. There is no backup, so it can’t be brought back,
+        and a broken disk would lose it too. If nobody uses it for a year, it is deleted automatically.
+      </p>
+
       <h2 id="website">Website</h2>
       <p>
         The website has no accounts, forms, advertising or statistics. It sets no cookies and loads nothing from other
@@ -196,6 +232,10 @@ export function Privacy({ lang }: { lang: Lang }) {
         </li>
         <li>
           <strong>Everything:</strong> delete the launcher’s folder. Without a backup, your worlds are gone too.
+        </li>
+        <li>
+          <strong>Synced files:</strong> open Settings, then Sync, and choose “Delete Everything”. The files on your
+          computers stay.
         </li>
         <li>
           <strong>Emails to me:</strong> ask, and I delete them.

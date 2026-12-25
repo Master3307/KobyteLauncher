@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-This is a fork of ATLauncher, a Minecraft launcher (Java Swing desktop app), being turned into **Kobyte Launcher**. Visible names are Kobyte's. Java packages, licence headers and the services it uses (GraphQL, CDN, packs) are still ATLauncher's. The roadmap is in `PLAN.md`, which is gitignored and may be missing; read it first if it exists. `upstream` is ATLauncher's repository, so keep changes to inherited files small to make merges easier.
+This is a fork of ATLauncher, a Minecraft launcher (Java Swing desktop app), being turned into **Kobyte Launcher**. Visible names are Kobyte's. Java packages and licence headers are still ATLauncher's; its servers are no longer used. The roadmap is in `PLAN.md`, which is gitignored and may be missing; read it first if it exists. `upstream` is ATLauncher's repository, so keep changes to inherited files small to make merges easier.
 
 ## Commands
 
@@ -16,7 +16,6 @@ Launcher (from the root):
 ./gradlew uiTest                                            # tests tagged "ui"; needs a display (CI uses xvfb)
 ./gradlew checkLicenses                                     # CI fails if a new Java file has no licence header
 ./gradlew updateLicenses                                    # adds the header
-./gradlew generateApolloSources                             # after changing src/main/graphql
 ```
 
 Website (from `website/`, pnpm only): `pnpm dev`, `pnpm build`, `pnpm preview`, `pnpm lint`, `pnpm typecheck`, `pnpm test`. One test: `pnpm vitest run -t 'part of its name'`.
@@ -32,12 +31,14 @@ Website (from `website/`, pnpm only): `pnpm dev`, `pnpm build`, `pnpm preview`, 
 
 Paths are below `src/main/java/com/atlauncher/`.
 
-- **Startup:** `App.main` parses arguments, prepares folders (`FileSystem`), loads `Settings`, then the theme, and calls `Launcher.loadEverything()`. That fills the static managers in a fixed order: config, news, Minecraft versions, accounts, packs, instances, servers. `App.settings` and `App.launcher` are global state used everywhere.
+- **Startup:** `App.main` parses arguments, prepares folders (`FileSystem`), loads `Settings`, then the theme, and calls `Launcher.loadEverything()`. That fills the static managers in a fixed order: config, Minecraft versions, accounts, instances, servers. `App.settings` and `App.launcher` are global state used everywhere.
 - **Storage:** there is no database. `FileSystem` defines every path; managers read and write JSON through `Gsons`. Accounts, including tokens, are plain text in `configs/accounts.json`. On Linux the base folder is the one containing the jar, unless `--working-dir` is set.
 - **Instances:** `data/Instance` extends `data/minecraft/MinecraftVersion`, so an instance's `instance.json` is Mojang's version file plus a `launcher` object (`InstanceLauncher`) with this launcher's own data.
-- **Installing:** every source (Modrinth, CurseForge, FTB, Technic, MultiMC, vanilla, ATLauncher) has a subclass of `data/installables/Installable`. They all end in `workers/InstanceInstaller`, a large `SwingWorker` that also handles updates and servers. Mod loaders implement `data/minecraft/loaders/Loader`.
-- **Network:** use `network/Download` for files and `network/NetworkClient` for JSON; both use the shared OkHttp clients in `Network`. Loader versions and some pack data come from ATLauncher's GraphQL API through `GraphqlClient`. Platform APIs are in `utils/*Api.java`.
-- **Remote switches:** `ConfigManager.getConfigItem("some.key", default)` reads a config file downloaded from ATLauncher's CDN. It turns platforms, loaders and other features on or off.
+- **Installing:** every source (Modrinth, CurseForge, FTB, Technic, MultiMC, vanilla) has a subclass of `data/installables/Installable`. They all end in `workers/InstanceInstaller`, a large `SwingWorker` that also handles updates and servers. Mod loaders implement `data/minecraft/loaders/Loader`.
+- **Network:** use `network/Download` for files and `network/NetworkClient` for JSON; both use the shared OkHttp clients in `Network`. `LoaderVersions` gets the versions of every loader from its maker. A few files for old Minecraft versions are on our own server in `/files/launcher` (`release/launcher/` here). Platform APIs are in `utils/*Api.java`.
+- **Switches:** `ConfigManager.getConfigItem("some.key", default)` reads `src/main/resources/config.json`, which turns platforms, loaders and other features on or off. Nothing is loaded from a server.
+- **Sync:** optional, off by default. `managers/SyncManager` lists what can be synced, `sync/SyncRun` compares it with the server and keeps both when two computers changed the same thing, `sync/SyncApi` talks to `server/sync.mjs`. Never sync accounts, or anything that came from CurseForge's API.
+- **Tray:** `dbus/LinuxTrayIcon` speaks the desktop's own protocol on Linux, other systems use Java's tray. Both show `gui/TrayMenu`.
 - **No tracking:** `network/Analytics` is an empty stub, kept so the files calling it match upstream. When merging upstream, keep it empty and don't bring back pack or launch counters. Crash reports (`network/ErrorReporting`) need the user's consent (`Settings.enableErrorReporting`, off by default) and a `SENTRY_DSN`, which is empty for now.
 - **Updates and releases:** `network/LauncherUpdate` reads `/files/latest.json` from our own server and checks its signature; it is off while `Constants.UPDATE_PUBLIC_KEY` is empty. `scripts/release.mjs` signs and lists versions.
 - **UI:** Swing with FlatLaf. Newer tabs separate the view (`gui/tabs`) from a view model (`viewmodel/base` interfaces, `viewmodel/impl`) with RxJava; observe on `SwingSchedulers.edt()`. Older UI calls managers directly. `evnt/` has the listeners for theme, language and settings changes.

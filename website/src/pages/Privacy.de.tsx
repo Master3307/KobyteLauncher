@@ -14,9 +14,9 @@ const services = [
   { name: 'CurseForge', hosts: hosts.curseforge, why: 'Mods und Modpacks suchen und herunterladen' },
   { name: 'Feed The Beast', hosts: hosts.ftb, why: 'Modpacks suchen und herunterladen' },
   { name: 'Technic', hosts: hosts.technic, why: 'Modpacks suchen und herunterladen' },
-  { name: 'Mod-Loader', hosts: hosts.loaders, why: 'Den gewählten Loader herunterladen' },
-  { name: 'ATLauncher', hosts: hosts.atlauncher, why: 'Versionslisten, Angaben zu Modpacks, Minecraft-Neuigkeiten und Dateien des Launchers' },
-  { name: 'Log-Dienst von ATLauncher', hosts: hosts.paste, why: 'Nur wenn du selbst ein Log hochlädst' },
+  { name: 'Mod-Loader', hosts: hosts.loaders, why: 'Versionslisten, und den gewählten Loader oder Server herunterladen' },
+  { name: 'Mein eigener Server', hosts: hosts.kobyte, why: 'Einige Dateien, die sehr alte Minecraft-Versionen brauchen, und Sync, wenn du es einschaltest' },
+  { name: 'mclo.gs', hosts: hosts.paste, why: 'Nur wenn du selbst ein Log hochlädst' },
 ];
 
 export function PrivacyDe({ lang }: { lang: Lang }) {
@@ -28,7 +28,8 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
         Hier steht alles in einfachen Worten.
       </p>
       <p className="in-short">
-        <strong>Kurz gesagt:</strong> Deine Instanzen, Einstellungen und Konten bleiben auf deinem Computer. Der Launcher
+        <strong>Kurz gesagt:</strong> Deine Instanzen, Einstellungen und Konten bleiben auf deinem Computer, außer du
+        schaltest Sync ein. Auch dann bleibt dein Minecraft-Konto bei dir. Der Launcher
         hat keine Statistik und kein Tracking, und Absturzberichte sind aus, bis du sie einschaltest. Diese Website hat
         keine Konten und keine Cookies. Du kannst jederzeit alles selbst löschen.
       </p>
@@ -42,6 +43,9 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
         </li>
         <li>
           <a href="#launcher">Launcher</a>
+        </li>
+        <li>
+          <a href="#sync">Sync</a>
         </li>
         <li>
           <a href="#website">Website</a>
@@ -73,7 +77,8 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
       <h2 id="launcher">Launcher</h2>
       <h3>Was auf deinem Computer gespeichert wird</h3>
       <p>
-        All das liegt im Ordner des Launchers auf deinem Computer. Nichts davon wird an einen Kobyte-Server gesendet.
+        All das liegt im Ordner des Launchers auf deinem Computer. Es verlässt ihn nur, wenn du{' '}
+        <a href="#sync">Sync</a> einschaltest.
       </p>
       <ul>
         <li>
@@ -147,6 +152,39 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
         haben.
       </p>
 
+      <h2 id="sync">Sync</h2>
+      <p>
+        Sync ist freiwillig und aus, bis du es einschaltest. Es ist noch nicht offen: Mein Server lehnt es vorerst ab.
+        So wird es funktionieren.
+      </p>
+      <p>
+        Du wählst, was synchronisiert wird: Einstellungen, die Listen deiner Modpacks, Welten, Configs und Screenshots.
+        Diese Dateien liegen auf meinem eigenen Server, damit deine anderen Computer sie holen können (Artikel 6 Absatz 1
+        Buchstabe b DSGVO). Sie gehen wie diese Website über Cloudflare.
+      </p>
+      <ul>
+        <li>
+          <strong>Kein Name, keine E-Mail:</strong> Du bekommst eine zufällige ID und einen
+          Wiederherstellungsschlüssel. Ich speichere nur einen Fingerabdruck davon und kann dir den Schlüssel deshalb
+          nicht sagen, wenn du ihn verlierst.
+        </li>
+        <li>
+          <strong>Außerdem gespeichert:</strong> Namen und Größen der Dateien, wann sie geändert wurden, die Namen, die
+          du deinen Computern gibst, und wann jeder hinzugefügt und zuletzt benutzt wurde.
+        </li>
+        <li>
+          <strong>Nie synchronisiert:</strong> dein Minecraft-Konto und seine Tokens.
+        </li>
+        <li>
+          <strong>Nicht Ende-zu-Ende-verschlüsselt:</strong> Ich betreibe den Server und könnte die Dateien technisch
+          gesehen öffnen. Synchronisiere nichts, was niemand sonst je sehen darf.
+        </li>
+      </ul>
+      <p>
+        „Delete Everything“ löscht alles sofort vom Server. Es gibt kein Backup, also lässt es sich nicht zurückholen, und
+        auch eine kaputte Festplatte würde es löschen. Wird es ein Jahr lang nicht benutzt, wird es automatisch gelöscht.
+      </p>
+
       <h2 id="website">Website</h2>
       <p>
         Die Website hat keine Konten, Formulare, Werbung oder Statistik. Sie setzt keine Cookies und lädt nichts von
@@ -204,6 +242,10 @@ export function PrivacyDe({ lang }: { lang: Lang }) {
         </li>
         <li>
           <strong>Alles:</strong> Lösche den Ordner des Launchers. Ohne Backup sind dann auch deine Welten weg.
+        </li>
+        <li>
+          <strong>Synchronisierte Dateien:</strong> Öffne „Settings“, dann „Sync“, und wähle „Delete Everything“. Die
+          Dateien auf deinen Computern bleiben.
         </li>
         <li>
           <strong>E-Mails an mich:</strong> Sag Bescheid, und ich lösche sie.

@@ -333,6 +333,147 @@ export const guides: Doc[] = [
     },
   },
   {
+    path: '/docs/sync',
+    group: 'guides',
+    en: {
+      title: 'Sync your computers',
+      description: 'Keep settings, pack lists and worlds the same on all your computers. Sync is not open yet.',
+      sections: [
+        {
+          id: 'start',
+          title: 'Turn it on',
+          body: (
+            <>
+              <ol>
+                <li>
+                  Open <strong>Settings</strong>, then <strong>Sync</strong>, and choose <strong>Turn On Sync</strong>.
+                </li>
+                <li>Write down the recovery key. It is only shown once, and nobody can give it to you again.</li>
+                <li>
+                  Pick what to sync and choose <strong>Sync Now</strong>.
+                </li>
+              </ol>
+              <p>You don’t need an account or email address. 3 GB are free.</p>
+            </>
+          ),
+        },
+        {
+          id: 'connect',
+          title: 'Add another computer',
+          body: (
+            <p>
+              Choose <strong>Connect Another Computer</strong> to get a code. On the other computer, open the same page
+              and choose <strong>Use A Code From Another Computer</strong>. The code works once, for 10 minutes.
+            </p>
+          ),
+        },
+        {
+          id: 'packs',
+          title: 'Get your packs',
+          body: (
+            <p>
+              Only the list of mods is synced, not the mods themselves. Choose the pack under{' '}
+              <strong>On the server</strong> and then <strong>Get</strong>, and the launcher downloads it again. Mods
+              that aren’t on Modrinth have to be added by hand.
+            </p>
+          ),
+        },
+        {
+          id: 'both',
+          title: 'If you played on both',
+          body: (
+            <p>
+              Nothing is overwritten. If a world changed on two computers, you get both, and the second one is called
+              “World (2)”. Close Minecraft before you sync.
+            </p>
+          ),
+        },
+        {
+          id: 'delete',
+          title: 'Stop and delete',
+          body: (
+            <p>
+              <strong>Disconnect This Computer</strong> stops sync on this one. <strong>Delete Everything</strong>{' '}
+              removes all files from the server at once. Files on your computers always stay. There is no backup on the
+              server, so keep <a href="/docs/backups">your own</a>.
+            </p>
+          ),
+        },
+      ],
+    },
+    de: {
+      title: 'Computer synchronisieren',
+      description:
+        'Halte Einstellungen, Modpack-Listen und Welten auf allen Computern gleich. Sync ist noch nicht offen.',
+      sections: [
+        {
+          id: 'start',
+          title: 'Einschalten',
+          body: (
+            <>
+              <ol>
+                <li>
+                  Öffne <strong>Settings</strong>, dann <strong>Sync</strong>, und wähle <strong>Turn On Sync</strong>.
+                </li>
+                <li>
+                  Schreib den Wiederherstellungsschlüssel auf. Er wird nur einmal gezeigt, und niemand kann ihn dir noch
+                  einmal geben.
+                </li>
+                <li>
+                  Wähle, was synchronisiert wird, und dann <strong>Sync Now</strong>.
+                </li>
+              </ol>
+              <p>Du brauchst kein Konto und keine E-Mail-Adresse. 3 GB sind kostenlos.</p>
+            </>
+          ),
+        },
+        {
+          id: 'connect',
+          title: 'Einen weiteren Computer verbinden',
+          body: (
+            <p>
+              Mit <strong>Connect Another Computer</strong> bekommst du einen Code. Öffne auf dem anderen Computer
+              dieselbe Seite und wähle <strong>Use A Code From Another Computer</strong>. Der Code gilt einmal und 10
+              Minuten lang.
+            </p>
+          ),
+        },
+        {
+          id: 'packs',
+          title: 'Deine Modpacks holen',
+          body: (
+            <p>
+              Nur die Liste der Mods wird synchronisiert, nicht die Mods selbst. Wähle das Modpack unter{' '}
+              <strong>On the server</strong> und dann <strong>Get</strong>, und der Launcher lädt es neu herunter. Mods,
+              die es nicht auf Modrinth gibt, musst du selbst hinzufügen.
+            </p>
+          ),
+        },
+        {
+          id: 'both',
+          title: 'Wenn du auf beiden gespielt hast',
+          body: (
+            <p>
+              Nichts wird überschrieben. Hat sich eine Welt auf zwei Computern geändert, bekommst du beide, und die
+              zweite heißt „World (2)“. Schließ Minecraft, bevor du synchronisierst.
+            </p>
+          ),
+        },
+        {
+          id: 'delete',
+          title: 'Beenden und löschen',
+          body: (
+            <p>
+              <strong>Disconnect This Computer</strong> beendet Sync auf diesem Computer.{' '}
+              <strong>Delete Everything</strong> löscht alle Dateien sofort vom Server. Die Dateien auf deinen Computern
+              bleiben immer. Auf dem Server gibt es kein Backup, also mach <a href="/de/docs/backups">dein eigenes</a>.
+            </p>
+          ),
+        },
+      ],
+    },
+  },
+  {
     path: '/docs/java',
     group: 'guides',
     en: {
