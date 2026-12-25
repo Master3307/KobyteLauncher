@@ -66,7 +66,7 @@ public class Constants {
     // the key that scripts/release.mjs prints, so only releases signed by us are installed
     public static final String UPDATE_PUBLIC_KEY = "";
     // where crash reports go, for users who turn them on; while empty, nothing is sent and the setting is greyed out
-    public static final String SENTRY_DSN = "";
+    public static final String SENTRY_DSN = "https://launcher@kobyte.master3307.org/crash/1";
 
     // where users can upload their log, only when they press the button
     public static final String PASTE_API_URL = "https://api.mclo.gs/1/log";
