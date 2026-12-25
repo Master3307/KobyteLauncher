@@ -2,7 +2,7 @@
 const en = {
   meta: {
     home: {
-      title: 'Kobyte Launcher',
+      title: 'Kobyte Launcher for Minecraft modpacks',
       description:
         'A free, open-source launcher for Minecraft: Java Edition modpacks. In development, with a first demo.',
     },
@@ -192,7 +192,7 @@ const en = {
 const de: typeof en = {
   meta: {
     home: {
-      title: 'Kobyte Launcher: Startseite',
+      title: 'Kobyte Launcher für Minecraft-Modpacks',
       description:
         'Ein kostenloser Open-Source-Launcher für Modpacks der Minecraft: Java Edition. In Entwicklung, mit einer ersten Demo.',
     },

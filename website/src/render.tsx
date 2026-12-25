@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Layout } from './components/Layout';
-import { released, siteUrl } from './config';
+import { licenceUrl, released, repoUrl, responsible, siteName, siteUrl } from './config';
 import { docs } from './docs';
 import { DocsPage } from './docs/DocsPage';
 import { Brand } from './pages/Brand';
@@ -51,7 +51,53 @@ type Page = (typeof pages)[number];
 export const findPage = (path: string) =>
   pages.find((page) => page.path === (path.replace(/\/$/, '') || '/'));
 
-export function renderPage({ lang, basePath, path, title, description, Content }: Page, template: string) {
+const address = (lang: Lang, path: string) => siteUrl + localPath(lang, path);
+
+/** The same page in both languages, for search engines. */
+const languages = (path: string) =>
+  [['en', address('en', path)], ['de', address('de', path)], ['x-default', address('en', path)]] as const;
+
+function searchTags({ lang, basePath, path, description }: Page) {
+  if (basePath === '/404') return '<meta name="robots" content="noindex" />';
+  const tags = [
+    `<link rel="canonical" href="${siteUrl}${path}" />`,
+    ...languages(basePath).map(([code, url]) => `<link rel="alternate" hreflang="${code}" href="${url}" />`),
+  ];
+  if (basePath === '/') {
+    const launcher = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: siteName,
+      description,
+      url: siteUrl + path,
+      image: `${siteUrl}/hotlink-ok/social-${lang}.png`,
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Windows, macOS, Linux',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' },
+      license: licenceUrl,
+      author: { '@type': 'Person', name: responsible },
+      sameAs: repoUrl,
+    };
+    tags.push(`<script type="application/ld+json">${JSON.stringify(launcher).replaceAll('<', '\\u003c')}</script>`);
+  }
+  return tags.join('\n    ');
+}
+
+export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${pages
+  .filter((page) => page.basePath !== '/404')
+  .map(({ path, basePath }) => {
+    const links = languages(basePath).map(([code, url]) => `<xhtml:link rel="alternate" hreflang="${code}" href="${url}"/>`);
+    return `<url><loc>${siteUrl}${path}</loc>${links.join('')}</url>`;
+  })
+  .join('\n')}
+</urlset>
+`;
+
+export function renderPage(page: Page, template: string) {
+  const { lang, basePath, path, title, description, Content } = page;
   const body = renderToStaticMarkup(
     <Layout lang={lang} path={basePath}>
       <Content lang={lang} />
@@ -60,6 +106,7 @@ export function renderPage({ lang, basePath, path, title, description, Content }
   // Replacer functions, so a "$" in the text is not read as a replacement pattern.
   return template
     .replace('<html lang="en">', () => `<html lang="${lang}">`)
+    .replace('<!--search-->', () => searchTags(page))
     .replaceAll('<!--title-->', () => title)
     .replaceAll('<!--description-->', () => description)
     .replace('<!--url-->', () => siteUrl + path)

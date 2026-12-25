@@ -6,7 +6,7 @@ import { recolour, recolourSvg } from './brandColours';
 import { basics, themes } from './colours';
 import { contactEmail, released, signing } from './config';
 import { parseRelease, parseReleases } from './release';
-import { findPage, pages, renderPage } from './render';
+import { findPage, pages, renderPage, sitemap } from './render';
 
 const template = '<html lang="en"><title><!--title--></title><meta content="<!--description-->"><body><!--page--></body>';
 const html = (path: string) => renderPage(findPage(path)!, template);
@@ -98,6 +98,21 @@ describe('pages', () => {
       expect(existsSync(`public${picture}`), picture).toBe(true);
       expect(picture).toMatch(/^\/hotlink-ok\//);
     }
+  });
+
+  it('tell search engines about both languages, but not about the error page', () => {
+    const index = readFileSync('index.html', 'utf8');
+    const map = sitemap();
+    for (const page of pages) {
+      const head = renderPage(page, index).split('</head>')[0]!;
+      const isError = page.basePath === '/404';
+      expect(head.includes('content="noindex"')).toBe(isError);
+      expect(head.includes(`rel="canonical" href="https://kobyte.master3307.org${page.path}"`)).toBe(!isError);
+      expect(map.includes(`<loc>https://kobyte.master3307.org${page.path}</loc>`)).toBe(!isError);
+    }
+    const data = renderPage(findPage('/de')!, index).match(/ld\+json">(.*?)<\/script>/)![1]!;
+    expect(JSON.parse(data)).toMatchObject({ name: 'Kobyte Launcher', url: 'https://kobyte.master3307.org/de' });
+    expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://kobyte.master3307.org/sitemap.xml');
   });
 
   it('only mix colours while the orange block rises, or browsers go through black', () => {

@@ -20,6 +20,8 @@ pnpm check:live # fails while the privacy page still has open points
   never connect to Discord. It changes on the website with the next build
 - Picture for shared links: `social-card.html`, saved as `public/hotlink-ok/social-en.png` and `social-de.png` (see below).
   Cloudflare lets other websites show pictures only from a folder with this name
+- Search engines: the tags and `sitemap.xml` come from the page list in `src/render.tsx` at every build, so new pages are in it by
+  themselves
 - Brand page: `src/pages/Brand.tsx`. Its files in `public/brand` and the list `src/brand.json` are made by
   `node ../branding/make.mjs` (all, takes some minutes) or `node ../branding/make.mjs cube grid` (only these). Colours, sizes,
   styles and movements are at the top of that script. Don't edit the files by hand. All of them together are about 110 MB, and every

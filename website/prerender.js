@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
 try {
-  const { pages, renderPage } = await vite.ssrLoadModule('/src/render.tsx');
+  const { pages, renderPage, sitemap } = await vite.ssrLoadModule('/src/render.tsx');
   // Browsers keep theme.js for hours, so a changed one needs a new address.
   const version = createHash('sha256').update(await readFile('dist/theme.js')).digest('hex').slice(0, 8);
   const template = (await readFile('dist/index.html', 'utf8')).replace('/theme.js', `/theme.js?${version}`);
@@ -21,6 +21,7 @@ try {
     await writeFile(file, renderPage(page, page.needsScript ? template : withoutScripts));
     console.log(file);
   }
+  await writeFile('dist/sitemap.xml', sitemap());
 } finally {
   await vite.close();
 }
