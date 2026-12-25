@@ -18,13 +18,13 @@
 package com.atlauncher.gui.tabs.tools;
 
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
 
 import javax.swing.BorderFactory;
-import javax.swing.JPanel;
 
 import org.mini2Dx.gettext.GetText;
 
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.Tab;
 
@@ -39,19 +39,31 @@ public class ToolsTab extends HierarchyPanel implements Tab {
 
     @Override
     protected void onShow() {
-        JPanel mainPanel = new JPanel();
+        Page mainPanel = new Page();
 
-        mainPanel.setLayout(new GridLayout(0, 2, 10, 10));
+        mainPanel.add(new SectionHeader(GetText.tr("Your Instances")));
+        mainPanel.add(new ModUpdatesToolPanel());
+        mainPanel.add(new ModScanToolPanel());
+        mainPanel.add(new BackupToolPanel());
+        mainPanel.add(new WorldsToolPanel());
 
+        mainPanel.add(new SectionHeader(GetText.tr("Find Problems")));
+        mainPanel.add(new PackCheckToolPanel());
+        mainPanel.add(new CrashHelperToolPanel());
         mainPanel.add(new NetworkCheckerToolPanel(viewModel));
-        mainPanel.add(new LogClearerToolPanel(viewModel));
         mainPanel.add(new DebugModePanel(viewModel));
+        mainPanel.add(new SystemInfoToolPanel(viewModel));
+        mainPanel.add(new ActivityLogToolPanel());
+
+        mainPanel.add(new SectionHeader(GetText.tr("Clean Up")));
+        mainPanel.add(new StorageToolPanel());
+        mainPanel.add(new LogClearerToolPanel(viewModel));
         mainPanel.add(new DownloadClearerToolPanel(viewModel));
-        mainPanel.add(new SkinUpdaterToolPanel(viewModel));
         mainPanel.add(new LibrariesDeleterToolPanel(viewModel));
         mainPanel.add(new InstallerCacheToolPanel());
+        mainPanel.add(new UnusedJavaToolPanel());
 
-        add(mainPanel, BorderLayout.CENTER);
+        add(mainPanel.inScroller(), BorderLayout.CENTER);
     }
 
     @Override

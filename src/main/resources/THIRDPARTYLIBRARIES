@@ -44,3 +44,12 @@ com.github.MCRcortex:nekodetector version Version-1.1-pre
 com.twelvemonkeys.imageio:imageio-webp version 3.12.0
 io.reactivex.rxjava3:rxjava version 3.1.6
 com.gitlab.doomsdayrs:rxswing version a5749ad421
+<h2>Logos</h2>
+Logos of the mod loaders, each belongs to its project:
+Fabric by unascribed, Creative Commons Attribution 4.0, https://github.com/FabricMC/community
+Forge by Forge Development LLC, https://github.com/MinecraftForge
+Legacy Fabric, Apache License 2.0, https://github.com/Legacy-Fabric/fabric
+NeoForge, Creative Commons Attribution 4.0, https://github.com/neoforged/websites
+Paper by PaperMC, https://docs.papermc.io/misc/assets
+Purpur, MIT License, https://github.com/PurpurMC/PurpurWebsite
+Quilt by Prospector, https://github.com/QuiltMC/art

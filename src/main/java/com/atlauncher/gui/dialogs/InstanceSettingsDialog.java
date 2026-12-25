@@ -92,7 +92,7 @@ public class InstanceSettingsDialog extends JDialog {
             if (javaInstanceSettingsTab.isValidJavaPath() && javaInstanceSettingsTab.isValidJavaParamaters()
                     && generalInstanceSettingsTab.isValidQuickPlayOptionValue()) {
                 saveSettings();
-                App.TOASTER.pop("Instance Settings Saved");
+                App.TOASTER.pop(GetText.tr("Settings saved"));
                 close();
             }
         });

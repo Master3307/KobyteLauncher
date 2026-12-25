@@ -134,6 +134,7 @@ import com.atlauncher.network.DownloadPool;
 import com.atlauncher.network.ErrorReporting;
 import com.atlauncher.network.NetworkClient;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.packs.PackDetails;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.utils.ArchiveUtils;
 import com.atlauncher.utils.CurseForgeApi;
@@ -292,10 +293,18 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
 
                 downloadMinecraftVersionJson();
 
-                this.loader = this.packVersion.getLoader().getLoader(this.temp.resolve("loader").toFile(), this,
-                        this.loaderVersion);
+                // changing the version of Minecraft comes here too, also without a loader
+                if (this.loaderVersion != null) {
+                    this.loader = this.packVersion.getLoader().getLoader(this.temp.resolve("loader").toFile(), this,
+                            this.loaderVersion);
 
-                downloadLoader();
+                    downloadLoader();
+                }
+                if (isCancelled()) {
+                    return success(false);
+                }
+
+                downloadMinecraft();
                 if (isCancelled()) {
                     return success(false);
                 }
@@ -1802,11 +1811,10 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
         }
 
         if (this.multiMCManifest != null) {
-            String minecraftFolder = Files.exists(multiMCExtractedPath.resolve(".minecraft")) ? ".minecraft"
-                    : "minecraft";
+            Path minecraftFolder = multiMCManifest.getGameFolder(multiMCExtractedPath);
 
-            if (Files.exists(multiMCExtractedPath.resolve(minecraftFolder + "/mods"))) {
-                try (Stream<Path> list = Files.list(multiMCExtractedPath.resolve(minecraftFolder + "/mods"))) {
+            if (Files.exists(minecraftFolder.resolve("mods"))) {
+                try (Stream<Path> list = Files.list(minecraftFolder.resolve("mods"))) {
                     this.modsInstalled.addAll(list.filter(p -> !Files.isDirectory(p))
                             .filter(p -> p.toString().toLowerCase(Locale.ENGLISH).endsWith(".jar")
                                     || p.toString().toLowerCase(Locale.ENGLISH).endsWith(".zip"))
@@ -1816,9 +1824,9 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
                 }
             }
 
-            if (Files.exists(multiMCExtractedPath.resolve(minecraftFolder + "/mods/" + packVersion.minecraft))) {
+            if (Files.exists(minecraftFolder.resolve("mods/" + packVersion.minecraft))) {
                 try (Stream<Path> list = Files
-                        .list(multiMCExtractedPath.resolve(minecraftFolder + "/mods/" + packVersion.minecraft))) {
+                        .list(minecraftFolder.resolve("mods/" + packVersion.minecraft))) {
                     this.modsInstalled.addAll(list.filter(p -> !Files.isDirectory(p))
                             .filter(p -> p.toString().toLowerCase(Locale.ENGLISH).endsWith(".jar")
                                     || p.toString().toLowerCase(Locale.ENGLISH).endsWith(".zip"))
@@ -1828,8 +1836,8 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
                 }
             }
 
-            if (Files.exists(multiMCExtractedPath.resolve(minecraftFolder + "/mods/ic2"))) {
-                try (Stream<Path> list = Files.list(multiMCExtractedPath.resolve(minecraftFolder + "/mods/ic2"))) {
+            if (Files.exists(minecraftFolder.resolve("mods/ic2"))) {
+                try (Stream<Path> list = Files.list(minecraftFolder.resolve("mods/ic2"))) {
                     this.modsInstalled.addAll(list.filter(p -> !Files.isDirectory(p))
                             .filter(p -> p.toString().toLowerCase(Locale.ENGLISH).endsWith(".jar")
                                     || p.toString().toLowerCase(Locale.ENGLISH).endsWith(".zip"))
@@ -2204,6 +2212,10 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
         }
 
         instance.launcher = instanceLauncher;
+
+        if (!changingLoader && modrinthManifest != null && modrinthExtractedPath != null) {
+            PackDetails.apply(modrinthExtractedPath, instance);
+        }
 
         InstanceMetadataRepository.save(instance);
 
@@ -3190,11 +3202,10 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             smallPool.downloadAll();
         } else if (multiMCManifest != null) {
             fireSubProgressUnknown();
-            String minecraftFolder = Files.exists(multiMCExtractedPath.resolve(".minecraft")) ? ".minecraft"
-                    : "minecraft";
+            Path minecraftFolder = multiMCManifest.getGameFolder(multiMCExtractedPath);
 
             fireTask(GetText.tr("Copying minecraft folder"));
-            Utils.copyDirectory(this.multiMCExtractedPath.resolve(minecraftFolder + "/").toFile(), this.root.toFile(),
+            Utils.copyDirectory(minecraftFolder.toFile(), this.root.toFile(),
                     false);
         } else if (technicModpack != null) {
             if (technicModpackExtractedPath != null) {

@@ -89,6 +89,7 @@ import com.atlauncher.constants.Constants;
 import com.atlauncher.data.minecraft.ExtractRule;
 import com.atlauncher.data.minecraft.FabricMod;
 import com.atlauncher.data.minecraft.MCMod;
+import com.atlauncher.gui.components.LoadingIcon;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.network.NetworkClient;
@@ -135,6 +136,13 @@ public class Utils {
     public static ImageIcon getIconImage(String path) {
         if (Cube.isIn(path)) {
             return Cube.getIcon(path);
+        }
+        // the names of ATLauncher's files stay, so the code that shows them does too
+        if (path.equals("/assets/image/loading-bars.gif")) {
+            return new LoadingIcon(200);
+        }
+        if (path.equals("/assets/image/loading-bars-small.gif")) {
+            return new LoadingIcon(24);
         }
 
         URL url = App.class.getResource(path);

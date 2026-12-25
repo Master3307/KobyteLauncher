@@ -49,6 +49,7 @@ import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Download;
+import com.atlauncher.packs.FoundPack;
 import com.google.gson.JsonSyntaxException;
 
 public class ImportPackUtils {
@@ -257,40 +258,60 @@ public class ImportPackUtils {
         return true;
     }
 
+    /**
+     * @param file a pack in one of the formats, or an instance of another launcher as a folder or in an archive
+     */
     public static boolean loadFromFile(File file) {
+        if (file.isDirectory()) {
+            return loadFromFolder(file.toPath(), true);
+        }
+
         try {
-            Path tmpDir = FileSystem.TEMP
-                    .resolve("multimcimport" + file.getName().toLowerCase(Locale.ENGLISH));
-
-            if (!ArchiveUtils.extract(file.toPath(), tmpDir)) {
-                return false;
-            }
-
-            if (ArchiveUtils.archiveContainsFile(file.toPath(), "mmc-pack.json")) {
-                return loadMultiMCFormat(tmpDir);
-            }
-
-            if (tmpDir.toFile().list().length == 1
-                    && ArchiveUtils.archiveContainsFile(file.toPath(), tmpDir.toFile().list()[0] + "/mmc-pack.json")) {
-                return loadMultiMCFormat(tmpDir.resolve(tmpDir.toFile().list()[0]));
-            }
-
-            FileUtils.deleteDirectory(tmpDir);
-
-            if (ArchiveUtils.archiveContainsFile(file.toPath(), "manifest.json")) {
-                return loadCurseForgeFormat(file, null, null);
-            }
-
-            if (ArchiveUtils.archiveContainsFile(file.toPath(), "modrinth.index.json")) {
+            Path archive = file.toPath();
+            if (ArchiveUtils.archiveContainsFile(archive, "modrinth.index.json")) {
                 return loadModrinthFormat(file);
             }
 
-            LogManager.error("Unknown format for importing");
+            if (ArchiveUtils.archiveContainsFile(archive, "manifest.json")) {
+                return loadCurseForgeFormat(file, null, null);
+            }
+
+            Path tmpDir = FileSystem.TEMP
+                    .resolve("multimcimport" + file.getName().toLowerCase(Locale.ENGLISH));
+            FileUtils.deleteDirectory(tmpDir);
+            if (!ArchiveUtils.extract(archive, tmpDir)) {
+                return false;
+            }
+
+            // the folder's name is only used if nothing inside says a better one
+            String[] children = tmpDir.toFile().list();
+            Path folder = children != null && children.length == 1 ? tmpDir.resolve(children[0]) : tmpDir;
+            return loadFromFolder(Files.isDirectory(folder) ? folder : tmpDir, false);
         } catch (Throwable t) {
             LogManager.logStackTrace("Error in zip file for import", t);
         }
 
         return false;
+    }
+
+    /**
+     * Only reads from the folder. The installer copies what the game needs.
+     *
+     * @param isOwn whether the user already played it on this computer, so that its commands and Java are theirs too
+     */
+    public static boolean loadFromFolder(Path folder, boolean isOwn) {
+        FoundPack pack = FoundPack.read(folder);
+        if (pack == null) {
+            LogManager.error("Unknown format for importing");
+            return false;
+        }
+
+        if (pack.isMultiMC) {
+            return loadMultiMCFormat(folder, isOwn);
+        }
+
+        new InstanceInstallerDialog(pack.toManifest(), folder).setVisible(true);
+        return true;
     }
 
     public static boolean loadCurseForgeFormat(File file, Integer projectId, Integer fileId) {
@@ -344,11 +365,6 @@ public class ImportPackUtils {
     }
 
     public static boolean loadModrinthFormat(File file) {
-        if (!file.getName().endsWith(".mrpack")) {
-            LogManager.error("Cannot install as the file was not a mrpack file");
-            return false;
-        }
-
         ModrinthVersion version = ModrinthApi.getVersionFromSha1Hash(Hashing.sha1(file.toPath()).toString());
         if (version != null) {
             try {
@@ -403,7 +419,7 @@ public class ImportPackUtils {
         return true;
     }
 
-    public static boolean loadMultiMCFormat(Path extractedPath) {
+    public static boolean loadMultiMCFormat(Path extractedPath, boolean isOwn) {
         try (InputStreamReader fileReader = new InputStreamReader(
                 Files.newInputStream(extractedPath.resolve("mmc-pack.json")),
                 StandardCharsets.UTF_8);
@@ -415,6 +431,22 @@ public class ImportPackUtils {
             Properties props = new Properties();
             props.load(instanceCfgStream);
             manifest.config = new MultiMCInstanceConfig(props);
+
+            if (!isOwn) {
+                // someone else's pack could run anything on this computer with these
+                manifest.config.preLaunchCommand = null;
+                manifest.config.postExitCommand = null;
+                manifest.config.wrapperCommand = null;
+                manifest.config.javaPath = null;
+                manifest.config.javaArguments = null;
+            }
+            // launchers keep the pictures of all instances in one folder beside them
+            String icon = "../../icons/" + manifest.config.iconKey;
+            if (isOwn && Files.exists(extractedPath.resolve(icon + ".png"))) {
+                manifest.config.iconKey = icon;
+            } else if (manifest.config.iconKey != null && manifest.config.iconKey.matches(".*[/\\\\].*")) {
+                manifest.config.iconKey = null;
+            }
 
             if (manifest.formatVersion != 1) {
                 LogManager.error("Cannot install as the format is version " + manifest.formatVersion

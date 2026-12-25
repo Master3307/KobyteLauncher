@@ -48,7 +48,7 @@ public class DelayedSavingKeyListener extends StatefulTextKeyAdapter implements 
     ) {
         super();
         this.onChangePending = onChangePending;
-        assert saveDelay > 100;
+        assert saveDelay >= 100;
         this.saveDelay = saveDelay;
         this.onSave = onSave;
         setConsumer(this::onStateConsumer);

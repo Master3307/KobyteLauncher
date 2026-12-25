@@ -19,28 +19,29 @@ package com.atlauncher.gui.tabs.accounts;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.awt.event.ItemEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
-import javax.swing.JMenuItem;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
+import javax.swing.SwingConstants;
 import javax.swing.event.HyperlinkEvent;
 
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
+import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.MicrosoftAccount;
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.SectionHeader;
+import com.atlauncher.gui.components.SettingRow;
 import com.atlauncher.gui.dialogs.LoginWithMicrosoftDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
@@ -61,12 +62,9 @@ public class AccountsTab extends HierarchyPanel implements Tab {
 
     private JLabel userSkin;
     private JComboBox<ComboItem<String>> accountsComboBox;
-    private JButton deleteButton;
     private JButton loginWithMicrosoftButton;
-    private JMenuItem refreshAccessTokenMenuItem;
-    private JMenuItem updateSkin;
-    private JMenuItem changeSkin;
-    private JPopupMenu contextMenu; // Right click menu
+    private JPanel actions;
+    private JPanel refreshRow;
 
     public AccountsTab() {
         super(new BorderLayout());
@@ -74,11 +72,108 @@ public class AccountsTab extends HierarchyPanel implements Tab {
 
     @Override
     protected void onShow() {
-        JPanel infoPanel = new JPanel();
-        infoPanel.setLayout(new BorderLayout());
-        infoPanel.setBorder(BorderFactory.createEmptyBorder(60, 250, 0, 250));
+        accountsComboBox = new JComboBox<>();
+        accountsComboBox.setName("accountsTabAccountsComboBox");
+        accountsComboBox.addItemListener(e -> {
+            if (e.getStateChange() == ItemEvent.SELECTED) {
+                viewModel.setSelectedAccount(accountsComboBox.getSelectedIndex());
+            }
+        });
 
-        JEditorPane infoTextPane = new JEditorPane("text/html", new HTMLBuilder().center().text(
+        // everything that needs an account, so it's hidden without one
+        actions = new JPanel();
+        actions.setLayout(new BoxLayout(actions, BoxLayout.PAGE_AXIS));
+        actions.add(createRow(GetText.tr("Skin"),
+            GetText.tr("Upload a new skin, or reload it if the launcher still shows the old one."),
+            createButton(GetText.tr("Change Skin"), viewModel::changeSkin),
+            createButton(GetText.tr("Reload Skin"), viewModel::updateSkin)));
+        actions.add(createRow(GetText.tr("Username"),
+            GetText.tr("Loads your name again, for after you changed it."),
+            createButton(GetText.tr("Update Username"), viewModel::updateUsername)));
+        refreshRow = createRow(GetText.tr("Access Token"),
+            GetText.tr("Renews your sign-in, for when Minecraft doesn't accept it anymore."),
+            createButton(GetText.tr("Refresh Access Token"), this::refreshAccessToken));
+        refreshRow.setVisible(MicrosoftAuthAPI.canSignIn());
+        actions.add(refreshRow);
+        actions.add(createRow(GetText.tr("Remove"),
+            GetText.tr("Removes the account from this launcher. Your Minecraft account stays."),
+            createButton(GetText.tr("Delete"), this::deleteAccount)));
+
+        JPanel rows = new JPanel();
+        rows.setLayout(new BoxLayout(rows, BoxLayout.PAGE_AXIS));
+        rows.add(createRow(GetText.tr("Account"),
+            GetText.tr("The account to change here. You pick the one to play with at the bottom."), accountsComboBox));
+        rows.add(actions);
+
+        userSkin = new JLabel(SkinUtils.getDefaultSkin());
+        userSkin.setVerticalAlignment(SwingConstants.TOP);
+        userSkin.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, 30, UIConstants.SPACING_XLARGE,
+            40));
+
+        JPanel account = new JPanel(new BorderLayout());
+        account.add(userSkin, BorderLayout.WEST);
+        // at the top, or the rows would share the height of the skin
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(rows, BorderLayout.NORTH);
+        account.add(top, BorderLayout.CENTER);
+
+        JPanel signIn = new JPanel(new BorderLayout(20, 0));
+        signIn.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_LARGE, UIConstants.SPACING_LARGE,
+            UIConstants.SPACING_XLARGE, UIConstants.SPACING_LARGE));
+        signIn.add(createInfo(), BorderLayout.CENTER);
+        loginWithMicrosoftButton = new JButton();
+        loginWithMicrosoftButton.setBorderPainted(false);
+        loginWithMicrosoftButton.setToolTipText(GetText.tr("Sign In with Microsoft"));
+        loginWithMicrosoftButton.setIcon(Utils.getIconImage(
+            App.THEME.getResourcePath("image/providers", "sign-in-with-microsoft")));
+        loginWithMicrosoftButton.addActionListener(e -> {
+            LoginWithMicrosoftDialog loginWithMicrosoftDialog = new LoginWithMicrosoftDialog();
+            loginWithMicrosoftDialog.setVisible(true);
+
+            // account was added and is selected by now, so get the skin
+            if (loginWithMicrosoftDialog.account != null) {
+                viewModel.updateSkin();
+            }
+        });
+        loginWithMicrosoftButton.setVisible(MicrosoftAuthAPI.canSignIn());
+        JPanel button = new JPanel(new GridBagLayout());
+        button.add(loginWithMicrosoftButton);
+        signIn.add(button, BorderLayout.EAST);
+
+        Page page = new Page();
+        page.add(new SectionHeader(GetText.tr("Your Accounts")));
+        page.add(account);
+        page.add(new SectionHeader(GetText.tr("Add An Account")));
+        page.add(signIn);
+        add(page.inScroller(), BorderLayout.CENTER);
+
+        observe();
+    }
+
+    /**
+     * @param description what the fields on the right are for
+     */
+    private static JPanel createRow(String title, String description, JComponent... fields) {
+        JLabel label = new JLabel(title);
+        label.setToolTipText(description);
+        SettingRow row = new SettingRow(label);
+
+        JPanel group = new JPanel(new FlowLayout(FlowLayout.TRAILING, UIConstants.SPACING_LARGE, 0));
+        for (JComponent field : fields) {
+            group.add(field);
+        }
+        row.addField(group);
+        return row;
+    }
+
+    private static JButton createButton(String text, Runnable onClick) {
+        JButton button = new JButton(text);
+        button.addActionListener(e -> onClick.run());
+        return button;
+    }
+
+    private static JEditorPane createInfo() {
+        JEditorPane info = new JEditorPane("text/html", new HTMLBuilder().text(
             !MicrosoftAuthAPI.canSignIn()
             ? GetText.tr("This is a demo. You can't sign in with Microsoft yet, because Kobyte Launcher needs "
                 + "Mojang's approval for that first.<br><br>Until then you can't install or play packs, but you can "
@@ -95,119 +190,28 @@ public class AccountsTab extends HierarchyPanel implements Tab {
                     "Minecraft here</a>. Kobyte Launcher doesn't work with cracked" +
                     " accounts."))
             .build());
-        infoTextPane.setEditable(false);
-        infoTextPane.setFocusable(false);
-        infoTextPane.addHyperlinkListener(e -> {
+        info.setEditable(false);
+        info.setFocusable(false);
+        info.setOpaque(false);
+        info.setBorder(BorderFactory.createEmptyBorder());
+        info.addHyperlinkListener(e -> {
             if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
                 OS.openWebBrowser(e.getURL());
             }
         });
+        return info;
+    }
 
-        infoPanel.add(infoTextPane);
-
-        JPanel rightPanel = new JPanel();
-        rightPanel.setLayout(new BorderLayout());
-
-        JPanel bottomPanel = new JPanel();
-        bottomPanel.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.gridwidth = 2;
-        Insets TOP_INSETS = new Insets(0, 0, 20, 0);
-        gbc.insets = TOP_INSETS;
-        gbc.anchor = GridBagConstraints.CENTER;
-
-        accountsComboBox = new JComboBox<>();
-        accountsComboBox.setName("accountsTabAccountsComboBox");
-        accountsComboBox.addItemListener(e -> {
-            if (e.getStateChange() == ItemEvent.SELECTED) {
-                viewModel.setSelectedAccount(accountsComboBox.getSelectedIndex());
-            }
-        });
-        bottomPanel.add(accountsComboBox, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        Insets BOTTOM_INSETS = new Insets(10, 0, 0, 0);
-        gbc.insets = BOTTOM_INSETS;
-        gbc.anchor = GridBagConstraints.CENTER;
-        JPanel buttons = new JPanel();
-        buttons.setLayout(new FlowLayout());
-        deleteButton = new JButton(GetText.tr("Delete"));
-        deleteButton.setVisible(false);
-        deleteButton.addActionListener(e -> {
-            int ret = DialogManager
-                .yesNoDialog()
-                .setTitle(GetText.tr("Delete"))
-                .setContent(GetText.tr("Are you sure you want " +
-                    "to delete this account?"))
-                .setType(DialogManager.WARNING).show();
-            if (ret == DialogManager.YES_OPTION) {
-                viewModel.deleteAccount();
-            }
-        });
-        loginWithMicrosoftButton = new JButton();
-        loginWithMicrosoftButton.setBorderPainted(false);
-        loginWithMicrosoftButton.setToolTipText(GetText.tr("Sign In with Microsoft"));
-        loginWithMicrosoftButton.setIcon(Utils.getIconImage(
-            App.THEME.getResourcePath("image/providers", "sign-in-with-microsoft")));
-        loginWithMicrosoftButton.addActionListener(e -> {
-            LoginWithMicrosoftDialog loginWithMicrosoftDialog = new LoginWithMicrosoftDialog();
-            loginWithMicrosoftDialog.setVisible(true);
-
-            // account was added and is selected by now, so get the skin
-            if (loginWithMicrosoftDialog.account != null) {
-                viewModel.updateSkin();
-            }
-        });
-        buttons.add(deleteButton);
-        buttons.add(loginWithMicrosoftButton);
-        bottomPanel.add(buttons, gbc);
-
-        rightPanel.add(bottomPanel, BorderLayout.CENTER);
-
-        contextMenu = new JPopupMenu();
-
-        changeSkin = new JMenuItem(GetText.tr("Change Skin"));
-        changeSkin.addActionListener(e -> viewModel.changeSkin());
-        contextMenu.add(changeSkin);
-
-        updateSkin = new JMenuItem(GetText.tr("Reload Skin"));
-        updateSkin.addActionListener(e -> viewModel.updateSkin());
-        contextMenu.add(updateSkin);
-
-        JMenuItem updateUsername = new JMenuItem(GetText.tr("Update Username"));
-        updateUsername.addActionListener(e -> viewModel.updateUsername());
-        contextMenu.add(updateUsername);
-
-        refreshAccessTokenMenuItem = new JMenuItem(GetText.tr("Refresh Access Token"));
-        refreshAccessTokenMenuItem.setVisible(false);
-        refreshAccessTokenMenuItem.addActionListener(e -> refreshAccessToken());
-        contextMenu.add(refreshAccessTokenMenuItem);
-
-        userSkin = new JLabel(SkinUtils.getDefaultSkin());
-        userSkin.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON3) {
-                    if (accountsComboBox.getSelectedIndex() != 0) {
-                        contextMenu.show(userSkin, e.getX(), e.getY());
-                    }
-                }
-            }
-        });
-        userSkin.setBorder(
-            BorderFactory.createEmptyBorder(0, 60, 0, 0));
-        add(infoPanel, BorderLayout.NORTH);
-        add(userSkin, BorderLayout.WEST);
-        add(rightPanel, BorderLayout.CENTER);
-
-        observe();
-
-        accountsComboBox.setSelectedIndex(0);
+    private void deleteAccount() {
+        int ret = DialogManager
+            .yesNoDialog()
+            .setTitle(GetText.tr("Delete"))
+            .setContent(GetText.tr("Are you sure you want " +
+                "to delete this account?"))
+            .setType(DialogManager.WARNING).show();
+        if (ret == DialogManager.YES_OPTION) {
+            viewModel.deleteAccount();
+        }
     }
 
     /**
@@ -260,19 +264,8 @@ public class AccountsTab extends HierarchyPanel implements Tab {
      */
     private void observe() {
         viewModel.onAccountSelected(account -> {
-            if (account == null) {
-                deleteButton.setVisible(false);
-                userSkin.setIcon(SkinUtils.getDefaultSkin());
-                loginWithMicrosoftButton.setVisible(MicrosoftAuthAPI.canSignIn());
-                refreshAccessTokenMenuItem.setVisible(false);
-            } else {
-                deleteButton.setVisible(true);
-                loginWithMicrosoftButton.setVisible(MicrosoftAuthAPI.canSignIn());
-                refreshAccessTokenMenuItem.setVisible(MicrosoftAuthAPI.canSignIn());
-
-                deleteButton.setText(GetText.tr("Delete"));
-                userSkin.setIcon(account.getMinecraftSkin());
-            }
+            actions.setVisible(account != null);
+            userSkin.setIcon(account == null ? SkinUtils.getDefaultSkin() : account.getMinecraftSkin());
         });
         addDisposable(viewModel.onAccountsNamesChanged(accounts -> {
             // filling the list selects its first entry, so remember what was selected
@@ -307,11 +300,8 @@ public class AccountsTab extends HierarchyPanel implements Tab {
         removeAll();
         userSkin = null;
         accountsComboBox = null;
-        deleteButton = null;
         loginWithMicrosoftButton = null;
-        refreshAccessTokenMenuItem = null;
-        updateSkin = null;
-        changeSkin = null;
-        contextMenu = null;
+        actions = null;
+        refreshRow = null;
     }
 }

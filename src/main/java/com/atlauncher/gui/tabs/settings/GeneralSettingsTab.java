@@ -24,6 +24,7 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
@@ -32,16 +33,21 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import org.mini2Dx.gettext.GetText;
 
+import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.CheckState;
 import com.atlauncher.data.LauncherTheme;
+import com.atlauncher.data.Settings;
 import com.atlauncher.data.TrayIconColour;
 import com.atlauncher.gui.components.ColourButton;
 import com.atlauncher.gui.components.JLabelWithHover;
@@ -63,6 +69,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
 
     @Override
     protected void onShow() {
+        section(GetText.tr("Appearance"));
+
         // Language
         gbc.gridx = 0;
         gbc.gridy = 0;
@@ -158,7 +166,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
 
         JLabelWithHover dateFormatLabel = new JLabelWithHover(GetText.tr("Date Format") + ":", HELP_ICON,
-                GetText.tr("This controls the format that dates are displayed in the launcher."));
+                GetText.tr("How the launcher writes dates. In your own format, d is the day, M the month and y the year."
+                    + " MMMM writes the month's name."));
 
         add(dateFormatLabel, gbc);
 
@@ -173,14 +182,69 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
             dateFormat.addItem(new ComboItem<>(format, new SimpleDateFormat(format).format(exampleDate)));
         }
 
-        addDisposable(viewModel.getDateFormat().subscribe(dateFormat::setSelectedIndex));
+        int ownIndex = dateFormat.getItemCount();
+        dateFormat.addItem(new ComboItem<>(null, GetText.tr("Own Format")));
 
-        dateFormat.addItemListener(itemEvent -> {
-            if (itemEvent.getStateChange() == ItemEvent.SELECTED)
-                viewModel.setDateFormat(((ComboItem<String>) itemEvent.getItem()).getValue());
+        JLabel ownDateExample = new JLabel();
+        JTextField ownDateFormat = new JTextField(10);
+        ownDateFormat.setName("ownDateFormat");
+        ownDateFormat.getDocument().addDocumentListener(new DocumentListener() {
+            private void update() {
+                String format = ownDateFormat.getText();
+                boolean isValid = Settings.isDateFormat(format);
+                ownDateExample.setText(isValid ? new SimpleDateFormat(format).format(exampleDate)
+                    : GetText.tr("Not a date format"));
+                if (isValid && !format.equals(App.settings.dateFormat)) {
+                    viewModel.setDateFormat(format);
+                }
+            }
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                update();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                update();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                update();
+            }
         });
 
-        add(dateFormat, gbc);
+        dateFormat.addItemListener(itemEvent -> {
+            if (itemEvent.getStateChange() == ItemEvent.SELECTED) {
+                String format = ((ComboItem<String>) itemEvent.getItem()).getValue();
+                ownDateFormat.setVisible(format == null);
+                ownDateExample.setVisible(format == null);
+                if (format == null) {
+                    ownDateFormat.setText(App.settings.dateFormat);
+                } else {
+                    viewModel.setDateFormat(format);
+                }
+            }
+        });
+        ownDateFormat.setVisible(false);
+        ownDateExample.setVisible(false);
+
+        // Each change comes back here. One of the fixed formats can appear while typing, which must not close the field.
+        addDisposable(viewModel.getDateFormat().subscribe(index -> {
+            if (dateFormat.getSelectedIndex() != ownIndex) {
+                dateFormat.setSelectedIndex(index);
+            }
+        }));
+
+        JPanel dateFormatPanel = new JPanel();
+        dateFormatPanel.setLayout(new BoxLayout(dateFormatPanel, BoxLayout.LINE_AXIS));
+        ownDateExample.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, UIConstants.SPACING_XLARGE));
+        dateFormatPanel.add(ownDateExample);
+        dateFormatPanel.add(ownDateFormat);
+        dateFormatPanel.add(Box.createHorizontalStrut(UIConstants.SPACING_LARGE));
+        dateFormatPanel.add(dateFormat);
+        add(dateFormatPanel, gbc);
 
         // Instance Title Format
 
@@ -213,6 +277,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
 
         add(instanceTitleFormat, gbc);
 
+        section(GetText.tr("Window And Tray"));
+
         // Selected tab on startup
 
         gbc.gridx = 0;
@@ -230,11 +296,11 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
         JComboBox<ComboItem<Integer>> selectedTabOnStartup = new JComboBox<>();
         selectedTabOnStartup
-                .addItem(new ComboItem<>(UIConstants.LAUNCHER_CREATE_PACK_TAB, GetText.tr("Create Pack")));
-        selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_PACKS_TAB, GetText.tr("Packs")));
+                .addItem(new ComboItem<>(UIConstants.LAUNCHER_CREATE_PACK_TAB, GetText.tr("Add Pack")));
         selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_INSTANCES_TAB, GetText.tr("Instances")));
         selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_SERVERS_TAB, GetText.tr("Servers")));
         selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_ACCOUNTS_TAB, GetText.tr("Accounts")));
+        selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_SKINS_TAB, GetText.tr("Skins")));
         selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_TOOLS_TAB, GetText.tr("Tools")));
         selectedTabOnStartup.addItem(new ComboItem<>(UIConstants.LAUNCHER_SETTINGS_TAB, GetText.tr("Settings")));
 
@@ -246,6 +312,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         });
 
         add(selectedTabOnStartup, gbc);
+
+        section(GetText.tr("Appearance"));
 
         // Default instance sorting
 
@@ -272,6 +340,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         });
 
         add(defaultInstanceSorting, gbc);
+
+        section(GetText.tr("Files And System"));
 
         // Custom Downloads Path
 
@@ -334,6 +404,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         customDownloadsPathPanel.add(customDownloadsPathBrowseButton);
 
         add(customDownloadsPathPanel, gbc);
+
+        section(GetText.tr("Window And Tray"));
 
         // Keep Launcher Open
 
@@ -419,6 +491,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         });
         add(trayIconColour, gbc);
 
+        section(GetText.tr("Files And System"));
+
         // Enable Feral Gamemode
 
         if (viewModel.showFeralGameMode()) {
@@ -451,6 +525,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
             add(enableFeralGamemode, gbc);
         }
 
+        section(GetText.tr("Appearance"));
+
         // Disable custom fonts
 
         gbc.gridx = 0;
@@ -473,6 +549,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         addDisposable(viewModel.getDisableCustomFonts().subscribe(disableCustomFonts::setSelected));
         add(disableCustomFonts, gbc);
 
+        section(GetText.tr("Window And Tray"));
+
         // Remember gui sizes and positions
 
         gbc.gridx = 0;
@@ -494,6 +572,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
                 .addItemListener(e -> viewModel.setRememberWindowStuff(e.getStateChange() == ItemEvent.SELECTED));
         addDisposable(viewModel.getRememberWindowSizePosition().subscribe(rememberWindowSizePosition::setSelected));
         add(rememberWindowSizePosition, gbc);
+
+        section(GetText.tr("Files And System"));
 
         // Use native file picker
 
@@ -559,8 +639,8 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
             gbc.insets = UIConstants.CHECKBOX_FIELD_INSETS;
             gbc.anchor = GridBagConstraints.BASELINE_LEADING;
             JCheckBox enableArmSupport = new JCheckBox();
-            useRecycleBin.addItemListener(e -> viewModel.setEnableArmSupport(e.getStateChange() == ItemEvent.SELECTED));
-            addDisposable(viewModel.getEnableArmSupport().subscribe(useRecycleBin::setSelected));
+            enableArmSupport.addItemListener(e -> viewModel.setEnableArmSupport(e.getStateChange() == ItemEvent.SELECTED));
+            addDisposable(viewModel.getEnableArmSupport().subscribe(enableArmSupport::setSelected));
             add(enableArmSupport, gbc);
         }
     }

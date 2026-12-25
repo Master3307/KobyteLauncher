@@ -49,6 +49,11 @@ public final class FileSystem {
     public static final Path COMMON = CONFIGS.resolve("common");
     public static final Path IMAGES = CONFIGS.resolve("images");
     public static final Path SKINS = IMAGES.resolve("skins");
+
+    /**
+     * The skins the user collects. {@link #SKINS} only has the ones that the accounts wear.
+     */
+    public static final Path SKIN_LIBRARY = BASE_DIR.resolve("skins");
     public static final Path JSON = CONFIGS.resolve("json");
     public static final Path MINECRAFT_VERSIONS_JSON = JSON.resolve("minecraft");
     public static final Path MINECRAFT_VERSION_REVISIONS = MINECRAFT_VERSIONS_JSON.resolve("revisions");

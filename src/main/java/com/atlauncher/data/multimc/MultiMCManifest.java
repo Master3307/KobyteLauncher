@@ -17,6 +17,8 @@
  */
 package com.atlauncher.data.multimc;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,6 +28,19 @@ public class MultiMCManifest {
     public int formatVersion;
 
     public transient MultiMCInstanceConfig config;
+
+    /**
+     * Set if the files of the game are elsewhere, like in the folder of another launcher
+     */
+    public transient Path gameFolder;
+
+    public Path getGameFolder(Path extractedPath) {
+        if (gameFolder != null) {
+            return gameFolder;
+        }
+        Path hidden = extractedPath.resolve(".minecraft");
+        return Files.exists(hidden) ? hidden : extractedPath.resolve("minecraft");
+    }
 
     public List<MultiMCComponent> getNonStandardComponents() {
         return components.stream().filter(

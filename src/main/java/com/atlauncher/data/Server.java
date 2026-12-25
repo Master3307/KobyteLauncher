@@ -24,7 +24,6 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -73,13 +72,16 @@ import com.atlauncher.data.modrinth.ModrinthProjectType;
 import com.atlauncher.data.modrinth.ModrinthVersion;
 import com.atlauncher.data.modrinth.pack.ModrinthModpackManifest;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
+import com.atlauncher.gui.dialogs.ModWarningDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
+import com.atlauncher.managers.ActivityLog;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.security.ModScanner;
 import com.atlauncher.utils.ArchiveUtils;
 import com.atlauncher.utils.CurseForgeApi;
 import com.atlauncher.utils.FileUtils;
@@ -87,11 +89,11 @@ import com.atlauncher.utils.Hashing;
 import com.atlauncher.utils.ModPlatforms;
 import com.atlauncher.utils.ModrinthApi;
 import com.atlauncher.utils.OS;
+import com.atlauncher.utils.Storage;
 import com.atlauncher.utils.ThumbnailCache;
 import com.atlauncher.utils.Utils;
 import com.google.gson.JsonIOException;
 
-import io.github.asyncronous.toast.Toaster;
 
 @Json
 public class Server implements ModManagement {
@@ -149,6 +151,23 @@ public class Server implements ModManagement {
         return isCurseForgePack() || isModrinthPack();
     }
 
+    /**
+     * Scans the mods and asks the user if something looks dangerous
+     */
+    private boolean hasSafeMods() {
+        ProgressDialog<List<ModScanner.Result>> progress = new ProgressDialog<>(GetText.tr("Scanning Mods"), false,
+            App.launcher.getParent());
+        progress.addThread(new Thread(() -> {
+            progress.setReturnValue(ModScanner.scanBeforeStart(this));
+            progress.close();
+        }));
+        progress.start();
+
+        List<ModScanner.Result> dangerous = progress.getReturnValue();
+        return dangerous != null
+            && (dangerous.isEmpty() || ModWarningDialog.show(App.launcher.getParent(), dangerous, true));
+    }
+
     public void launch(boolean close) {
         launch("", close);
     }
@@ -175,6 +194,10 @@ public class Server implements ModManagement {
                     .center().build())
                 .setType(DialogManager.ERROR)
                 .show();
+            return;
+        }
+
+        if ((App.settings.scanModsOnLaunch || App.settings.blockMalware) && !hasSafeMods()) {
             return;
         }
 
@@ -380,7 +403,7 @@ public class Server implements ModManagement {
             if (!close) {
                 LogManager.info(
                     "Server has started. No further logs will be shown in this console. Please check for a separate window or tab for the server logs and provide those logs (not these ones) if asking for help.");
-                Toaster.instance().pop(GetText.tr("The server has been launched."));
+                App.TOASTER.pop(GetText.tr("The server has been launched."));
             } else {
                 Analytics.endSession();
                 System.exit(0);
@@ -454,24 +477,30 @@ public class Server implements ModManagement {
         return false;
     }
 
-    public void backup() {
-        Analytics.trackEvent(AnalyticsEvent.forServerEvent("server_backup", this));
-
+    /**
+     * Writes the backup without showing anything
+     */
+    public boolean createBackup() {
         Timestamp timestamp = new Timestamp(new Date().getTime());
         String time = timestamp.toString().replaceAll("[^0-9]", "_");
         String filename = "Server-" + getSafeName() + "-" + time.substring(0, time.lastIndexOf("_")) + ".zip";
+        Path backupZip = Storage.getBackupsPath().resolve(filename);
 
-        Path backupsPath = FileSystem.BACKUPS;
-        if (App.settings.backupsPath != null) {
-            backupsPath = Paths.get(App.settings.backupsPath);
+        boolean success = ArchiveUtils.createZip(getRoot(), backupZip);
+        ActivityLog.BACKUPS.write((success ? "Saved " : "Couldn't save ") + "the server " + name + " to " + backupZip);
+        if (success) {
+            LogManager.info(String.format("Backup complete and stored at %s", backupZip.toString()));
         }
+        return success;
+    }
 
-        Path backupZip = backupsPath.resolve(filename);
+    public void backup() {
+        Analytics.trackEvent(AnalyticsEvent.forServerEvent("server_backup", this));
 
         // #. {0} is the name of the server we're backing up
         ProgressDialog<Boolean> progressDialog = new ProgressDialog<>(GetText.tr("Backing Up {0}", name));
         progressDialog.addThread(new Thread(() -> {
-            boolean success = ArchiveUtils.createZip(getRoot(), backupZip);
+            boolean success = createBackup();
 
             progressDialog.setReturnValue(success);
             progressDialog.close();
@@ -480,7 +509,6 @@ public class Server implements ModManagement {
 
         if (Boolean.TRUE.equals(progressDialog.getReturnValue())) {
             App.TOASTER.pop(GetText.tr("Backup is complete"));
-            LogManager.info(String.format("Backup complete and stored at %s", backupZip.toString()));
         } else {
             App.TOASTER.popError(GetText.tr("Error making backup"));
         }

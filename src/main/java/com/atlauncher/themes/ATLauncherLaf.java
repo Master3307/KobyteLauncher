@@ -47,6 +47,9 @@ import com.formdev.flatlaf.util.ColorFunctions;
 public class ATLauncherLaf extends FlatLaf {
     public static ATLauncherLaf instance;
 
+    private static final float TITLE_SIZE = 22f;
+    public static final float LOGO_SIZE = 26f;
+
     private final String defaultFontName = "OpenSans-Regular";
     private final String defaultBoldFontName = "OpenSans-Bold";
     private final String consoleFontName = "OpenSans-Regular";
@@ -94,12 +97,11 @@ public class ATLauncherLaf extends FlatLaf {
         }
     }
 
+    /**
+     * The headings, in the font of the tabs like on our website
+     */
     public Font getTitleFont() {
-        if (useBaseFont()) {
-            return Resources.makeFont("sansserif").deriveFont(Font.BOLD, 18f);
-        } else {
-            return Resources.makeFont(defaultFontName).deriveFont(Font.BOLD, 18f);
-        }
+        return getTabFont().deriveFont(TITLE_SIZE);
     }
 
     public Font getConsoleFont() {
@@ -280,6 +282,8 @@ public class ATLauncherLaf extends FlatLaf {
 
             if (f.getSize() == 32f) {
                 newFont = App.THEME.getTabFont();
+            } else if (f.getSize() == TITLE_SIZE || f.getSize() == LOGO_SIZE) {
+                newFont = App.THEME.getTabFont().deriveFont(f.getSize2D());
             } else if (f.getSize() == 17f) {
                 newFont = App.THEME.getNormalFont().deriveFont(17.0F);
             } else {

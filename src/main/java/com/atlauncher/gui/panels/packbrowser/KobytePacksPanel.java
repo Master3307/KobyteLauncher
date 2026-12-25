@@ -49,7 +49,8 @@ import okhttp3.CacheControl;
  * The Kobyte tab on the Packs page. All packs are in one list on our server, so it has no pages, sorting or filters.
  */
 public class KobytePacksPanel extends PackBrowserPlatformPanel {
-    GridBagConstraints gbc = new GridBagConstraints();
+    GridBagConstraints gbc = new GridBagConstraints(0, 0, 1, 1, 1, 0, GridBagConstraints.CENTER,
+        GridBagConstraints.BOTH, UIConstants.FIELD_INSETS, 0, 0);
 
     @Override
     protected void loadPacks(JPanel contentPanel, String minecraftVersion, String category, String sort,

@@ -20,8 +20,11 @@ package com.atlauncher.sync;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -33,10 +36,16 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import javax.imageio.ImageIO;
+
+import com.atlauncher.skins.Skin;
+import com.atlauncher.skins.SkinLibrary;
 
 /**
  * Syncs two made-up computers through a folder that stands in for the server.
@@ -224,6 +233,44 @@ public class SyncRunTest {
         });
         assertEquals(Arrays.asList("worlds/A"), run.failed);
         assertEquals("start", two.read("What"));
+    }
+
+    /**
+     * Skins are one item. After a change on both sides they have all skins, and a deleted one is gone on both.
+     */
+    @Test
+    public void testSkinsAreMergedAndDeletedEverywhere(@TempDir Path folder) throws IOException {
+        SkinLibrary first = new SkinLibrary(folder.resolve("first"));
+        SkinLibrary second = new SkinLibrary(folder.resolve("second"));
+        first.add(createSkin(1), new Skin("One", true));
+        second.add(createSkin(2), new Skin("Two", false));
+        Path file = folder.resolve("file");
+
+        new SkinsItem(first).write(file);
+        assertTrue(new SkinsItem(second).keepBoth(file));
+        assertEquals(Arrays.asList("One", "Two"),
+            second.getSkins().stream().map(skin -> skin.name).collect(Collectors.toList()));
+        assertTrue(second.getSkins().get(0).slim);
+
+        second.remove(second.getSkins().subList(0, 1));
+        new SkinsItem(second).write(file);
+        new SkinsItem(first).read(file);
+        assertEquals(new SkinsItem(second).getFingerprint(), new SkinsItem(first).getFingerprint());
+        assertEquals("Two", first.getSkins().get(0).name);
+        assertEquals(1, first.getSkins().size());
+
+        // what comes from the server is never trusted to be a library
+        Files.write(file, new byte[] { 1, 2, 3 });
+        assertThrows(IOException.class, () -> new SkinsItem(first).read(file));
+        assertEquals(1, first.getSkins().size());
+    }
+
+    private static byte[] createSkin(int colour) throws IOException {
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(8, 8, 0xFF000000 | colour);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     @Test

@@ -24,6 +24,7 @@ import com.atlauncher.data.ModPlatform;
 import com.atlauncher.evnt.listener.SettingsListener;
 import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.gui.tabs.settings.ModsSettingsTab;
+import com.atlauncher.managers.ActivityLog;
 import com.atlauncher.repository.base.IModReloadRequiredRepository;
 import com.atlauncher.repository.impl.ModReloadRequiredRepository;
 import com.gitlab.doomsdayrs.lib.rxswing.schedulers.SwingSchedulers;
@@ -46,7 +47,8 @@ public class ModsSettingsViewModel implements SettingsListener {
             _doNotCheckModsOnCurseForge = BehaviorSubject.create(),
             _doNotCheckModsOnModrinth = BehaviorSubject.create(),
             allowCurseForgeAlphaBetaFiles = BehaviorSubject.create(),
-            scanModsOnLaunch = BehaviorSubject.create();
+            scanModsOnLaunch = BehaviorSubject.create(),
+            blockMalware = BehaviorSubject.create();
 
     public ModsSettingsViewModel() {
         onSettingsSaved();
@@ -65,6 +67,7 @@ public class ModsSettingsViewModel implements SettingsListener {
         _doNotCheckModsOnCurseForge.onNext(App.settings.dontCheckModsOnCurseForge);
         _doNotCheckModsOnModrinth.onNext(App.settings.dontCheckModsOnModrinth);
         allowCurseForgeAlphaBetaFiles.onNext(App.settings.allowCurseForgeAlphaBetaFiles);
+        blockMalware.onNext(App.settings.blockMalware);
     }
 
     public Observable<Integer> getDefaultModPlatform() {
@@ -149,6 +152,18 @@ public class ModsSettingsViewModel implements SettingsListener {
 
     public void setScanModsOnLaunch(boolean b) {
         App.settings.scanModsOnLaunch = b;
+        SettingsManager.post();
+    }
+
+    public Observable<Boolean> getBlockMalware() {
+        return blockMalware.observeOn(SwingSchedulers.edt());
+    }
+
+    public void setBlockMalware(boolean b) {
+        if (App.settings.blockMalware != b) {
+            ActivityLog.SCANNER.write(b ? "Blocking malware was turned on" : "Blocking malware was turned off");
+        }
+        App.settings.blockMalware = b;
         SettingsManager.post();
     }
 }

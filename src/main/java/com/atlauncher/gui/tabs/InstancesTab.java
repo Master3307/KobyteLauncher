@@ -24,7 +24,9 @@ import javax.swing.JScrollPane;
 
 import org.mini2Dx.gettext.GetText;
 
+import com.atlauncher.gui.PackImporter;
 import com.atlauncher.gui.WheelScrollLayerUI;
+import com.atlauncher.gui.components.Page;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.instances.InstancesListPanel;
 import com.atlauncher.gui.tabs.instances.InstancesNavigationPanel;
@@ -67,7 +69,9 @@ public class InstancesTab extends HierarchyPanel implements Tab {
 
         instancesListPanel = new InstancesListPanel(this, viewModel);
 
-        scrollPane = Utils.wrapInVerticalScroller(this.instancesListPanel, 16);
+        scrollPane = Utils.wrapInVerticalScroller(Page.atTop(this.instancesListPanel), 16);
+        scrollPane.setBorder(null);
+        setTransferHandler(PackImporter.createDropHandler());
 
         this.add(new JLayer<>(scrollPane, new WheelScrollLayerUI()), BorderLayout.CENTER);
     }

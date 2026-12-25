@@ -22,6 +22,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -277,12 +278,19 @@ public class ModrinthApi {
     @Nullable
     public static List<ModrinthVersion> getVersions(String projectId, String minecraftVersion,
         LoaderVersion loaderVersion) {
-        String queryParamsString = "";
+        return getVersions(projectId, minecraftVersion, loaderVersion, true);
+    }
+
+    /**
+     * @param withChangelogs they are most of the answer, so leave them out if nobody reads them
+     */
+    @Nullable
+    public static List<ModrinthVersion> getVersions(String projectId, String minecraftVersion,
+        LoaderVersion loaderVersion, boolean withChangelogs) {
+        String queryParamsString = withChangelogs ? "" : "?include_changelog=false";
 
         if (minecraftVersion != null) {
-            if (queryParamsString.isEmpty()) {
-                queryParamsString += "?";
-            }
+            queryParamsString += queryParamsString.isEmpty() ? "?" : "&";
 
             queryParamsString += String.format("game_versions=[\"%s\"]", minecraftVersion);
         }
@@ -294,25 +302,7 @@ public class ModrinthApi {
                 queryParamsString += "&";
             }
 
-            List<String> loaders = new ArrayList<>();
-
-            if (loaderVersion.isForge()) {
-                loaders.add("forge");
-            } else if (loaderVersion.isNeoForge()) {
-                List<String> neoForgeForgeCompatabilityVersions = ConfigManager
-                    .getConfigItem("loaders.neoforge.forgeCompatibleMinecraftVersions", new ArrayList<>());
-                if (neoForgeForgeCompatabilityVersions.contains(minecraftVersion)) {
-                    loaders.add("forge");
-                }
-
-                loaders.add("neoforge");
-            } else if (loaderVersion.isFabric()) {
-                loaders.add("fabric");
-            } else if (loaderVersion.isQuilt()) {
-                loaders.add("fabric");
-                loaders.add("quilt");
-            }
-
+            List<String> loaders = getLoaders(minecraftVersion, loaderVersion);
             queryParamsString += String.format("loaders=%s", Gsons.DEFAULT_SLIM.toJson(loaders));
         }
 
@@ -386,6 +376,67 @@ public class ModrinthApi {
             .values().stream()
             .sorted(Comparator.comparing(c -> c.name))
             .collect(Collectors.toList());
+    }
+
+    /**
+     * The names Modrinth has for the loaders whose mods work with this one
+     */
+    public static List<String> getLoaders(String minecraftVersion, LoaderVersion loaderVersion) {
+        List<String> loaders = new ArrayList<>();
+
+        if (loaderVersion.isForge()) {
+            loaders.add("forge");
+        } else if (loaderVersion.isNeoForge()) {
+            List<String> neoForgeForgeCompatabilityVersions = ConfigManager
+                .getConfigItem("loaders.neoforge.forgeCompatibleMinecraftVersions", new ArrayList<>());
+            if (neoForgeForgeCompatabilityVersions.contains(minecraftVersion)) {
+                loaders.add("forge");
+            }
+
+            loaders.add("neoforge");
+        } else if (loaderVersion.isFabric()) {
+            loaders.add("fabric");
+        } else if (loaderVersion.isQuilt()) {
+            loaders.add("fabric");
+            loaders.add("quilt");
+        }
+
+        return loaders;
+    }
+
+    /**
+     * Asks for the newest version of many files at once.
+     *
+     * @return by the hashes that were asked for. Files that Modrinth doesn't know are missing, and so are those without
+     *         a version for this Minecraft version and loader.
+     */
+    public static Map<String, ModrinthVersion> getLatestVersions(Collection<String> sha1Hashes,
+        String minecraftVersion, LoaderVersion loaderVersion) {
+        return getLatestVersions(sha1Hashes, minecraftVersion, getLoaders(minecraftVersion, loaderVersion));
+    }
+
+    /**
+     * @param loaders the names Modrinth has for them, resource packs and shaders have their own
+     */
+    public static Map<String, ModrinthVersion> getLatestVersions(Collection<String> sha1Hashes,
+        String minecraftVersion, List<String> loaders) {
+        if (sha1Hashes.isEmpty() || loaders.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("hashes", sha1Hashes);
+        body.put("algorithm", "sha1");
+        body.put("loaders", loaders);
+        body.put("game_versions", Collections.singletonList(minecraftVersion));
+
+        Map<String, ModrinthVersion> versions = NetworkClient.post(
+            String.format("%s/version_files/update", Constants.MODRINTH_API_URL), getHeaders(),
+            RequestBody.create(Gsons.DEFAULT_SLIM.toJson(body), MediaType.get("application/json; charset=utf-8")),
+            new TypeToken<Map<String, ModrinthVersion>>() {
+            }.getType());
+
+        return versions == null ? new HashMap<>() : versions;
     }
 
     public static ModrinthVersion getVersionFromSha1Hash(String hash) {

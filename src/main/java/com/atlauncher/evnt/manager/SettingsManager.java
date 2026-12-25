@@ -37,7 +37,8 @@ public final class SettingsManager {
 
     public static synchronized void post() {
         SwingUtilities.invokeLater(() -> {
-            for (SettingsListener listener : listeners) {
+            // a copy, because listeners can create things that listen too
+            for (SettingsListener listener : new ArrayList<>(listeners)) {
                 listener.onSettingsSaved();
             }
         });

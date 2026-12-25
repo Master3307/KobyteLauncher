@@ -17,12 +17,14 @@
  */
 package com.atlauncher.gui.tabs;
 
-import java.awt.Component;
+import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -34,14 +36,14 @@ import java.util.stream.Collectors;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSeparator;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextPane;
-import javax.swing.SwingUtilities;
+import javax.swing.SwingConstants;
 import javax.swing.event.HyperlinkEvent;
 
 import org.mini2Dx.gettext.GetText;
@@ -51,27 +53,32 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.Contributor;
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.managers.LogManager;
-import com.atlauncher.themes.ATLauncherLaf;
+import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.viewmodel.base.IAboutTabViewModel;
 import com.atlauncher.viewmodel.impl.AboutTabViewModel;
+import com.formdev.flatlaf.FlatClientProperties;
 
 /**
  * The about tab displays to the user some basic information in regard to the current state of the launcher, and some
  * other basic diagnostic information to let users more easily report errors.
  */
 public class AboutTab extends HierarchyPanel implements Tab {
-    private JEditorPane contributorsPane;
+    private static final int CONTRIBUTORS_PER_ROW = 6;
+
+    private JPanel contributorsPanel;
 
     private IAboutTabViewModel viewModel;
 
     public AboutTab() {
         super();
-        setLayout(new BoxLayout(this, BoxLayout.PAGE_AXIS));
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setLayout(new BoxLayout(this, BoxLayout.LINE_AXIS));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
     }
 
     @Override
@@ -91,163 +98,119 @@ public class AboutTab extends HierarchyPanel implements Tab {
 
     @Override
     protected void onShow() {
+        JPanel page = new JPanel();
+        page.setLayout(new BoxLayout(page, BoxLayout.PAGE_AXIS));
+        // the texts at the end take all the height that is left
+        page.setMaximumSize(new Dimension(Page.MAX_WIDTH, Integer.MAX_VALUE));
+        page.setAlignmentY(TOP_ALIGNMENT);
 
-        // Top info panel
-        {
-            // Add header, info of the running launcher
-            {
-                JLabel infoLabel = new JLabel();
-                infoLabel.setText(Constants.LAUNCHER_NAME);
-                infoLabel.setFont(ATLauncherLaf.getInstance().getTitleFont());
-                infoLabel.setBorder(BorderFactory.createEmptyBorder(0, UIConstants.SPACING_LARGE, 0, 0));
-                Box box = Box.createHorizontalBox();
-                box.add(infoLabel);
-                box.add(Box.createHorizontalGlue());
-                add(box);
+        page.add(createHeader());
 
-                add(new JSeparator() {
-                    {
-                        setMaximumSize(new Dimension(Integer.MAX_VALUE, 3));
-                    }
-                });
-            }
+        page.add(new SectionHeader(GetText.tr("Who makes it")));
+        JPanel makers = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        makers.add(createPerson("MrKoby07", "https://github.com/Master3307", "mrkoby07"));
+        makers.add(createPerson("Claude AI", "https://claude.com/claude-code", "claude"));
+        makers.setMaximumSize(new Dimension(Integer.MAX_VALUE, makers.getPreferredSize().height));
+        page.add(makers);
 
-            JPanel info = new JPanel();
-            info.setLayout(new BoxLayout(info, BoxLayout.LINE_AXIS));
-            info.setAlignmentY(Component.TOP_ALIGNMENT);
-            info.setMaximumSize(new Dimension(Integer.MAX_VALUE, 128));
+        page.add(new SectionHeader(GetText.tr("ATLauncher contributors")));
+        contributorsPanel = new JPanel(new GridLayout(0, CONTRIBUTORS_PER_ROW));
+        addDisposable(viewModel.getContributors().subscribe(this::renderAuthors));
+        page.add(contributorsPanel);
 
-            // Add text info, contained in [info], Displays to user various information on the launcher
-            {
-                JTextPane textInfo = new JTextPane();
-                textInfo.setText(viewModel.getInfo());
-                textInfo.setEditable(false);
-                textInfo.setFocusable(false);
-                info.add(textInfo);
-            }
-
-            // Add to layout
-            add(info);
-        }
-
-        add(Box.createVerticalStrut(5));
-
-        // The people behind this fork
-        {
-            addHeader(GetText.tr("Who makes it"));
-
-            JPanel makers = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-            makers.add(createPerson(new JLabel(Utils.getIconImage("/assets/image/about/mrkoby07.png")), "MrKoby07",
-                "https://github.com/Master3307"));
-            makers.add(createPerson(new JLabel(Utils.getIconImage("/assets/image/about/claude.png")), "Claude AI",
-                "https://claude.com/claude-code"));
-            makers.setMaximumSize(new Dimension(Integer.MAX_VALUE, makers.getPreferredSize().height));
-            add(makers);
-        }
-
-        // Contributors panel
-        {
-            addHeader(GetText.tr("ATLauncher contributors"));
-
-            // Content
-            {
-                contributorsPane = new JEditorPane("text/html", "");
-                contributorsPane.setEditable(false);
-                contributorsPane.setFocusable(false);
-                contributorsPane.addHyperlinkListener(e -> {
-                    if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                        OS.openWebBrowser(e.getURL());
-                    }
-                });
-                addDisposable(viewModel.getContributors().subscribe(this::renderAuthors));
-
-                JScrollPane contributorsScrollPane = new JScrollPane(contributorsPane);
-                contributorsScrollPane.setPreferredSize(new Dimension(0, 80));
-                contributorsScrollPane.setMinimumSize(new Dimension(0, 80));
-                contributorsScrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
-                add(contributorsScrollPane);
-            }
-        }
-
-        add(Box.createVerticalStrut(5));
+        page.add(Box.createVerticalStrut(UIConstants.SPACING_XLARGE));
 
         JTabbedPane tabbedPane = new JTabbedPane();
+        tabbedPane.addTab(GetText.tr("License"), createTextFile("/LICENSE"));
+        tabbedPane.addTab(GetText.tr("Third Party Libraries"), createTextFile("/THIRDPARTYLIBRARIES"));
+        page.add(tabbedPane);
 
-        // License Panel
-        {
-            JPanel licensePanel = new JPanel();
-            licensePanel.setLayout(new BoxLayout(licensePanel, BoxLayout.Y_AXIS));
+        add(page);
+    }
 
-            JEditorPane license = new JEditorPane("text/html", "");
-            license.setEditable(false);
-            license.setFocusable(false);
-            license.addHyperlinkListener(e -> {
-                if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                    OS.openWebBrowser(e.getURL());
-                }
-            });
+    /**
+     * The logo with the version beside it, and the pages of our website that help
+     */
+    private JPanel createHeader() {
+        JLabel name = new JLabel(Constants.LAUNCHER_NAME);
+        name.setFont(App.THEME.getTabFont());
+        name.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));
 
-            try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(App.class.getResourceAsStream("/LICENSE"),
-                    StandardCharsets.UTF_8))) {
-                license.setText(
-                    new HTMLBuilder()
-                        .text(reader.lines().collect(Collectors.joining("<br/>"))
-                            .replace("%YEAR%", new SimpleDateFormat("yyyy").format(new Date())))
-                        .build());
-            } catch (Exception e) {
-                LogManager.logStackTrace(e);
+        JTextPane info = new JTextPane();
+        info.setText(viewModel.getInfo());
+        info.setEditable(false);
+        info.setFocusable(false);
+
+        JPanel text = new JPanel(new BorderLayout(0, UIConstants.SPACING_SMALL));
+        text.add(name, BorderLayout.NORTH);
+        text.add(info, BorderLayout.CENTER);
+
+        // this layout puts them into the middle of the row's height
+        JPanel buttons = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(0, UIConstants.SPACING_LARGE, 0, 0);
+        buttons.add(createLinkButton(GetText.tr("Documentation"), "/docs"), gbc);
+        buttons.add(createLinkButton(GetText.tr("Support"), "/support"), gbc);
+        buttons.add(createLinkButton(GetText.tr("Privacy"), "/privacy"), gbc);
+
+        JPanel header = new JPanel(new BorderLayout(16, 0));
+        header.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, UIConstants.SPACING_LARGE, 0,
+            UIConstants.SPACING_LARGE));
+        header.add(new JLabel(Cube.getIcon(80)), BorderLayout.WEST);
+        header.add(text, BorderLayout.CENTER);
+        header.add(buttons, BorderLayout.EAST);
+        header.setMaximumSize(new Dimension(Integer.MAX_VALUE, header.getPreferredSize().height));
+        return header;
+    }
+
+    private static JButton createLinkButton(String text, String path) {
+        JButton button = new JButton(text);
+        button.addActionListener(e -> OS.openWebBrowser(Constants.LAUNCHER_HOMEPAGE + path));
+        return button;
+    }
+
+    private static JEditorPane createHtmlPane() {
+        JEditorPane pane = new JEditorPane("text/html", "");
+        pane.setEditable(false);
+        pane.setFocusable(false);
+        pane.addHyperlinkListener(e -> {
+            if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+                OS.openWebBrowser(e.getURL());
             }
-            JScrollPane scrollPane = new JScrollPane(license);
-            scrollPane.setPreferredSize(new Dimension(0, 220));
-            SwingUtilities.invokeLater(() -> scrollPane.getVerticalScrollBar().setValue(0));
-            licensePanel.add(scrollPane);
+        });
+        return pane;
+    }
 
-            tabbedPane.addTab("License", licensePanel);
+    private static JScrollPane createScrollPane(JEditorPane content) {
+        JScrollPane scrollPane = new JScrollPane(content);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        return scrollPane;
+    }
+
+    /**
+     * @param path of a text file that comes with the launcher
+     */
+    private static JScrollPane createTextFile(String path) {
+        JEditorPane pane = createHtmlPane();
+        try (BufferedReader reader = new BufferedReader(
+            new InputStreamReader(App.class.getResourceAsStream(path), StandardCharsets.UTF_8))) {
+            pane.setText(new HTMLBuilder().text(reader.lines().collect(Collectors.joining("<br/>"))
+                .replace("%YEAR%", new SimpleDateFormat("yyyy").format(new Date()))).build());
+        } catch (Exception e) {
+            LogManager.logStackTrace(e);
         }
+        pane.setCaretPosition(0);
 
-        {
-            // Third Party Libraries Panel
-            {
-                JPanel thirdPartyLibrariesPanel = new JPanel();
-                thirdPartyLibrariesPanel.setLayout(new BoxLayout(thirdPartyLibrariesPanel, BoxLayout.Y_AXIS));
-
-                JEditorPane thirdPartyLibraries = new JEditorPane("text/html", "");
-                thirdPartyLibraries.setEditable(false);
-                thirdPartyLibraries.setFocusable(false);
-                thirdPartyLibraries.addHyperlinkListener(e -> {
-                    if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                        OS.openWebBrowser(e.getURL());
-                    }
-                });
-                try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(App.class.getResourceAsStream("/THIRDPARTYLIBRARIES"),
-                        StandardCharsets.UTF_8))) {
-                    thirdPartyLibraries.setText(
-                        new HTMLBuilder()
-                            .text(reader.lines().collect(Collectors.joining("<br/>"))
-                                .replace("%YEAR%", new SimpleDateFormat("yyyy").format(new Date())))
-                            .build());
-                } catch (Exception e) {
-                    LogManager.logStackTrace(e);
-                }
-                JScrollPane scrollPane = new JScrollPane(thirdPartyLibraries);
-                scrollPane.setPreferredSize(new Dimension(0, 220));
-                SwingUtilities.invokeLater(() -> scrollPane.getVerticalScrollBar().setValue(0));
-                thirdPartyLibrariesPanel.add(scrollPane);
-
-                tabbedPane.addTab("Third Party Libraries", thirdPartyLibrariesPanel);
-            }
-
-            add(tabbedPane);
-        }
+        JScrollPane scrollPane = createScrollPane(pane);
+        scrollPane.setPreferredSize(new Dimension(0, 220));
+        return scrollPane;
     }
 
     @Override
     protected void onDestroy() {
         removeAll();
 
-        contributorsPane = null;
+        contributorsPanel = null;
     }
 
     /**
@@ -256,71 +219,27 @@ public class AboutTab extends HierarchyPanel implements Tab {
      * @param contributors contributors to render
      */
     private void renderAuthors(List<Contributor> contributors) {
-        contributorsPane.setText(new HTMLBuilder().text(contributors.stream()
-            .map(contributor -> "<a href=\"" + contributor.url + "\">" + contributor.name + "</a>")
-            .collect(Collectors.joining(", "))).build());
-        contributorsPane.setCaretPosition(0);
+        contributorsPanel.removeAll();
+        for (Contributor contributor : contributors) {
+            contributorsPanel.add(createPerson(contributor.name, contributor.url, "contributors/" + contributor.name));
+        }
+        contributorsPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+            contributorsPanel.getPreferredSize().height));
+        contributorsPanel.revalidate();
     }
 
-    private JPanel createPerson(JLabel icon, String name, String url) {
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(
-            BorderFactory.createEmptyBorder(0, UIConstants.SPACING_XLARGE, 0, UIConstants.SPACING_XLARGE));
-
-        icon.setAlignmentX(Component.CENTER_ALIGNMENT);
-        icon.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON1) {
-                    OS.openWebBrowser(url);
-                }
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                super.mouseEntered(e);
-                setCursor(new Cursor(Cursor.HAND_CURSOR));
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                super.mouseExited(e);
-                setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
-            }
-        });
-        panel.add(icon);
-
-        JEditorPane contributorName = new JEditorPane("text/html",
-            "<html><p style=\"margin: 0\" align=\"center\"><a href=\"" + url + "\">"
-                + name
-                + "</a></p></html>");
-        contributorName.setEditable(false);
-        contributorName.setFocusable(false);
-        contributorName.addHyperlinkListener(e -> {
-            if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                OS.openWebBrowser(e.getURL());
-            }
-        });
-        panel.add(contributorName);
-
-        return panel;
-    }
-
-    private void addHeader(String text) {
-        JLabel label = new JLabel(text);
-        label.setFont(ATLauncherLaf.getInstance().getTitleFont());
-        label.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, UIConstants.SPACING_LARGE, 0, 0));
-
-        Box box = Box.createHorizontalBox();
-        box.add(label);
-        box.add(Box.createHorizontalGlue());
-        add(box);
-        add(new JSeparator() {
-            {
-                setMaximumSize(new Dimension(Integer.MAX_VALUE, 3));
-            }
-        });
-        add(Box.createVerticalStrut(5));
+    /**
+     * @param picture in the folder of this page. The profile pictures come with the launcher, so that they show at once
+     *                and GitHub doesn't learn who opens this page.
+     */
+    private static JButton createPerson(String name, String url, String picture) {
+        JButton button = new JButton(name, Utils.getIconImage("/assets/image/about/" + picture + ".png"));
+        button.setHorizontalAlignment(SwingConstants.LEADING);
+        button.setIconTextGap(UIConstants.SPACING_XLARGE);
+        button.setMargin(new Insets(2, UIConstants.SPACING_LARGE, 2, UIConstants.SPACING_LARGE));
+        button.putClientProperty(FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_BORDERLESS);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.addActionListener(e -> OS.openWebBrowser(url));
+        return button;
     }
 }

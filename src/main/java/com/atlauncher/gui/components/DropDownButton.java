@@ -17,9 +17,13 @@
  */
 package com.atlauncher.gui.components;
 
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
@@ -28,8 +32,6 @@ import javax.swing.JButton;
 import javax.swing.JPopupMenu;
 import javax.swing.UIManager;
 
-import com.atlauncher.App;
-import com.atlauncher.utils.Utils;
 
 public class DropDownButton extends JButton {
     private final JPopupMenu popupMenu;
@@ -44,8 +46,8 @@ public class DropDownButton extends JButton {
         this.popupMenu = popupMenu;
         this.isSeparated = isSeparated;
 
-        setPreferredSize(new Dimension(getPreferredSize().width + 16, getPreferredSize().height));
-        setMargin(new Insets(0, 0, 0, 12));
+        // space for the arrow, which comes on top of the usual margin
+        setMargin(new Insets(2, 14, 2, 30));
 
         addMouseListener(new MouseAdapter() {
             @Override
@@ -64,12 +66,21 @@ public class DropDownButton extends JButton {
     @Override
     public void paint(Graphics g) {
         super.paint(g);
-        g.drawImage(Utils.getIconImage(App.THEME.getIconPath((popupMenu.isShowing() ? "expanded" : "collapsed")))
-                .getImage(), getWidth() - 20, ((getHeight() - 12) / 2), null);
+
+        // in the colour of the text, because a picture can't be seen on every button
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.setColor(isEnabled() ? getForeground() : UIManager.getColor("Button.disabledText"));
+        int x = getWidth() - 13;
+        int y = getHeight() / 2;
+        int height = popupMenu.isShowing() ? -2 : 2;
+        g2.drawPolyline(new int[] { x - 4, x, x + 4 }, new int[] { y - height, y + height, y - height }, 3);
 
         if (isSeparated) {
-            g.setColor(UIManager.getColor("Button.borderColor"));
-            g.drawLine(getWidth() - 24, 4, getWidth() - 24, getHeight() - 4);
+            g2.setComposite(AlphaComposite.SrcOver.derive(0.35f));
+            g2.fillRect(getWidth() - 25, 5, 1, getHeight() - 10);
         }
+        g2.dispose();
     }
 }

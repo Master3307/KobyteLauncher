@@ -176,7 +176,7 @@ tasks.withType(JavaCompile).configureEach {
         enabled = true
         allErrorsAsWarnings = true
         disableWarningsInGeneratedCode = true
-        excludedPaths = ".*/build/generated/.*|.*/src/test/.*|.*/src/main/java/io/github/asyncronous/.*"
+        excludedPaths = ".*/build/generated/.*|.*/src/test/.*"
 
         disable(
             "CheckReturnValue", // Too many of these and unimportant
@@ -402,6 +402,7 @@ task generateThirdPartyLibraries {
         }
 
         def resourcesDir = new File(projectDir, "src/main/resources")
+        output.append("<h2>Logos</h2>\n").append(new File(resourcesDir, "assets/image/loaders/CREDITS.txt").text)
         new File(resourcesDir, "THIRDPARTYLIBRARIES").text = output.toString()
     }
 }

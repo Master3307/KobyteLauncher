@@ -19,7 +19,6 @@ package com.atlauncher.gui.tabs.settings;
 
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.event.ItemEvent;
 import java.io.File;
@@ -80,6 +79,8 @@ public class JavaSettingsTab extends AbstractSettingsTab {
         Integer systemRam = viewModel.getSystemRam();
         Integer maximumSystemRamForSpinnerModels = systemRam == null || systemRam == 0 ? null : systemRam;
 
+        section(GetText.tr("Memory And Window"));
+
         // Maximum Memory Settings
         // Perm Gen Settings
         gbc.gridx = 0;
@@ -91,17 +92,6 @@ public class JavaSettingsTab extends AbstractSettingsTab {
                 .text(GetText.tr("The maximum amount of memory/ram to allocate when starting Minecraft."))
                 .build());
         add(maximumMemoryLabel, gbc);
-
-        JPanel maximumMemoryPanel = new JPanel();
-        maximumMemoryPanel.setLayout(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        if (viewModel.isJava32Bit()) {
-            maximumMemoryPanel.add(new JLabelWithHover(WARNING_ICON, new HTMLBuilder().center().split(100).text(GetText
-                    .tr("You're running a 32 bit Java and therefore cannot use more than 1GB of Ram. Please install a 64 bit Java from https://adoptium.net."))
-                .build(), RESTART_BORDER));
-        }
-        maximumMemoryPanel.add(maximumMemoryLabel);
-
-        add(maximumMemoryPanel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
@@ -116,6 +106,11 @@ public class JavaSettingsTab extends AbstractSettingsTab {
         });
         addDisposable(viewModel.getMaxRam().subscribe(maximumMemory::setValue));
         add(maximumMemory, gbc);
+        if (viewModel.isJava32Bit()) {
+            add(new JLabelWithHover(WARNING_ICON, new HTMLBuilder().center().split(100).text(GetText
+                    .tr("You're running a 32 bit Java and therefore cannot use more than 1GB of Ram. Please install a 64 bit Java from https://adoptium.net."))
+                .build(), RESTART_BORDER), gbc);
+        }
 
         // Perm Gen Settings
         gbc.gridx = 0;
@@ -216,6 +211,8 @@ public class JavaSettingsTab extends AbstractSettingsTab {
         windowSizePanel.add(commonScreenSizes);
 
         add(windowSizePanel, gbc);
+
+        section(GetText.tr("Java"));
 
         // Java Path
 
@@ -445,6 +442,8 @@ public class JavaSettingsTab extends AbstractSettingsTab {
 
         add(javaInstallLocationPanel, gbc);
 
+        section(GetText.tr("Memory And Window"));
+
         // Start Minecraft Maximised
 
         gbc.gridx = 0;
@@ -465,6 +464,8 @@ public class JavaSettingsTab extends AbstractSettingsTab {
             itemEvent -> viewModel.setStartMinecraftMax(itemEvent.getStateChange() == ItemEvent.SELECTED));
         addDisposable(viewModel.getMaximizeMinecraft().subscribe(startMinecraftMaximised::setSelected));
         add(startMinecraftMaximised, gbc);
+
+        section(GetText.tr("Java"));
 
         // Ignore Java checks On Launch
 
@@ -526,6 +527,8 @@ public class JavaSettingsTab extends AbstractSettingsTab {
             }
         });
         add(useJavaProvidedByMinecraft, gbc);
+
+        section(GetText.tr("Advanced"));
 
         // Disable Java4Shell Arguments
 

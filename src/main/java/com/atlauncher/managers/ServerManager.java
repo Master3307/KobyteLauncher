@@ -29,6 +29,7 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
 import com.atlauncher.data.MicrosoftAccount;
 import com.atlauncher.data.Server;
+import com.atlauncher.gui.SideWindows;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.Utils;
 
@@ -131,6 +132,7 @@ public class ServerManager {
         List<Server> servers = Optional.ofNullable(SERVERS.getValue()).orElse(new ArrayList<>());
 
         if (servers.remove(server)) {
+            SideWindows.close(server);
             FileUtils.delete(server.getRoot(), true);
             SERVERS.onNext(servers);
         }

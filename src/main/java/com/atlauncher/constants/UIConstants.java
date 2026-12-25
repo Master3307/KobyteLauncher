@@ -43,26 +43,46 @@ public class UIConstants {
     public static final Insets FLOW_FIELD_INSETS = new Insets(SPACING_LARGE, (-SPACING_LARGE) - 3, SPACING_LARGE, 0);
 
     public static final int LAUNCHER_CREATE_PACK_TAB = 0;
-    public static final int LAUNCHER_PACKS_TAB = 1;
-    public static final int LAUNCHER_INSTANCES_TAB = 2;
-    public static final int LAUNCHER_SERVERS_TAB = 3;
-    public static final int LAUNCHER_ACCOUNTS_TAB = 4;
+    public static final int LAUNCHER_INSTANCES_TAB = 1;
+    public static final int LAUNCHER_SERVERS_TAB = 2;
+    public static final int LAUNCHER_ACCOUNTS_TAB = 3;
+    public static final int LAUNCHER_SKINS_TAB = 4;
     public static final int LAUNCHER_TOOLS_TAB = 5;
     public static final int LAUNCHER_SETTINGS_TAB = 6;
     public static final int LAUNCHER_ABOUT_TAB = 7;
 
+    /**
+     * What Skins is called in the settings. The others keep the numbers they had while Packs was a page of its own and
+     * there was no Skins, so that saved and synced settings still open the right page.
+     */
+    private static final int SAVED_SKINS_TAB = 8;
+
+    public static int fromSavedTab(int saved) {
+        if (saved == SAVED_SKINS_TAB) {
+            return LAUNCHER_SKINS_TAB;
+        }
+        return saved > LAUNCHER_CREATE_PACK_TAB && saved <= LAUNCHER_SKINS_TAB ? saved - 1 : saved;
+    }
+
+    public static int toSavedTab(int tab) {
+        if (tab == LAUNCHER_SKINS_TAB) {
+            return SAVED_SKINS_TAB;
+        }
+        return tab > LAUNCHER_CREATE_PACK_TAB && tab < LAUNCHER_SKINS_TAB ? tab + 1 : tab;
+    }
+
     public static final String getInitialTabName(int initialTab) {
         switch (initialTab) {
             case UIConstants.LAUNCHER_CREATE_PACK_TAB:
-                return "Create Pack";
-            case UIConstants.LAUNCHER_PACKS_TAB:
-                return "Packs";
+                return "Add Pack";
             case UIConstants.LAUNCHER_INSTANCES_TAB:
                 return "Instances";
             case UIConstants.LAUNCHER_SERVERS_TAB:
                 return "Servers";
             case UIConstants.LAUNCHER_ACCOUNTS_TAB:
                 return "Accounts";
+            case UIConstants.LAUNCHER_SKINS_TAB:
+                return "Skins";
             case UIConstants.LAUNCHER_TOOLS_TAB:
                 return "Tools";
             case UIConstants.LAUNCHER_SETTINGS_TAB:

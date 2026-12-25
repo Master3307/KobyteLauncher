@@ -32,7 +32,9 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
-import com.atlauncher.gui.dialogs.ImportInstanceDialog;
+import com.atlauncher.gui.PackImporter;
+import com.atlauncher.gui.card.NilCard;
+import com.atlauncher.gui.components.DropDownButton;
 import com.atlauncher.gui.tabs.InstancesTab;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.sort.InstanceSortingStrategies;
@@ -42,19 +44,26 @@ import com.atlauncher.viewmodel.base.IInstancesTabViewModel;
 public final class InstancesNavigationPanel extends JPanel implements RelocalizationListener {
     private final IInstancesTabViewModel viewModel;
 
-    private final JButton importButton = new JButton(GetText.tr("Import"));
+    private final JButton createButton = NilCard.Action.createCreatePackAction().toButton();
+    private final JButton downloadButton = NilCard.Action.createDownloadPackAction().toButton();
+    private final JButton importButton;
     private final InstancesSearchField searchField;
     private final JComboBox<InstanceSortingStrategy> sortingBox = new JComboBox<>(InstanceSortingStrategies.values());
 
     public InstancesNavigationPanel(final InstancesTab tab, final IInstancesTabViewModel viewModel) {
         this.viewModel = viewModel;
+        this.importButton = new DropDownButton(GetText.tr("Import"), PackImporter.createMenu(this));
         this.searchField = new InstancesSearchField(viewModel);
         this.sortingBox.setMaximumSize(new Dimension(190, 26));
 
         this.sortingBox.setSelectedItem(viewModel.getSort());
 
         this.setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
-        this.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        this.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        this.add(createButton);
+        this.add(Box.createHorizontalStrut(6));
+        this.add(downloadButton);
+        this.add(Box.createHorizontalStrut(6));
         this.add(importButton);
         this.add(Box.createHorizontalGlue());
         JLabel iconLabel = new JLabel(Utils.getIconImage("/assets/image/loading-bars-small.gif"));
@@ -71,9 +80,6 @@ public final class InstancesNavigationPanel extends JPanel implements Relocaliza
     }
 
     private void addListeners() {
-        // action listeners
-        this.importButton.addActionListener((e) -> new ImportInstanceDialog());
-
         // item listeners
         this.sortingBox.addItemListener((e) -> {
             if (e.getStateChange() == ItemEvent.SELECTED) {
@@ -84,6 +90,8 @@ public final class InstancesNavigationPanel extends JPanel implements Relocaliza
 
     @Override
     public void onRelocalization() {
+        this.createButton.setText(GetText.tr("Create Pack"));
+        this.downloadButton.setText(GetText.tr("Download Pack"));
         this.importButton.setText(GetText.tr("Import"));
         this.searchField.putClientProperty("JTextField.placeholderText", GetText.tr("Search"));
         this.sortingBox.repaint();

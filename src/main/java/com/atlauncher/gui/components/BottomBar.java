@@ -21,10 +21,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JPanel;
-import javax.swing.UIManager;
 
 import com.atlauncher.constants.Constants;
 import com.atlauncher.evnt.listener.ThemeListener;
@@ -32,6 +30,7 @@ import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.OS;
+import com.formdev.flatlaf.FlatClientProperties;
 
 public abstract class BottomBar extends JPanel implements ThemeListener {
     private static final long serialVersionUID = -7488195680365431776L;
@@ -43,9 +42,10 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
 
     public BottomBar() {
         super(new BorderLayout());
-        this.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UIManager.getColor("BottomBar.dividerColor")));
+        this.putClientProperty(FlatClientProperties.STYLE, "background: $Navigation.background");
         this.setPreferredSize(new Dimension(0, 50));
 
+        this.rightSide.setOpaque(false);
         this.add(this.rightSide, BorderLayout.EAST);
         this.setupSocialButtonListeners();
         this.rightSide.add(this.websiteIcon);
@@ -65,6 +65,5 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
     @Override
     public void onThemeChange() {
         websiteIcon.setIcon(Cube.getIcon(32));
-        this.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UIManager.getColor("BottomBar.dividerColor")));
     }
 }

@@ -17,17 +17,11 @@
  */
 package com.atlauncher.gui.card.packbrowser;
 
-import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JPanel;
-import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
-import javax.swing.border.TitledBorder;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -39,6 +33,8 @@ import com.atlauncher.data.KobytePack;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
 import com.atlauncher.gui.components.BackgroundImageLabel;
+import com.atlauncher.gui.components.Card;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
@@ -47,21 +43,18 @@ import com.atlauncher.utils.ImportPackUtils;
 /**
  * One of our own packs on the Kobyte tab, with its picture, description and install button.
  */
-public class KobytePackCard extends JPanel implements RelocalizationListener {
+public class KobytePackCard extends Card implements RelocalizationListener {
     private final KobytePack pack;
-    private final JButton installButton = new JButton(GetText.tr("Install"));
+    private final JButton installButton = new PrimaryButton(GetText.tr("Install"));
 
     public KobytePackCard(final KobytePack pack) {
-        super(new BorderLayout());
         this.pack = pack;
-        setBorder(BorderFactory.createTitledBorder(null, pack.name + " " + pack.version, TitledBorder.LEADING,
-            TitledBorder.DEFAULT_POSITION, App.THEME.getBoldFont().deriveFont(15f)));
 
         RelocalizationManager.addListener(this);
 
         BackgroundImageLabel imageLabel = new BackgroundImageLabel(
-            pack.icon == null ? null : Constants.getPacksServer() + "/" + pack.icon, 150, 150);
-        imageLabel.setPreferredSize(new Dimension(300, 150));
+            pack.icon == null ? null : Constants.getPacksServer() + "/" + pack.icon, PICTURE_HEIGHT, PICTURE_HEIGHT);
+        imageLabel.setPreferredSize(new Dimension(PICTURE_HEIGHT, PICTURE_HEIGHT));
         imageLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
         JTextArea descArea = new JTextArea("Minecraft " + pack.minecraft
@@ -73,18 +66,8 @@ public class KobytePackCard extends JPanel implements RelocalizationListener {
         descArea.setWrapStyleWord(true);
 
         installButton.addActionListener(e -> install());
-        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
-        buttonsPanel.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
-        buttonsPanel.add(installButton);
 
-        JPanel actionsPanel = new JPanel(new BorderLayout());
-        actionsPanel.add(descArea, BorderLayout.CENTER);
-        actionsPanel.add(buttonsPanel, BorderLayout.SOUTH);
-        actionsPanel.setPreferredSize(new Dimension(actionsPanel.getPreferredSize().width, 155));
-
-        JSplitPane splitter = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, imageLabel, actionsPanel);
-        splitter.setEnabled(false);
-        add(splitter, BorderLayout.CENTER);
+        fill(title(pack.name + " " + pack.version), imageLabel, descArea, buttons(installButton));
     }
 
     // shortcut: installs like an imported file, so there is no update button; add one when our packs get new versions

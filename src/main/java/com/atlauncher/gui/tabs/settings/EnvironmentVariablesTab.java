@@ -25,7 +25,6 @@ import java.awt.event.MouseEvent;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -35,13 +34,14 @@ import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.builders.HTMLBuilder;
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.viewmodel.impl.settings.EnvironmentVariablesViewModel;
 import com.formdev.flatlaf.ui.FlatScrollPaneBorder;
@@ -95,13 +95,11 @@ public class EnvironmentVariablesTab extends AbstractSettingsTab {
         });
 
         JLabel infoLabel = new JLabel(new HTMLBuilder()
-                .center()
                 .text(GetText.tr(
                         "This page allows you to manage environment variables for your Minecraft instances."
                                 + "<br/>Double-click a variable name or value in the table below to edit it."))
                 .build());
-        infoLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        infoLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        infoLabel.setBorder(BorderFactory.createEmptyBorder(0, 5, 5, 5));
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         addButton = new JButton(GetText.tr("Add"));
@@ -137,23 +135,16 @@ public class EnvironmentVariablesTab extends AbstractSettingsTab {
         JScrollPane scrollPane = new JScrollPane(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setPreferredSize(new Dimension(600, 400));
-        scrollPane.setMaximumSize(new Dimension(600, 400));
-        scrollPane.setMinimumSize(new Dimension(600, 200));
         scrollPane.setBorder(new FlatScrollPaneBorder());
         scrollPane.setViewportView(table);
 
-        // Fixed-width content panel
-        JPanel contentPanel = new JPanel();
-        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
-        contentPanel.setPreferredSize(new Dimension(600, 480));
-        contentPanel.setMaximumSize(new Dimension(600, 1000));
-        contentPanel.setMinimumSize(new Dimension(600, 200));
+        Page contentPanel = new Page();
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
+        contentPanel.add(new SectionHeader(getTitle()));
         contentPanel.add(topPanel);
         contentPanel.add(scrollPane);
 
-        // Center the content panel in the tab
-        setLayout(new FlowLayout(FlowLayout.CENTER, 0, 20));
-        add(contentPanel);
+        add(contentPanel.inScroller(), BorderLayout.CENTER);
 
         // Set column widths: Name = 1/3, Value = 2/3 of 600px
         table.getColumnModel().getColumn(0).setPreferredWidth(600 / 3);

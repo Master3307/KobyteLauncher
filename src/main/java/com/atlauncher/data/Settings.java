@@ -30,12 +30,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+
+import org.joda.time.format.DateTimeFormat;
 
 import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
@@ -80,7 +83,7 @@ public class Settings {
     public InstanceSortingStrategies defaultInstanceSorting = InstanceSortingStrategies.BY_NAME;
     // not ATLauncher's name, because the tabs have other numbers there
     @SerializedName("startTab")
-    public int selectedTabOnStartup = UIConstants.LAUNCHER_INSTANCES_TAB;
+    public int selectedTabOnStartup = UIConstants.toSavedTab(UIConstants.LAUNCHER_INSTANCES_TAB);
     public String customDownloadsPath = null;
     public Boolean showPackNameAndVersion = null;
     public boolean keepLauncherOpen = true;
@@ -97,7 +100,7 @@ public class Settings {
 
     // Mods
     public ModPlatform defaultModPlatform = ModPlatform.CURSEFORGE;
-    public InstanceExportFormat defaultExportFormat = InstanceExportFormat.CURSEFORGE;
+    public InstanceExportFormat defaultExportFormat = InstanceExportFormat.KOBYTE;
     // Resolve the default during validation so legacy settings can be distinguished from an explicit choice.
     public AddModRestriction addModRestriction = null;
     public boolean enableAddedModsByDefault = true;
@@ -106,6 +109,10 @@ public class Settings {
     public boolean dontCheckModsOnCurseForge = false;
     public boolean dontCheckModsOnModrinth = false;
     public boolean scanModsOnLaunch = true;
+    /**
+     * Doesn't start the game with certain malware. Never sync it, so nobody can turn it off from somewhere else.
+     */
+    public boolean blockMalware = true;
 
     // Java/Minecraft
     public int maximumMemory = 4096;
@@ -487,8 +494,26 @@ public class Settings {
         }
     }
 
+    /**
+     * If dates can be shown in this format, which can be the user's own. The list of Minecraft versions reads it with
+     * Joda-Time and everything else with Java, and each of them allows letters the other one doesn't.
+     */
+    public static boolean isDateFormat(String format) {
+        if (format == null || format.trim().isEmpty() || format.length() > 50) {
+            return false;
+        }
+
+        try {
+            new SimpleDateFormat(format);
+            DateTimeFormat.forPattern(format);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     private void validateDateFormat() {
-        if (!Arrays.asList(Constants.DATE_FORMATS).contains(dateFormat)) {
+        if (!isDateFormat(dateFormat)) {
             LogManager.warn("Tried to set the date format to " + dateFormat + " which is not valid! Setting "
                 + "back to default of " + Constants.DATE_FORMATS[0] + "!");
             dateFormat = Constants.DATE_FORMATS[0];

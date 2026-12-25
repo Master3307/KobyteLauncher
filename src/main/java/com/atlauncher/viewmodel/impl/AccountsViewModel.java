@@ -24,8 +24,10 @@ import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
 
+import com.atlauncher.App;
+import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.MicrosoftAccount;
-import com.atlauncher.gui.dialogs.ChangeSkinDialog;
+import com.atlauncher.gui.tabs.skins.SkinsTab;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
@@ -46,7 +48,8 @@ public class AccountsViewModel implements IAccountsViewModel {
     public Disposable onAccountsNamesChanged(Consumer<List<String>> onAccountsChanged) {
         _onAccountsChanged = onAccountsChanged;
         accounts = AccountManager.getAccounts();
-        selectedAccountIndex = -1;
+        // start with the one in use, or -1 for none
+        selectedAccountIndex = accounts.indexOf(AccountManager.getSelectedAccount());
         pushNewAccounts();
 
         // signing in adds accounts from another thread
@@ -141,9 +144,7 @@ public class AccountsViewModel implements IAccountsViewModel {
         MicrosoftAccount account = getSelectedAccount();
 
         if (account != null) {
-            ChangeSkinDialog changeSkinDialog = new ChangeSkinDialog(account);
-            changeSkinDialog.setVisible(true);
-            selected.accept(account);
+            ((SkinsTab) App.launcherFrame.tabbedPane.getComponentAt(UIConstants.LAUNCHER_SKINS_TAB)).showFor(account);
         }
     }
 

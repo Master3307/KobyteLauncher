@@ -39,7 +39,8 @@ import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.utils.TechnicApi;
 
 public class TechnicPacksPanel extends PackBrowserPlatformPanel {
-    GridBagConstraints gbc = new GridBagConstraints();
+    GridBagConstraints gbc = new GridBagConstraints(0, 0, 1, 1, 1, 0, GridBagConstraints.CENTER,
+        GridBagConstraints.BOTH, UIConstants.FIELD_INSETS, 0, 0);
 
     @Override
     protected void loadPacks(JPanel contentPanel, String minecraftVersion, String category, String sort,

@@ -22,6 +22,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
 import java.util.concurrent.Callable;
 
 import javax.annotation.Nonnull;
@@ -33,7 +34,7 @@ import com.atlauncher.managers.LogManager;
 
 public final class ImagePanel extends JPanel {
     private static final Cursor HAND = new Cursor(Cursor.HAND_CURSOR);
-    private static final int DEFAULT_WIDTH = 300, DEFAULT_HEIGHT = 150;
+    private static final int DEFAULT_WIDTH = Card.PICTURE_WIDTH, DEFAULT_HEIGHT = Card.PICTURE_HEIGHT;
 
     private Callable<Image> imageToLoad;
     private volatile Image image;
@@ -95,7 +96,8 @@ public final class ImagePanel extends JPanel {
         super.paintComponent(g);
         if (image != null) {
             Graphics2D g2 = (Graphics2D) g;
-            g2.drawImage(this.image, 0, (this.getHeight() - 150) / 2, 300, 150, null);
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g2.drawImage(this.image, 0, (this.getHeight() - DEFAULT_HEIGHT) / 2, DEFAULT_WIDTH, DEFAULT_HEIGHT, null);
         }
     }
 }

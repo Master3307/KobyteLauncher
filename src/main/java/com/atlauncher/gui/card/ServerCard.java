@@ -17,49 +17,64 @@
  */
 package com.atlauncher.gui.card;
 
-import java.awt.BorderLayout;
 import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JMenuItem;
-import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.data.Server;
+import com.atlauncher.gui.AddMods;
+import com.atlauncher.gui.SideWindows;
 import com.atlauncher.gui.components.CollapsiblePanel;
 import com.atlauncher.gui.components.DropDownButton;
 import com.atlauncher.gui.components.ImagePanel;
-import com.atlauncher.gui.dialogs.AddModsDialog;
+import com.atlauncher.gui.components.LineIcon;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.dialogs.EditModsDialog;
+import com.atlauncher.gui.dialogs.PackCheckDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.ServerManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.OS;
+import com.formdev.flatlaf.FlatClientProperties;
 
 public class ServerCard extends CollapsiblePanel {
 
     private final Server server;
     private final ImagePanel image;
-    private final JButton launchButton = new JButton(GetText.tr("Launch"));
-    private final JButton launchAndCloseButton = new JButton(GetText.tr("Launch & Close"));
-    private final JButton launchWithGui = new JButton(GetText.tr("Launch With GUI"));
-    private final JButton launchWithGuiAndClose = new JButton(GetText.tr("Launch With GUI & Close"));
+    private final JPopupMenu launchPopupMenu = new JPopupMenu();
+    private final JMenuItem launchAndCloseMenuItem = new JMenuItem(GetText.tr("Launch & Close"));
+    private final DropDownButton launchButton = new DropDownButton(GetText.tr("Launch"), launchPopupMenu, true,
+        new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                server.launch("nogui", false);
+            }
+        });
+    private final JPopupMenu launchWithGuiPopupMenu = new JPopupMenu();
+    private final JMenuItem launchWithGuiAndCloseMenuItem = new JMenuItem(GetText.tr("Launch With GUI & Close"));
+    private final DropDownButton launchWithGui = new DropDownButton(GetText.tr("Launch With GUI"),
+        launchWithGuiPopupMenu, true, new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                server.launch(false);
+            }
+        });
     private final JButton addButton = new JButton(GetText.tr("Add Mods"));
     private final JButton editButton = new JButton(GetText.tr("Edit Mods"));
     private final JButton backupButton = new JButton(GetText.tr("Backup"));
+    private final JButton checkButton = new JButton();
     private final JButton deleteButton = new JButton(GetText.tr("Delete"));
     private final JButton openButton = new JButton(GetText.tr("Open Folder"));
     private final JTextArea descArea = new JTextArea();
@@ -76,14 +91,8 @@ public class ServerCard extends CollapsiblePanel {
         super(server);
         this.server = server;
         this.image = new ImagePanel(() -> server.getImage().getImage());
-        JSplitPane splitter = new JSplitPane();
-        splitter.setLeftComponent(this.image);
-        JPanel rightPanel = new JPanel();
-        splitter.setRightComponent(rightPanel);
-        splitter.setEnabled(false);
-
         descArea.setText(server.getPackDescription());
-        descArea.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 5));
+        descArea.setBorder(BorderFactory.createEmptyBorder());
         descArea.setEditable(false);
         descArea.setFocusable(false);
         descArea.setHighlighter(null);
@@ -101,19 +110,8 @@ public class ServerCard extends CollapsiblePanel {
             }
         });
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 2));
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 2));
-
-        JSplitPane as = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        as.setEnabled(false);
-        as.setTopComponent(top);
-        as.setBottomComponent(bottom);
-        as.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
-
-        top.add(this.launchButton);
-        top.add(this.launchAndCloseButton);
-        top.add(this.launchWithGui);
-        top.add(this.launchWithGuiAndClose);
+        launchPopupMenu.add(launchAndCloseMenuItem);
+        launchWithGuiPopupMenu.add(launchWithGuiAndCloseMenuItem);
 
         if (server.loaderVersion != null) {
             // Paper/Purpur only supports plugins and not mods, so update the button text to be clear
@@ -121,32 +119,24 @@ public class ServerCard extends CollapsiblePanel {
                 this.addButton.setText(GetText.tr("Add Plugins"));
                 this.editButton.setText(GetText.tr("Edit Plugins"));
             }
-
-            bottom.add(this.addButton);
-            bottom.add(this.editButton);
+        } else {
+            this.editButton.setVisible(false);
         }
-
-        bottom.add(this.backupButton);
-        bottom.add(this.deleteButton);
-        bottom.add(this.getHelpButton);
-        bottom.add(this.openButton);
 
         this.getHelpButton.setVisible(server.showGetHelpButton());
 
         // unfortunately OSX doesn't allow us to pass arguments with open and Terminal
         if (OS.isMac()) {
             this.launchButton.setVisible(false);
-            this.launchAndCloseButton.setVisible(false);
         }
+        (OS.isMac() ? this.launchWithGui : this.launchButton)
+            .putClientProperty(FlatClientProperties.STYLE_CLASS, PrimaryButton.STYLE_CLASS);
 
-        rightPanel.setLayout(new BorderLayout());
-        rightPanel.setPreferredSize(new Dimension(rightPanel.getPreferredSize().width, 155));
-        rightPanel.add(new JScrollPane(descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
-        rightPanel.add(as, BorderLayout.SOUTH);
-
-        this.getContentPane().setLayout(new BorderLayout());
-        this.getContentPane().add(splitter, BorderLayout.CENTER);
+        JScrollPane text = new JScrollPane(descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        fillBody(this.image, text, buttons(this.launchButton, this.launchWithGui, this.editButton, this.addButton,
+            this.backupButton), this.deleteButton, this.getHelpButton, this.checkButton, this.openButton);
+        setIcons();
 
         setupButtonPopupMenus();
 
@@ -155,21 +145,20 @@ public class ServerCard extends CollapsiblePanel {
     }
 
     private void addActionListeners() {
-        this.launchButton.addActionListener(e -> server.launch("nogui", false));
-        this.launchAndCloseButton.addActionListener(e -> server.launch("nogui", true));
-        this.launchWithGui.addActionListener(e -> server.launch(false));
-        this.launchWithGuiAndClose.addActionListener(e -> server.launch(true));
+        this.launchAndCloseMenuItem.addActionListener(e -> server.launch("nogui", true));
+        this.launchWithGuiAndCloseMenuItem.addActionListener(e -> server.launch(true));
         this.addButton.addActionListener(e -> {
             Analytics.trackEvent(AnalyticsEvent.forServerEvent("server_add_mods", server));
-            AddModsDialog addModsDialog = new AddModsDialog(server);
-            addModsDialog.setVisible(true);
+            AddMods.open(addButton, server, () -> {
+            });
         });
         this.editButton.addActionListener(e -> {
             Analytics.trackEvent(AnalyticsEvent.forServerEvent("server_edit_mods", server));
-            EditModsDialog editModsDialog = new EditModsDialog(server);
-            editModsDialog.setVisible(true);
+            SideWindows.open("mods", server, () -> new EditModsDialog(server), () -> {
+            });
         });
         this.backupButton.addActionListener(e -> server.backup());
+        this.checkButton.addActionListener(e -> PackCheckDialog.show(App.launcher.getParent(), server));
         this.deleteButton.addActionListener(e -> {
             int ret = DialogManager.yesNoDialog(false).setTitle(GetText.tr("Delete Server"))
                 .setContent(GetText.tr("Are you sure you want to delete this server?")).setType(DialogManager.ERROR)
@@ -266,15 +255,21 @@ public class ServerCard extends CollapsiblePanel {
         }
     }
 
+    private void setIcons() {
+        LineIcon.PULSE.putOn(this.checkButton, GetText.tr("Check Pack"));
+        LineIcon.DELETE.putOn(this.deleteButton, GetText.tr("Delete"));
+        LineIcon.HELP.putOn(this.getHelpButton, GetText.tr("Get Help"));
+        LineIcon.FOLDER.putOn(this.openButton, GetText.tr("Open Folder"));
+    }
+
     @Override
     public void onRelocalization() {
+        setIcons();
         this.launchButton.setText(GetText.tr("Launch"));
-        this.launchAndCloseButton.setText(GetText.tr("Launch & Close"));
+        this.launchAndCloseMenuItem.setText(GetText.tr("Launch & Close"));
         this.launchWithGui.setText(GetText.tr("Launch With GUI"));
-        this.launchWithGuiAndClose.setText(GetText.tr("Launch With GUI & Close"));
+        this.launchWithGuiAndCloseMenuItem.setText(GetText.tr("Launch With GUI & Close"));
         this.backupButton.setText(GetText.tr("Backup"));
-        this.deleteButton.setText(GetText.tr("Delete"));
-        this.openButton.setText(GetText.tr("Open Folder"));
 
         // Paper/Purpur only supports plugins and not mods, so update the button text to be clear
         if (server.loaderVersion != null && (server.loaderVersion.isPaper() || server.loaderVersion.isPurpur())) {

@@ -17,10 +17,7 @@
  */
 package com.atlauncher.gui.card;
 
-import java.awt.BorderLayout;
 import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.nio.file.Path;
@@ -30,10 +27,8 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JMenuItem;
-import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 
 import org.mini2Dx.gettext.GetText;
@@ -43,13 +38,18 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.data.BackupMode;
 import com.atlauncher.data.Instance;
 import com.atlauncher.data.minecraft.loaders.LoaderType;
+import com.atlauncher.gui.AddMods;
+import com.atlauncher.gui.SideWindows;
 import com.atlauncher.gui.components.CollapsiblePanel;
 import com.atlauncher.gui.components.DropDownButton;
 import com.atlauncher.gui.components.ImagePanel;
-import com.atlauncher.gui.dialogs.AddModsDialog;
+import com.atlauncher.gui.components.LineIcon;
+import com.atlauncher.gui.components.PrimaryButton;
+import com.atlauncher.gui.dialogs.ChangeVersionDialog;
 import com.atlauncher.gui.dialogs.EditModsDialog;
 import com.atlauncher.gui.dialogs.InstanceExportDialog;
 import com.atlauncher.gui.dialogs.InstanceSettingsDialog;
+import com.atlauncher.gui.dialogs.PackCheckDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.ConfigManager;
@@ -58,6 +58,7 @@ import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.OS;
+import com.formdev.flatlaf.FlatClientProperties;
 
 /**
  * <p/>
@@ -68,6 +69,7 @@ public class InstanceCard extends CollapsiblePanel {
     private final JTextArea descArea = new JTextArea();
     private final ImagePanel image;
     private final JButton updateButton = new JButton(GetText.tr("Update"));
+    private final JButton checkButton = new JButton();
     private final JButton deleteButton = new JButton(GetText.tr("Delete"));
     private final JButton exportButton = new JButton(GetText.tr("Export"));
     private final JButton addButton = new JButton(GetText.tr("Add Mods"));
@@ -117,6 +119,7 @@ public class InstanceCard extends CollapsiblePanel {
     private final JMenuItem renameMenuItem = new JMenuItem(GetText.tr("Rename"));
     private final JMenuItem changeDescriptionMenuItem = new JMenuItem(GetText.tr("Change Description"));
     private final JMenuItem changeImageMenuItem = new JMenuItem(GetText.tr("Change Image"));
+    private final JMenuItem changeMinecraftVersionMenuItem = new JMenuItem(GetText.tr("Change {0} Version", "Minecraft"));
     // #. {0} is the loader (Forge/Fabric/Quilt)
     private final JMenuItem addFabricMenuItem = new JMenuItem(GetText.tr("Add {0}", "Fabric"));
     // #. {0} is the loader (Forge/Fabric/Quilt)
@@ -158,15 +161,10 @@ public class InstanceCard extends CollapsiblePanel {
         this.instance = instance;
         this.image = new ImagePanel(() -> instance.getImage().getImage());
         this.hasUpdate = hasUpdate;
-
-        JSplitPane splitter = new JSplitPane();
-        splitter.setLeftComponent(this.image);
-        JPanel rightPanel = new JPanel();
-        splitter.setRightComponent(rightPanel);
-        splitter.setEnabled(false);
+        this.playButton.putClientProperty(FlatClientProperties.STYLE_CLASS, PrimaryButton.STYLE_CLASS);
 
         this.descArea.setText(instance.getPackDescription());
-        this.descArea.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 5));
+        this.descArea.setBorder(BorderFactory.createEmptyBorder());
         this.descArea.setEditable(false);
         this.descArea.setFocusable(false);
         this.descArea.setHighlighter(null);
@@ -186,25 +184,6 @@ public class InstanceCard extends CollapsiblePanel {
             });
         }
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 2));
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 2));
-
-        JSplitPane as = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        as.setEnabled(false);
-        as.setTopComponent(top);
-        as.setBottomComponent(bottom);
-        as.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
-
-        top.add(this.playButton);
-        top.add(this.updateButton);
-        top.add(this.getHelpButton);
-        top.add(this.editInstanceButton);
-        top.add(this.backupButton);
-        top.add(this.settingsButton);
-
-        bottom.add(this.deleteButton);
-        bottom.add(this.exportButton);
-
         setupPlayPopupMenus();
         setupOpenPopupMenus();
         setupButtonPopupMenus();
@@ -220,35 +199,32 @@ public class InstanceCard extends CollapsiblePanel {
 
         this.openWebsite.setVisible(instance.hasWebsite());
 
-        if (instance.launcher.enableCurseForgeIntegration
-                && (ConfigManager.getConfigItem("platforms.curseforge.modsEnabled", true)
-                        || (ConfigManager.getConfigItem("platforms.modrinth.modsEnabled", true)
-                                && this.instance.launcher.loaderVersion != null))) {
-            bottom.add(this.addButton);
-        }
-
-        if (instance.launcher.enableEditingMods) {
-            bottom.add(this.editButton);
-        }
-
-        bottom.add(this.openWebsite);
-        bottom.add(this.openButton);
-
-        rightPanel.setLayout(new BorderLayout());
-        rightPanel.setPreferredSize(new Dimension(rightPanel.getPreferredSize().width, 155));
-        rightPanel.add(new JScrollPane(this.descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
-        rightPanel.add(as, BorderLayout.SOUTH);
-
-        this.getContentPane().setLayout(new BorderLayout());
-        this.getContentPane().add(splitter, BorderLayout.CENTER);
+        this.editButton.setVisible(instance.launcher.enableEditingMods);
 
         if (!hasUpdate) {
             this.updateButton.setVisible(false);
         }
 
+        JScrollPane text = new JScrollPane(this.descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        fillBody(this.image, text,
+                buttons(this.playButton, this.updateButton, this.editButton, this.addButton, this.editInstanceButton,
+                        this.backupButton, this.exportButton),
+                this.deleteButton, this.getHelpButton, this.openWebsite, this.openButton, this.checkButton,
+                this.settingsButton);
+        setIcons();
+
         this.addActionListeners();
         this.addMouseListeners();
+    }
+
+    private void setIcons() {
+        LineIcon.PULSE.putOn(this.checkButton, GetText.tr("Check Pack"));
+        LineIcon.DELETE.putOn(this.deleteButton, GetText.tr("Delete"));
+        LineIcon.HELP.putOn(this.getHelpButton, GetText.tr("Get Help"));
+        LineIcon.WEBSITE.putOn(this.openWebsite, GetText.tr("Open Website"));
+        LineIcon.FOLDER.putOn(this.openButton, GetText.tr("Open Folder"));
+        LineIcon.SETTINGS.putOn(this.settingsButton, GetText.tr("Settings"));
     }
 
     private void setupPlayPopupMenus() {
@@ -321,6 +297,7 @@ public class InstanceCard extends CollapsiblePanel {
         editInstancePopupMenu.add(changeDescriptionMenuItem);
         editInstancePopupMenu.add(changeImageMenuItem);
         editInstancePopupMenu.addSeparator();
+        editInstancePopupMenu.add(changeMinecraftVersionMenuItem);
 
         if (ConfigManager.getConfigItem("loaders.fabric.enabled", true)
                 && !ConfigManager.getConfigItem("loaders.fabric.disabledMinecraftVersions", new ArrayList<String>())
@@ -404,6 +381,8 @@ public class InstanceCard extends CollapsiblePanel {
             instance.changeLoaderVersion();
             setEditInstanceMenuItemVisbility();
         });
+        changeMinecraftVersionMenuItem
+                .addActionListener(e -> ChangeVersionDialog.show(App.launcher.getParent(), instance));
         changeForgeVersionMenuItem.addActionListener(e -> {
             instance.changeLoaderVersion();
             setEditInstanceMenuItemVisbility();
@@ -493,15 +472,12 @@ public class InstanceCard extends CollapsiblePanel {
         });
         this.addButton.addActionListener(e -> {
             Analytics.trackEvent(AnalyticsEvent.forInstanceEvent("instance_add_mods", instance));
-            AddModsDialog addModsDialog = new AddModsDialog(instance);
-            addModsDialog.setVisible(true);
-            exportButton.setVisible(instance.canBeExported());
+            AddMods.open(addButton, instance, this::setEditInstanceMenuItemVisbility);
         });
         this.editButton.addActionListener(e -> {
             Analytics.trackEvent(AnalyticsEvent.forInstanceEvent("instance_edit_mods", instance));
-            EditModsDialog editModsDialog = new EditModsDialog(instance);
-            editModsDialog.setVisible(true);
-            exportButton.setVisible(instance.canBeExported());
+            SideWindows.open("mods", instance, () -> new EditModsDialog(instance),
+                () -> exportButton.setVisible(instance.canBeExported()));
         });
         this.openWebsite.addActionListener(e -> OS.openWebBrowser(instance.getWebsiteUrl()));
         this.settingsButton.addActionListener(e -> {
@@ -509,6 +485,7 @@ public class InstanceCard extends CollapsiblePanel {
             InstanceSettingsDialog instanceSettingsDialog = new InstanceSettingsDialog(instance);
             instanceSettingsDialog.setVisible(true);
         });
+        this.checkButton.addActionListener(e -> PackCheckDialog.show(App.launcher.getParent(), instance));
         this.deleteButton.addActionListener(e -> {
             int ret = DialogManager.yesNoDialog(false).setTitle(GetText.tr("Delete Instance"))
                     .setContent(
@@ -690,17 +667,14 @@ public class InstanceCard extends CollapsiblePanel {
 
     @Override
     public void onRelocalization() {
+        setIcons();
         this.playButton.setText(GetText.tr("Play"));
         this.updateButton.setText(GetText.tr("Update"));
         this.backupButton.setText(GetText.tr("Backup"));
-        this.deleteButton.setText(GetText.tr("Delete"));
         this.addButton.setText(GetText.tr("Add Mods"));
         this.editButton.setText(GetText.tr("Edit Mods"));
-        this.openWebsite.setText(GetText.tr("Open Website"));
-        this.openButton.setText(GetText.tr("Open Folder"));
         this.openResourceMenuItem.setText(GetText.tr("Open Resources"));
         this.openInstanceJsonMenuItem.setText(GetText.tr("Open instance.json"));
-        this.settingsButton.setText(GetText.tr("Settings"));
 
         this.normalBackupMenuItem.setText(GetText.tr("Normal Backup"));
         this.normalPlusModsBackupMenuItem.setText(GetText.tr("Normal + Mods Backup"));
@@ -712,6 +686,5 @@ public class InstanceCard extends CollapsiblePanel {
         this.websiteLinkMenuItem.setText(GetText.tr("Website"));
         this.wikiLinkMenuItem.setText(GetText.tr("Wiki"));
         this.sourceLinkMenuItem.setText(GetText.tr("Source"));
-        this.getHelpButton.setText(GetText.tr("Get Help"));
     }
 }

@@ -53,6 +53,8 @@ public class NetworkSettingsTab extends AbstractSettingsTab {
 
     @Override
     protected void onShow() {
+        section(GetText.tr("Connections"));
+
         // Concurrent Connection Settings
         gbc.gridx = 0;
         gbc.gridy++;
@@ -123,6 +125,8 @@ public class NetworkSettingsTab extends AbstractSettingsTab {
             }
         }));
         add(modrinthApiKey, gbc);
+
+        section(GetText.tr("Proxy"));
 
         // Enable Proxy
         gbc.gridx = 0;

@@ -17,6 +17,8 @@
  */
 package com.atlauncher.data;
 
+import javax.swing.Icon;
+
 /**
  * Specifies a row to display in the VanillaPacksTab
  *
@@ -24,10 +26,12 @@ package com.atlauncher.data;
  */
 public class MCVersionRow {
     public final String id, date, type;
+    public final Icon icon;
 
-    public MCVersionRow(String id, String date, String type) {
+    public MCVersionRow(String id, String date, String type, Icon icon) {
         this.id = id;
         this.date = date;
         this.type = type;
+        this.icon = icon;
     }
 }

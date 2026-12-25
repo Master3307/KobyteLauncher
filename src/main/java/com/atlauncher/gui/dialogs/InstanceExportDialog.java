@@ -22,6 +22,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
@@ -39,6 +40,7 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -51,6 +53,7 @@ import com.atlauncher.data.Instance;
 import com.atlauncher.data.InstanceExportFormat;
 import com.atlauncher.data.MicrosoftAccount;
 import com.atlauncher.gui.components.JLabelWithHover;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.utils.ComboItem;
@@ -162,10 +165,13 @@ public class InstanceExportDialog extends JDialog {
         gbc.insets = UIConstants.LABEL_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
         final JComboBox<ComboItem<InstanceExportFormat>> format = new JComboBox<>();
-        format.addItem(new ComboItem<>(InstanceExportFormat.CURSEFORGE, "CurseForge"));
-        format.addItem(new ComboItem<>(InstanceExportFormat.MODRINTH, "Modrinth"));
-        format.addItem(new ComboItem<>(InstanceExportFormat.CURSEFORGE_AND_MODRINTH, "CurseForge & Modrinth"));
-        format.addItem(new ComboItem<>(InstanceExportFormat.MULTIMC, "MultiMC"));
+        // ours is the last in the enum, because the number of the others is in people's settings
+        format.addItem(new ComboItem<>(InstanceExportFormat.KOBYTE, InstanceExportFormat.KOBYTE.getName()));
+        for (InstanceExportFormat choice : InstanceExportFormat.values()) {
+            if (choice != InstanceExportFormat.KOBYTE && instance.canBeExportedAs(choice)) {
+                format.addItem(new ComboItem<>(choice, choice.getName()));
+            }
+        }
         topPanel.add(format, gbc);
 
         for (int i = 0; i < format.getItemCount(); i++) {
@@ -176,6 +182,14 @@ public class InstanceExportDialog extends JDialog {
                 break;
             }
         }
+
+        gbc.gridy++;
+        JLabel formatDescription = new JLabel();
+        ActionListener showDescription = e -> formatDescription.setText(
+            ((ComboItem<InstanceExportFormat>) format.getSelectedItem()).getValue().getDescription());
+        format.addActionListener(showDescription);
+        showDescription.actionPerformed(null);
+        topPanel.add(formatDescription, gbc);
 
         // Export File
         gbc.gridx = 0;
@@ -227,6 +241,7 @@ public class InstanceExportDialog extends JDialog {
         saveToPanel.add(saveTo);
         saveToPanel.add(Box.createHorizontalStrut(5));
         saveToPanel.add(browseButton);
+        saveToPanel.add(Box.createHorizontalStrut(5));
         saveToPanel.add(resetButton);
 
         topPanel.add(saveToPanel, gbc);
@@ -298,7 +313,7 @@ public class InstanceExportDialog extends JDialog {
         // bottom panel
         bottomPanel.setLayout(new FlowLayout());
 
-        JButton exportButton = new JButton(GetText.tr("Export"));
+        JButton exportButton = new PrimaryButton(GetText.tr("Export"));
         exportButton.addActionListener(arg0 -> {
             instance.scanMissingMods(this);
 

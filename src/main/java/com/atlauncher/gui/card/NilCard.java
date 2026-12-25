@@ -17,35 +17,31 @@
  */
 package com.atlauncher.gui.card;
 
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.awt.event.ActionListener;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JSplitPane;
 import javax.swing.JTextPane;
-import javax.swing.border.TitledBorder;
 
 import org.mini2Dx.gettext.GetText;
 
-import com.atlauncher.App;
-import com.atlauncher.constants.UIConstants;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
+import com.atlauncher.gui.components.Card;
 import com.atlauncher.gui.components.ImagePanel;
+import com.atlauncher.gui.tabs.PacksBrowserTab;
 import com.atlauncher.utils.Utils;
 
 /**
  * Class for displaying packs in the Pack Tab.
  */
-public class NilCard extends JPanel implements RelocalizationListener {
-    private final JPanel column = new JPanel();
-    private final JPanel row = new JPanel();
+public class NilCard extends Card implements RelocalizationListener {
+    private final JLabel title = title(GetText.tr("Nothing To Show"));
+    private final JPanel row = buttons();
     private final JTextPane errorMessage = new JTextPane();
 
     public NilCard(@Nonnull String message) {
@@ -53,32 +49,17 @@ public class NilCard extends JPanel implements RelocalizationListener {
     }
 
     public NilCard(@Nonnull String message, @Nullable Action[] actions) {
-        super(new BorderLayout());
         RelocalizationManager.addListener(this);
 
-        this.setBorder(new TitledBorder(null, GetText.tr("Nothing To Show"), TitledBorder.DEFAULT_JUSTIFICATION,
-                TitledBorder.DEFAULT_POSITION, App.THEME.getBoldFont().deriveFont(15f)));
-
-        column.setLayout(new BoxLayout(column, BoxLayout.PAGE_AXIS));
-
         this.errorMessage.setContentType("text/html");
-        this.errorMessage.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 5));
+        this.errorMessage.setBorder(BorderFactory.createEmptyBorder());
         this.errorMessage.setEditable(false);
         this.errorMessage.setHighlighter(null);
         this.errorMessage.setText(message);
-        column.add(errorMessage);
-
-        row.setLayout(new FlowLayout());
         setActions(actions, false);
-        column.add(row);
 
-        JSplitPane splitter = new JSplitPane();
-        splitter.setEnabled(false);
-        splitter.setLeftComponent(new ImagePanel(() -> Utils.getIconImage("/assets/image/default-image.png").getImage()));
-        splitter.setRightComponent(this.column);
-        splitter.setBorder(BorderFactory.createEmptyBorder());
-
-        this.add(splitter, BorderLayout.CENTER);
+        fill(title, new ImagePanel(() -> Utils.getIconImage("/assets/image/default-image.png").getImage()),
+            errorMessage, row);
     }
 
     public void setActions(@Nullable Action[] actions) {
@@ -88,9 +69,7 @@ public class NilCard extends JPanel implements RelocalizationListener {
     private void setActions(@Nullable Action[] actions, boolean revalidate) {
         if (actions != null)
             for (Action action : actions) {
-                JButton button = new JButton(action.name);
-                button.addActionListener(action.onClicked);
-                row.add(button);
+                row.add(action.toButton());
             }
 
         if (revalidate) {
@@ -105,9 +84,7 @@ public class NilCard extends JPanel implements RelocalizationListener {
 
     @Override
     public void onRelocalization() {
-        TitledBorder border = (TitledBorder) this.getBorder();
-        border.setTitle(GetText.tr("Nothing To Show"));
-        border.setTitleFont(App.THEME.getBoldFont().deriveFont(15f));
+        title.setText(GetText.tr("Nothing To Show"));
     }
 
     public static class Action {
@@ -119,28 +96,34 @@ public class NilCard extends JPanel implements RelocalizationListener {
             this.onClicked = onClicked;
         }
 
+        public JButton toButton() {
+            JButton button = new JButton(name);
+            button.addActionListener(onClicked);
+            return button;
+        }
+
         public static Action createCreatePackAction() {
             return new NilCard.Action(
                     GetText.tr("Create Pack"),
-                    e -> App.navigate(UIConstants.LAUNCHER_CREATE_PACK_TAB));
+                    e -> PacksBrowserTab.open(false));
         }
 
         public static Action createDownloadPackAction() {
             return new NilCard.Action(
                     GetText.tr("Download Pack"),
-                    e -> App.navigate(UIConstants.LAUNCHER_PACKS_TAB));
+                    e -> PacksBrowserTab.open(true));
         }
 
         public static Action createCreateServerAction() {
             return new NilCard.Action(
                     GetText.tr("Create Server"),
-                    e -> App.navigate(UIConstants.LAUNCHER_CREATE_PACK_TAB));
+                    e -> PacksBrowserTab.open(false));
         }
 
         public static Action createDownloadServerAction() {
             return new NilCard.Action(
                     GetText.tr("Download Server"),
-                    e -> App.navigate(UIConstants.LAUNCHER_PACKS_TAB));
+                    e -> PacksBrowserTab.open(true));
         }
     }
 }

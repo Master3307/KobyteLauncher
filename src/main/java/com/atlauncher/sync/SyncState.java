@@ -64,7 +64,7 @@ public final class SyncState {
     /**
      * What the user chose to sync. The kinds are in {@link com.atlauncher.managers.SyncManager}.
      */
-    public Set<String> kinds = new TreeSet<>(Arrays.asList("settings", "packs"));
+    public Set<String> kinds = new TreeSet<>(Arrays.asList("settings", "packs", "skins"));
     /**
      * In milliseconds, or 0 if there was none yet.
      */

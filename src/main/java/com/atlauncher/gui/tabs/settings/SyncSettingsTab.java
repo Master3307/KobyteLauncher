@@ -58,6 +58,8 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.gui.components.SyncProfileButton;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
@@ -147,9 +149,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
      * The page while sync is off: what it is and the ways to connect.
      */
     private void showStart() {
-        JPanel page = createPage();
+        Page page = createPage();
         page.add(createText(GetText.tr(
-            "Sync keeps your settings and pack lists the same on all your computers, and your worlds, configs and screenshots if you want. It is optional and free up to 3 GB.<br/><br/>You need a name and a password for it, but no email address. Your Minecraft account and sign-in are never synced.<br/><br/>The files are on our own server. They aren't end-to-end encrypted, so whoever runs the server could read them. You can delete everything at any time.")));
+            "Sync keeps your settings, pack lists and skins the same on all your computers, and your worlds, configs and screenshots if you want. It is optional and free up to 3 GB.<br/><br/>You need a name and a password for it, but no email address. Your Minecraft account and sign-in are never synced.<br/><br/>The files are on our own server. They aren't end-to-end encrypted, so whoever runs the server could read them. You can delete everything at any time.")));
         page.add(createButtons(createButton(GetText.tr("Sign In With The Browser"), this::signInWithBrowser)));
         page.add(createText(GetText.tr(
             "This is the easiest way. If you are signed in on the website, you only have to allow it. If not, you can sign in or create an account there.")));
@@ -165,7 +167,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
      * The page while sync is on.
      */
     private void showOverview(Overview overview) {
-        JPanel page = createPage();
+        Page page = createPage();
 
         JPanel profile = createRow();
         profile.add(new JLabel(SyncProfileButton.createIcon(overview.profile, 48)));
@@ -176,7 +178,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
         page.add(createHeader(GetText.tr("What to sync")));
         JPanel kinds = createRow();
-        for (String kind : new String[] { "settings", "packs", "worlds", "configs", "screenshots" }) {
+        for (String kind : new String[] { "settings", "packs", "skins", "worlds", "configs", "screenshots" }) {
             JCheckBox box = new JCheckBox(getKindName(kind), SyncManager.getState().kinds.contains(kind));
             box.addActionListener(e -> {
                 if (box.isSelected()) {
@@ -289,7 +291,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         }
 
         LogManager.logStackTrace("Failed to load the synced files", e, false);
-        JPanel page = createPage();
+        Page page = createPage();
         page.add(createText(getMessage(e)));
         page.add(createButtons(createButton(GetText.tr("Try Again"), this::reload),
             createButton(GetText.tr("Disconnect This Computer"), () -> disconnect(null))));
@@ -638,6 +640,8 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
                 return GetText.tr("Settings");
             case "packs":
                 return GetText.tr("Pack lists");
+            case "skins":
+                return GetText.tr("Skins");
             case "worlds":
                 return GetText.tr("Worlds");
             case "configs":
@@ -671,26 +675,20 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
     // parts of the page
 
     private void showMessage(String text) {
-        JPanel page = createPage();
+        Page page = createPage();
         page.add(createText(text));
         showPage(page);
     }
 
-    private void showPage(JPanel page) {
+    private void showPage(Page page) {
         removeAll();
-        JPanel top = new JPanel(new BorderLayout());
-        top.add(page, BorderLayout.NORTH);
-        JScrollPane scrollPane = new JScrollPane(top);
-        scrollPane.setBorder(null);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        add(scrollPane, BorderLayout.CENTER);
+        add(page.inScroller(), BorderLayout.CENTER);
         revalidate();
         repaint();
     }
 
-    private static JPanel createPage() {
-        JPanel page = new JPanel();
-        page.setLayout(new BoxLayout(page, BoxLayout.Y_AXIS));
+    private static Page createPage() {
+        Page page = new Page();
         page.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, UIConstants.SPACING_XLARGE,
             UIConstants.SPACING_XLARGE, UIConstants.SPACING_XLARGE));
         return page;
@@ -714,12 +712,10 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         return label;
     }
 
-    private static JLabel createHeader(String text) {
-        JLabel label = new JLabel(text);
-        label.setFont(App.THEME.getBoldFont().deriveFont(15f));
-        label.setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_LARGE, 0, UIConstants.SPACING_SMALL, 0));
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return label;
+    private static SectionHeader createHeader(String text) {
+        SectionHeader header = new SectionHeader(text);
+        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return header;
     }
 
     private static JPanel createRow() {

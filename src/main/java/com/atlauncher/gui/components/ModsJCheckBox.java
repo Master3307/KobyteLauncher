@@ -58,6 +58,7 @@ public class ModsJCheckBox extends JCheckBox {
     private final Object mod;
 
     private final EditModsDialog dialog;
+    private JPopupMenu contextMenu;
 
     /**
      * Constructor for use in the {@link ModsChooser} dialog with new JSON format.
@@ -131,8 +132,15 @@ public class ModsJCheckBox extends JCheckBox {
         return (DisableableMod) this.mod;
     }
 
+    /**
+     * What can be done with this mod, for the list in {@link EditModsDialog}
+     */
+    public JPopupMenu getContextMenu() {
+        return contextMenu;
+    }
+
     private void setupContextMenu() {
-        JPopupMenu contextMenu = new JPopupMenu();
+        contextMenu = new JPopupMenu();
 
         JMenuItem fileItem = new JMenuItem(getDisableableMod().file);
         fileItem.setEnabled(false);

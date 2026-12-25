@@ -32,7 +32,9 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.data.Instance;
 import com.atlauncher.sync.FileItem;
 import com.atlauncher.sync.PackItem;
+import com.atlauncher.skins.SkinLibrary;
 import com.atlauncher.sync.SettingsItem;
+import com.atlauncher.sync.SkinsItem;
 import com.atlauncher.sync.SyncApi;
 import com.atlauncher.sync.SyncItem;
 import com.atlauncher.sync.SyncRun;
@@ -192,6 +194,9 @@ public final class SyncManager {
         if (getState().kinds.contains("settings")) {
             items.add(new SettingsItem());
         }
+        if (getState().kinds.contains("skins")) {
+            items.add(new SkinsItem(SkinLibrary.OWN));
+        }
 
         for (Instance instance : InstanceManager.getInstances()) {
             Path root = instance.getRoot();
@@ -206,6 +211,7 @@ public final class SyncManager {
             if (getState().kinds.contains("configs")) {
                 items.add(createFileItem(root, "configs", folder, "config"));
                 items.add(createFileItem(root, "configs", folder, "options.txt"));
+                items.add(createFileItem(root, "configs", folder, "servers.dat"));
             }
             if (getState().kinds.contains("screenshots")) {
                 getNames(root.resolve("screenshots"), false)
@@ -223,6 +229,9 @@ public final class SyncManager {
     private static SyncItem createItem(String key) {
         List<String> names = SyncItem.decode(key);
 
+        if (key.equals("skins") && getState().kinds.contains(key)) {
+            return new SkinsItem(SkinLibrary.OWN);
+        }
         if (names == null || names.size() != 3 || !getState().kinds.contains(names.get(0))) {
             return null;
         }
@@ -246,7 +255,7 @@ public final class SyncManager {
             case "screenshots":
                 return new FileItem(root.resolve("screenshots").resolve(name), false, kind, folder, name);
             case "configs":
-                if (name.equals("config") || name.equals("options.txt")) {
+                if (name.equals("config") || name.equals("options.txt") || name.equals("servers.dat")) {
                     return new FileItem(root.resolve(name), name.equals("config"), kind, folder, name);
                 }
                 return null;

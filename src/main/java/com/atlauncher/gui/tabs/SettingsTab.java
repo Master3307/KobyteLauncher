@@ -29,6 +29,7 @@ import javax.swing.JTabbedPane;
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.settings.BackupsSettingsTab;
 import com.atlauncher.gui.tabs.settings.CommandsSettingsTab;
@@ -123,7 +124,7 @@ public class SettingsTab extends HierarchyPanel implements Tab {
     @SuppressWarnings("null")
     @Override
     protected void onShow() {
-        saveButton = new JButton(GetText.tr("Save"));
+        saveButton = new PrimaryButton(GetText.tr("Save"));
         tabbedPane = new JTabbedPane(JTabbedPane.TOP);
 
         tabbedPane.setFont(App.THEME.getNormalFont().deriveFont(17.0F));

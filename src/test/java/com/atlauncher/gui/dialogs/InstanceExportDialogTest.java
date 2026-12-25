@@ -66,11 +66,10 @@ import com.atlauncher.data.Instance;
 import com.atlauncher.data.InstanceExportFormat;
 import com.atlauncher.data.InstanceLauncher;
 import com.atlauncher.data.Settings;
+import com.atlauncher.gui.Toaster;
 import com.atlauncher.themes.ATLauncherLaf;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Pair;
-
-import io.github.asyncronous.toast.Toaster;
 
 @Tag("ui")
 class InstanceExportDialogTest {
@@ -104,6 +103,7 @@ class InstanceExportDialogTest {
 
         Instance instance = mock(Instance.class);
         when(instance.getRoot()).thenReturn(instanceDir);
+        when(instance.canBeExportedAs(format)).thenReturn(true);
         instance.launcher = new InstanceLauncher();
         instance.launcher.name = "Local export";
         instance.launcher.version = "1.0";

@@ -35,8 +35,10 @@ import com.atlauncher.managers.LogManager;
  * tags with a type, a name and a value.
  */
 public final class ServersDat {
-    /** More than Minecraft ever writes. Packs bring this file along, so it can have anything in it. */
-    private static final int DEEPEST = 64;
+    /**
+     * The same limit as Minecraft's. Packs bring this file along, so it can have anything in it.
+     */
+    private static final int DEEPEST = 512;
 
     /**
      * The addresses with the names people gave them, in Minecraft's order. Empty if there is no such file or it is
@@ -77,7 +79,7 @@ public final class ServersDat {
     }
 
     /** Reads a value. Numbers and arrays that nobody needs here are skipped and come back as null. */
-    private static Object readValue(DataInputStream in, int type, int depth) throws IOException {
+    static Object readValue(DataInputStream in, int type, int depth) throws IOException {
         if (depth > DEEPEST) {
             throw new IOException("Too many tags inside each other");
         }

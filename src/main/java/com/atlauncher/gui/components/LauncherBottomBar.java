@@ -63,8 +63,10 @@ public class LauncherBottomBar extends BottomBar implements RelocalizationListen
     public LauncherBottomBar() {
         JPanel leftSide = new JPanel();
         leftSide.setLayout(new GridBagLayout());
+        leftSide.setOpaque(false);
         JPanel middle = new JPanel();
         middle.setLayout(new GridBagLayout());
+        middle.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
 
         createButtons();
@@ -73,7 +75,7 @@ public class LauncherBottomBar extends BottomBar implements RelocalizationListen
         gbc.gridx = 0;
         gbc.gridy = GridBagConstraints.RELATIVE;
 
-        gbc.insets = new Insets(0, 5, 0, 5);
+        gbc.insets = new Insets(0, 12, 0, 5);
         leftSide.add(toggleConsole, gbc);
 
         gbc.insets = new Insets(0, 0, 0, 5);

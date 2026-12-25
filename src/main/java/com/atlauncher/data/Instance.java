@@ -126,10 +126,15 @@ import com.atlauncher.data.multimc.MultiMCManifest;
 import com.atlauncher.data.multimc.MultiMCRequire;
 import com.atlauncher.exceptions.CommandException;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
+import com.atlauncher.gui.SideWindows;
+import com.atlauncher.gui.dialogs.ChangeVersionDialog;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
+import com.atlauncher.gui.dialogs.ModWarningDialog;
+import com.atlauncher.gui.dialogs.PackCheckDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.dialogs.RenameInstanceDialog;
 import com.atlauncher.managers.AccountManager;
+import com.atlauncher.managers.ActivityLog;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.CurseForgeUpdateManager;
 import com.atlauncher.managers.DialogManager;
@@ -145,7 +150,10 @@ import com.atlauncher.mclauncher.MCLauncher;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.DownloadPool;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.packs.ModList;
+import com.atlauncher.packs.PackDetails;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
+import com.atlauncher.security.ModScanner;
 import com.atlauncher.utils.ArchiveUtils;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.CommandExecutor;
@@ -158,7 +166,7 @@ import com.atlauncher.utils.ModPlatforms;
 import com.atlauncher.utils.ModrinthApi;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Pair;
-import com.atlauncher.utils.SecurityUtils;
+import com.atlauncher.utils.Storage;
 import com.atlauncher.utils.ThumbnailCache;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.ZipNameMapper;
@@ -274,7 +282,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         }
     }
 
-    private boolean hasCustomImage() {
+    public boolean hasCustomImage() {
         File customImage = this.getRoot().resolve("instance.png").toFile();
 
         return customImage.exists();
@@ -824,22 +832,18 @@ public class Instance extends MinecraftVersion implements ModManagement {
         }
         progressDialog.doneTask();
 
-        if (App.settings.scanModsOnLaunch) {
-            PerformanceManager.start("Scanning mods for Fractureiser");
-            progressDialog.setLabel(GetText.tr("Scanning mods for Fractureiser"));
+        if (App.settings.scanModsOnLaunch || App.settings.blockMalware) {
+            PerformanceManager.start("Scanning mods");
+            progressDialog.setLabel(GetText.tr("Scanning Mods"));
 
-            List<Path> foundInfections = new ArrayList<>();
-            try {
-                foundInfections = SecurityUtils.scanForFractureiser(this.getModPathsFromFilesystem());
-            } catch (InterruptedException e) {
-                LogManager.logStackTrace("Failed to scan all mods for Fractureiser", e);
-            }
-            PerformanceManager.end("Scanning mods for Fractureiser");
+            List<ModScanner.Result> dangerous = ModScanner.scanBeforeStart(this);
+            PerformanceManager.end("Scanning mods");
 
-            if (!foundInfections.isEmpty()) {
-                LogManager.error("Infections have been found in your mods. See the below list of paths");
-                foundInfections.forEach(p -> LogManager.error(p.toAbsolutePath().toString()));
-                return false;
+            if (!dangerous.isEmpty()) {
+                dangerous.forEach(result -> LogManager.error(result.file + " looks dangerous: " + result.signs));
+                if (!ModWarningDialog.show(progressDialog, dangerous, true)) {
+                    return false;
+                }
             }
         }
         progressDialog.doneTask();
@@ -1055,6 +1059,8 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 }
 
                 App.launcher.showKillMinecraft(process);
+                ActivityLog.GAMES.write(launcher.name + " started, Minecraft " + id + (launcher.loaderVersion == null
+                    ? "" : ", " + launcher.loaderVersion.getLoaderType() + " " + launcher.loaderVersion.version));
                 int detectedError = 0;
                 boolean crashedWithoutKnownResolution = false;
                 int exitValue;
@@ -1096,6 +1102,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
                     }
                     exitValue = process.waitFor();
                     log.finish(exitValue);
+                    ActivityLog.GAMES.write(launcher.name + " closed with code " + exitValue);
                 }
                 App.launcher.hideKillMinecraft();
                 if (App.launcher.getParent() != null && App.settings.keepLauncherOpen) {
@@ -1124,7 +1131,11 @@ public class Instance extends MinecraftVersion implements ModManagement {
                     }
                 }
 
-                if (detectedError != 0) {
+                boolean canBeChecked = (exitValue != 0 || crashedWithoutKnownResolution)
+                    && !App.launcher.wasMinecraftKilled()
+                    && detectedError != MinecraftError.CONCURRENT_MODIFICATION_ERROR_1_6
+                    && detectedError != MinecraftError.USING_NEWER_JAVA_THAN_8;
+                if (detectedError != 0 && !canBeChecked) {
                     MinecraftError.showInformationPopup(detectedError);
                 }
 
@@ -1152,7 +1163,11 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 if (usesCustomMinecraftJar() && Files.exists(getCustomMinecraftJarLibraryPath())) {
                     FileUtils.delete(getCustomMinecraftJarLibraryPath());
                 }
-                if (!App.settings.keepLauncherOpen) {
+                boolean isChecking = canBeChecked && PackCheckDialog.offer(this);
+                if (isChecking && App.launcher.getParent() != null) {
+                    App.launcher.getParent().setVisible(true);
+                }
+                if (!App.settings.keepLauncherOpen && !isChecking) {
                     Analytics.endSession();
                     System.exit(0);
                 }
@@ -1162,6 +1177,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 App.launcher.setMinecraftLaunched(false);
                 if (App.launcher.getParent() != null) {
                     App.launcher.getParent().setVisible(true);
+                    PackCheckDialog.offer(this);
                 }
             }
         });
@@ -1237,13 +1253,15 @@ public class Instance extends MinecraftVersion implements ModManagement {
     }
 
     public boolean canBeExported() {
-        if (launcher.loaderVersion == null) {
-            new Thread(() -> LogManager.debug("Instance " + launcher.name + " cannot be exported due to: No loader"))
-                .start();
-            return false;
-        }
+        return canBeExportedAs(InstanceExportFormat.KOBYTE);
+    }
 
-        return true;
+    /**
+     * CurseForge's and MultiMC's exports are written for instances with a loader
+     */
+    public boolean canBeExportedAs(InstanceExportFormat format) {
+        return launcher.loaderVersion != null || format == InstanceExportFormat.KOBYTE
+            || format == InstanceExportFormat.MODRINTH || format == InstanceExportFormat.MOD_LIST;
     }
 
     public Pair<Path, String> export(String name, String version, String author, InstanceExportFormat format,
@@ -1273,6 +1291,10 @@ public class Instance extends MinecraftVersion implements ModManagement {
             return exportAsModrinthZip(name, version, author, saveTo, overrides);
         } else if (format == InstanceExportFormat.MULTIMC) {
             return exportAsMultiMcZip(name, version, author, saveTo, overrides);
+        } else if (format == InstanceExportFormat.KOBYTE) {
+            return exportAsModrinthZip(name, version, author, saveTo, overrides, true);
+        } else if (format == InstanceExportFormat.MOD_LIST) {
+            return ModList.save(this, name, version, Paths.get(saveTo));
         }
 
         return new Pair<>(null, null);
@@ -1499,8 +1521,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         instanceCfg.setProperty("ForgeVersion", "false");
         instanceCfg.setProperty("InstanceType", "OneSix");
         instanceCfg.setProperty("IntendedVersion", "");
-        instanceCfg.setProperty("JavaPath", Optional.ofNullable(launcher.javaPath).orElse(App.settings.javaPath)
-            + File.separator + "bin" + File.separator + (OS.isWindows() ? "javaw.exe" : "java"));
+        // no path of Java and no commands from the settings: the file is for others, and they say how this computer is
         instanceCfg.setProperty("JVMArgs", Optional.ofNullable(launcher.javaArguments).orElse(""));
         instanceCfg.setProperty("LWJGLVersion", "");
         instanceCfg.setProperty("LaunchMaximized", "false");
@@ -1516,7 +1537,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 ? "true"
                 : "false");
         instanceCfg.setProperty("OverrideConsole", "false");
-        instanceCfg.setProperty("OverrideJava", launcher.javaPath == null ? "false" : "true");
+        instanceCfg.setProperty("OverrideJava", launcher.javaArguments == null ? "false" : "true");
         instanceCfg.setProperty("OverrideJavaArgs", launcher.javaArguments == null ? "false" : "true");
         instanceCfg.setProperty("OverrideJavaLocation", "false");
         instanceCfg.setProperty("OverrideMCLaunchMethod", "false");
@@ -1525,15 +1546,15 @@ public class Instance extends MinecraftVersion implements ModManagement {
         instanceCfg.setProperty("OverrideWindow", "false");
         instanceCfg.setProperty("PermGen", Optional.ofNullable(launcher.permGen).orElse(App.settings.metaspace) + "");
         instanceCfg.setProperty("PostExitCommand",
-            Optional.ofNullable(launcher.postExitCommand).orElse(App.settings.postExitCommand) + "");
+            Optional.ofNullable(launcher.postExitCommand).orElse(""));
         instanceCfg.setProperty("PreLaunchCommand",
-            Optional.ofNullable(launcher.preLaunchCommand).orElse(App.settings.preLaunchCommand) + "");
+            Optional.ofNullable(launcher.preLaunchCommand).orElse(""));
         instanceCfg.setProperty("ShowConsole", "false");
         instanceCfg.setProperty("ShowConsoleOnError", "true");
         instanceCfg.setProperty("UseNativeGLFW", "false");
         instanceCfg.setProperty("UseNativeOpenAL", "false");
         instanceCfg.setProperty("WrapperCommand",
-            Optional.ofNullable(launcher.wrapperCommand).orElse(App.settings.wrapperCommand) + "");
+            Optional.ofNullable(launcher.wrapperCommand).orElse(""));
         instanceCfg.setProperty("iconKey", iconKey);
         instanceCfg.setProperty("name", launcher.name);
         instanceCfg.setProperty("lastLaunchTime", "");
@@ -1811,6 +1832,14 @@ public class Instance extends MinecraftVersion implements ModManagement {
 
     public Pair<Path, String> exportAsModrinthZip(String name, String version, String author, String saveTo,
         List<String> overrides) {
+        return exportAsModrinthZip(name, version, author, saveTo, overrides, false);
+    }
+
+    /**
+     * @param withDetails adds what only we know, see {@link PackDetails}
+     */
+    private Pair<Path, String> exportAsModrinthZip(String name, String version, String author, String saveTo,
+        List<String> overrides, boolean withDetails) {
         String safePathName = name.replaceAll("[\\\"?:*<>|]", "");
         Path to = Paths.get(saveTo).resolve(String.format("%s %s.mrpack", safePathName, version));
         ModrinthModpackManifest manifest = new ModrinthModpackManifest();
@@ -1978,6 +2007,16 @@ public class Instance extends MinecraftVersion implements ModManagement {
             // ignored
         }
 
+        if (withDetails) {
+            try {
+                PackDetails.write(this, author, tempDir);
+            } catch (IOException e) {
+                LogManager.logStackTrace("Failed to save the details of the pack", e);
+                FileUtils.deleteDirectory(tempDir);
+                return new Pair<>(null, null);
+            }
+        }
+
         ArchiveUtils.createZip(tempDir, to);
 
         FileUtils.deleteDirectory(tempDir);
@@ -1992,6 +2031,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         this.ROOT = FileSystem.INSTANCES.resolve(this.getSafeName());
         File newDir = getRoot().toFile();
         if (oldDir.renameTo(newDir)) {
+            SideWindows.close(this);
             this.save();
             InstanceManager.updateInstance(this);
             return true;
@@ -2299,6 +2339,22 @@ public class Instance extends MinecraftVersion implements ModManagement {
         backup(App.settings.backupMode);
     }
 
+    /**
+     * Writes the backup without showing anything
+     */
+    public boolean createBackup(BackupMode backupMode) {
+        Timestamp timestamp = new Timestamp(new Date().getTime());
+        String timestampString = timestamp.toString().replaceAll("[^0-9]", "_");
+        String filename = getSafeName() + "-" + timestampString.substring(0, timestampString.lastIndexOf("_"))
+            + ".zip";
+
+        Path backup = Storage.getBackupsPath().resolve(filename);
+        boolean success = ArchiveUtils.createZip(getRoot(), backup, ZipNameMapper.getMapperForBackupMode(backupMode));
+        ActivityLog.BACKUPS.write((success ? "Saved " : "Couldn't save ") + launcher.name + " (" + backupMode + ") to "
+            + backup);
+        return success;
+    }
+
     public void backup(BackupMode backupMode) {
         // #. {0} is the name of the instance
         final JDialog dialog = new JDialog(App.launcher.getParent(), GetText.tr("Backing Up {0}", launcher.name),
@@ -2327,21 +2383,14 @@ public class Instance extends MinecraftVersion implements ModManagement {
         Analytics.trackEvent(AnalyticsEvent.forInstanceBackup(backupMode, this));
 
         final Thread backupThread = new Thread(() -> {
-            Timestamp timestamp = new Timestamp(new Date().getTime());
-            String timestampString = timestamp.toString().replaceAll("[^0-9]", "_");
-            String filename = getSafeName() + "-" + timestampString.substring(0, timestampString.lastIndexOf("_"))
-                + ".zip";
-
-            Path backupsPath = FileSystem.BACKUPS;
-            if (App.settings.backupsPath != null) {
-                backupsPath = Paths.get(App.settings.backupsPath);
-            }
-
-            ArchiveUtils.createZip(getRoot(), backupsPath.resolve(filename),
-                ZipNameMapper.getMapperForBackupMode(backupMode));
+            boolean success = createBackup(backupMode);
 
             dialog.dispose();
-            App.TOASTER.pop(GetText.tr("Backup is complete"));
+            if (success) {
+                App.TOASTER.pop(GetText.tr("Backup is complete"));
+            } else {
+                App.TOASTER.popError(GetText.tr("Error making backup"));
+            }
         });
         backupThread.start();
         dialog.addWindowListener(new WindowAdapter() {
@@ -2389,7 +2438,11 @@ public class Instance extends MinecraftVersion implements ModManagement {
             dialog.addThread(new Thread(() -> {
                 boolean cloned = InstanceManager.cloneInstance(this, newName);
                 dialog.close();
-                App.TOASTER.pop(cloned ? GetText.tr("Cloned Instance Successfully") : GetText.tr("Failed to clone instance"));
+                if (cloned) {
+                    App.TOASTER.pop(GetText.tr("Cloned Instance Successfully"));
+                } else {
+                    App.TOASTER.popError(GetText.tr("Failed to clone instance"));
+                }
             }));
             dialog.start();
         } else if (clonedName == null || clonedName.isEmpty()) {
@@ -2468,49 +2521,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         Analytics.trackEvent(
             AnalyticsEvent.forInstanceLoaderEvent("instance_change_loader_version", this, launcher.loaderVersion));
 
-        LoaderVersion loaderVersion = showLoaderVersionSelector(launcher.loaderVersion.getLoaderType());
-
-        if (loaderVersion == null) {
-            return;
-        }
-
-        boolean success = false;
-
-        try {
-            Installable installable = new VanillaInstallable(MinecraftManager.getMinecraftVersion(id), loaderVersion,
-                launcher.description);
-            installable.instance = this;
-            installable.instanceName = launcher.name;
-            installable.isReinstall = true;
-            installable.changingLoader = true;
-            installable.isServer = false;
-            installable.saveMods = true;
-
-            success = installable.startInstall();
-        } catch (InvalidMinecraftVersion e) {
-            LogManager.logStackTrace(e);
-        }
-
-        if (success) {
-            // #. {0} is the loader (Forge/Fabric/Quilt)
-            DialogManager.okDialog().setTitle(GetText.tr("{0} Installed", launcher.loaderVersion.getLoaderType()))
-                .setContent(
-                    new HTMLBuilder().center()
-                        // #. {0} is the loader (Forge/Fabric/Quilt) {1} is the version
-                        .text(GetText.tr("{0} {1} has been installed.",
-                            launcher.loaderVersion.getLoaderType(), loaderVersion.version))
-                        .build())
-                .setType(DialogManager.INFO).show();
-        } else {
-            // #. {0} is the loader (Forge/Fabric/Quilt)
-            DialogManager.okDialog().setTitle(GetText.tr("{0} Not Installed", launcher.loaderVersion.getLoaderType()))
-                .setContent(new HTMLBuilder().center()
-                    // #. {0} is the loader (Forge/Fabric/Quilt)
-                    .text(GetText.tr("{0} has not been installed. Check the console for more information.",
-                        launcher.loaderVersion.getLoaderType()))
-                    .build())
-                .setType(DialogManager.ERROR).show();
-        }
+        ChangeVersionDialog.show(App.launcher.getParent(), this);
     }
 
     public void addLoader(LoaderType loaderType) {
@@ -2819,14 +2830,6 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 ((List<?>) argumentRule.value).contains(quickPlayOption.argumentRuleValue));
     }
 
-    private List<Path> getModPathsFromFilesystem() {
-        return getModPathsFromFilesystem(Arrays.asList(ROOT.resolve("mods"),
-            ROOT.resolve("datapacks"),
-            ROOT.resolve("resourcepacks"),
-            ROOT.resolve("shaderpacks"),
-            ROOT.resolve("jarmods")));
-    }
-
     public List<Path> getModPathsFromFilesystem(List<Path> paths) {
         List<Path> files = new ArrayList<>();
 
@@ -2868,7 +2871,9 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 files.addAll(stream
                     .filter(file -> !Files.isDirectory(file) && Utils.isAcceptedModFile(file)).filter(
                         file -> launcher.mods.stream()
-                            .noneMatch(mod -> mod.type == fileType
+                            // disabled packs and shaders are in one folder with the disabled mods
+                            .noneMatch(mod -> (mod.type == fileType
+                                || (mod.disabled && path.equals(ROOT.resolve("disabledmods"))))
                                 && mod.file.equals(file.getFileName().toString())))
                     .collect(Collectors.toList()));
             } catch (IOException e) {
@@ -3151,6 +3156,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
 
     @Override
     public void addFileFromCurseForge(CurseForgeProject mod, CurseForgeFile file, ProgressDialog<Void> dialog) {
+        ActivityLog.MODS.write("Adding " + file.fileName + " from CurseForge to " + launcher.name);
         Path downloadLocation = FileSystem.DOWNLOADS.resolve(file.fileName);
         Path finalLocation = mod.getInstanceDirectoryPath(this.getRoot()).resolve(file.fileName);
 
@@ -3391,6 +3397,8 @@ public class Instance extends MinecraftVersion implements ModManagement {
     public void addFileFromModrinth(ModrinthProject mod, ModrinthVersion version, ModrinthFile file,
         Type installType, ModrinthDownloadMetadata.Reason downloadReason, String dependentVersionId,
         ProgressDialog<Void> dialog) {
+        ActivityLog.MODS.write("Adding " + mod.title + " " + version.versionNumber + " from Modrinth to "
+            + launcher.name);
         ModrinthFile fileToDownload = Optional.ofNullable(file).orElse(version.getPrimaryFile());
         Type modType = getTypeFromModrinthMod(mod, version, installType);
 

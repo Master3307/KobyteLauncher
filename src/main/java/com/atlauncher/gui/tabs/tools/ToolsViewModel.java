@@ -17,6 +17,10 @@
  */
 package com.atlauncher.gui.tabs.tools;
 
+import oshi.SystemInfo;
+import oshi.hardware.GraphicsCard;
+import oshi.hardware.HardwareAbstractionLayer;
+
 import java.io.File;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -25,26 +29,18 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.constants.Constants;
-import com.atlauncher.managers.AccountManager;
+import com.atlauncher.managers.ActivityLog;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
+import com.atlauncher.viewmodel.impl.AboutTabViewModel;
 
 public class ToolsViewModel {
-    private Consumer<Boolean> onSkinUpdaterEnabledChanged;
-
-    public void onAccountsChanged() {
-        onSkinUpdaterEnabledChanged.accept(skinUpdaterEnabled());
-    }
-
-    private boolean skinUpdaterEnabled() {
-        return !AccountManager.getAccounts().isEmpty();
-    }
-
     public boolean isDebugEnabled() {
         return LogManager.showDebug;
     }
@@ -60,6 +56,7 @@ public class ToolsViewModel {
     }
 
     public void clearDownloads() {
+        ActivityLog.CLEAN_UP.write("Deleted the downloads");
         Analytics.trackEvent(AnalyticsEvent.forToolRun("download_clearer"));
 
         for (File file : FileSystem.DOWNLOADS.toFile().listFiles()) {
@@ -77,7 +74,39 @@ public class ToolsViewModel {
         }
     }
 
+    /**
+     * What somebody who helps with a problem asks for first. Leaves out everything that says who the user is, such as
+     * folders with their name.
+     */
+    public String getSystemInfo() {
+        StringBuilder info = new StringBuilder(new AboutTabViewModel().getInfo());
+
+        try {
+            SystemInfo systemInfo = OS.getSystemInfo();
+            HardwareAbstractionLayer hardware = systemInfo.getHardware();
+            info.append("\nSystem:\t").append(systemInfo.getOperatingSystem());
+            String desktop = System.getenv("XDG_CURRENT_DESKTOP");
+            if (desktop != null) {
+                info.append("\nDesktop:\t").append(desktop).append(" (").append(System.getenv("XDG_SESSION_TYPE"))
+                    .append(")");
+            }
+            info.append("\nCPU:\t").append(hardware.getProcessor().getProcessorIdentifier().getName().trim());
+            info.append("\nMemory:\t").append(OS.getSystemRam()).append(" MB, ")
+                .append(App.settings.maximumMemory).append(" MB for Minecraft");
+            for (GraphicsCard card : hardware.getGraphicsCards()) {
+                info.append("\nGraphics:\t").append(card.getName()).append(" (").append(card.getVersionInfo())
+                    .append(")");
+            }
+        } catch (Throwable t) {
+            // the library behind this doesn't know every system
+            LogManager.logStackTrace("Couldn't read the hardware", t, false);
+        }
+
+        return info.toString();
+    }
+
     public void deleteLibraries() {
+        ActivityLog.CLEAN_UP.write("Deleted the libraries");
         Analytics.trackEvent(AnalyticsEvent.forToolRun("libraries_deleter"));
 
         for (File file : FileSystem.LIBRARIES.toFile().listFiles()) {
@@ -86,6 +115,7 @@ public class ToolsViewModel {
     }
 
     public void clearLogs() {
+        ActivityLog.CLEAN_UP.write("Deleted the old logs");
         Analytics.trackEvent(AnalyticsEvent.forToolRun("log_clearer"));
 
         if (Files.exists(FileSystem.LOGS.resolve("old"))) {
@@ -124,23 +154,5 @@ public class ToolsViewModel {
                 Utils.pingAddress(host), Utils.traceRoute(host)));
             onTaskComplete.accept(null);
         }
-    }
-
-    public void onSkinUpdaterEnabledChanged(Consumer<Boolean> onChanged) {
-        this.onSkinUpdaterEnabledChanged = onChanged;
-        onChanged.accept(skinUpdaterEnabled());
-    }
-
-    public int accountCount() {
-        return AccountManager.getAccounts().size();
-    }
-
-    public void updateSkins(Consumer<Void> onTaskComplete) {
-        Analytics.trackEvent(AnalyticsEvent.forToolRun("skin_updater"));
-
-        AccountManager.getAccounts().forEach(account -> {
-            account.updateSkin();
-            onTaskComplete.accept(null);
-        });
     }
 }

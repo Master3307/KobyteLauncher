@@ -40,7 +40,8 @@ import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.utils.FTBApi;
 
 public class FTBPacksPanel extends PackBrowserPlatformPanel {
-    GridBagConstraints gbc = new GridBagConstraints();
+    GridBagConstraints gbc = new GridBagConstraints(0, 0, 1, 1, 1, 0, GridBagConstraints.CENTER,
+        GridBagConstraints.BOTH, UIConstants.FIELD_INSETS, 0, 0);
 
     boolean hasMorePages = true;
 

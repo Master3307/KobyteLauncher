@@ -17,37 +17,17 @@
  */
 package com.atlauncher.gui.tabs.tools;
 
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-
-import javax.swing.JLabel;
-
 import org.mini2Dx.gettext.GetText;
-
-import com.atlauncher.builders.HTMLBuilder;
 
 public class DebugModePanel extends AbstractToolPanel {
 
     public DebugModePanel(ToolsViewModel viewModel) {
-        super(GetText.tr("Debug Mode"));
+        super(GetText.tr("Debug Mode"),
+            GetText.tr("Restarts the launcher so that it writes more into the console. Helps to find the cause of a problem."),
+            GetText.tr("Restart"));
 
-        JLabel INFO_LABEL = new JLabel(new HTMLBuilder().center().split(70).text(GetText.tr(
-                "Use this to relaunch Kobyte Launcher in debug mode. This can be used to get more debug logs in order to help diagnose issues with Kobyte Launcher."))
-                .build());
-        MIDDLE_PANEL.add(INFO_LABEL);
-        BOTTOM_PANEL.add(LAUNCH_BUTTON);
         LAUNCH_BUTTON.setEnabled(viewModel.isLaunchInDebugEnabled());
 
-        if (viewModel.isLaunchInDebugEnabled()) {
-            LAUNCH_BUTTON.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON1) {
-                        // Handle left-click
-                        viewModel.launchInDebug();
-                    }
-                }
-            });
-        }
+        LAUNCH_BUTTON.addActionListener(e -> viewModel.launchInDebug());
     }
 }

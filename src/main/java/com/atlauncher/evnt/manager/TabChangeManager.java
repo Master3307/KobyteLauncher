@@ -37,7 +37,8 @@ public final class TabChangeManager {
 
     public static synchronized void post(int index) {
         SwingUtilities.invokeLater(() -> {
-            for (TabChangeListener listener : listeners) {
+            // a copy, because listeners can create things that listen too
+            for (TabChangeListener listener : new ArrayList<>(listeners)) {
                 listener.onTabChange(index);
             }
         });

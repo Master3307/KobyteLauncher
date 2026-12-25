@@ -17,6 +17,56 @@
  */
 package com.atlauncher.data;
 
+import org.mini2Dx.gettext.GetText;
+
 public enum InstanceExportFormat {
-    CURSEFORGE, MODRINTH, CURSEFORGE_AND_MODRINTH, MULTIMC
+    CURSEFORGE, MODRINTH, CURSEFORGE_AND_MODRINTH, MULTIMC,
+    /**
+     * Modrinth's format with what {@link com.atlauncher.packs.PackDetails} adds
+     */
+    KOBYTE,
+    /**
+     * Only a text with the names and links
+     */
+    MOD_LIST;
+
+    /**
+     * For the lists to choose from
+     */
+    public String getName() {
+        switch (this) {
+            case CURSEFORGE:
+                return "CurseForge";
+            case MODRINTH:
+                return "Modrinth";
+            case CURSEFORGE_AND_MODRINTH:
+                return "CurseForge & Modrinth";
+            case MULTIMC:
+                return "MultiMC & Prism";
+            case KOBYTE:
+                return "Kobyte";
+            default:
+                return GetText.tr("List Of Mods");
+        }
+    }
+
+    /**
+     * What the format is good for, in one line
+     */
+    public String getDescription() {
+        switch (this) {
+            case CURSEFORGE:
+                return GetText.tr("For CurseForge and its app. Mods from other sites are put into the file.");
+            case MODRINTH:
+                return GetText.tr("For Modrinth and nearly every launcher.");
+            case CURSEFORGE_AND_MODRINTH:
+                return GetText.tr("Two files, one for each site.");
+            case MULTIMC:
+                return GetText.tr("For MultiMC, Prism and PolyMC, with all mods in the file.");
+            case KOBYTE:
+                return GetText.tr("Opens like a Modrinth pack in other launchers. Ours also gets the picture, memory and turned off mods.");
+            default:
+                return GetText.tr("Names and links as a text, to post or to ask for help with.");
+        }
+    }
 }

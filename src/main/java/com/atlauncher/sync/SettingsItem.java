@@ -41,7 +41,7 @@ public final class SettingsItem extends SyncItem {
     /**
      * Fields of {@link Settings}. The server gets them under the same names, so renaming one there loses it here.
      */
-    private static final String[] NAMES = { "language", "theme", "dateFormat", "instanceTitleFormat",
+    private static final String[] NAMES = { "language", "theme", "cubeBlockColour", "cubeCubesColour", "dateFormat", "instanceTitleFormat",
         "defaultInstanceSorting", "selectedTabOnStartup", "showPackNameAndVersion", "keepLauncherOpen",
         "enableConsole", "enableTrayMenu", "disableCustomFonts", "useRecycleBin", "defaultModPlatform",
         "defaultExportFormat", "addModRestriction", "enableAddedModsByDefault",
@@ -86,7 +86,8 @@ public final class SettingsItem extends SyncItem {
 
                 Field field = Settings.class.getField(name);
                 Object parsed = Gsons.DEFAULT.fromJson(value, field.getGenericType());
-                if (parsed != null) {
+                // without own colours for the logo, it takes the theme's
+                if (parsed != null || name.startsWith("cube")) {
                     field.set(App.settings, parsed);
                 }
             }

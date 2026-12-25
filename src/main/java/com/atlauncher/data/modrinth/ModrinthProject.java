@@ -67,6 +67,11 @@ public class ModrinthProject {
     @ExcludeFromGsonSerialization
     public List<String> versions;
 
+    // every version of Minecraft that some version of the project is for
+    @SerializedName("game_versions")
+    @ExcludeFromGsonSerialization
+    public List<String> gameVersions;
+
     @SerializedName("icon_url")
     public String iconUrl;
 

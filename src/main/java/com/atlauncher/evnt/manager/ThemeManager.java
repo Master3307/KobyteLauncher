@@ -37,7 +37,8 @@ public final class ThemeManager {
 
     public static synchronized void post() {
         SwingUtilities.invokeLater(() -> {
-            for (ThemeListener listener : listeners) {
+            // a copy, because listeners can create things that listen too
+            for (ThemeListener listener : new ArrayList<>(listeners)) {
                 listener.onThemeChange();
             }
         });

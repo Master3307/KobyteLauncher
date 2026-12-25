@@ -59,6 +59,7 @@ public class ConsoleBottomBar extends BottomBar implements RelocalizationListene
 
         this.killMinecraftButton.setVisible(false);
 
+        leftSide.setOpaque(false);
         this.add(leftSide, BorderLayout.WEST);
 
         RelocalizationManager.addListener(this);
@@ -83,7 +84,7 @@ public class ConsoleBottomBar extends BottomBar implements RelocalizationListene
         });
         copyLogButton.addActionListener(e -> {
             Analytics.trackEvent(AnalyticsEvent.simpleEvent("console_copy"));
-            App.TOASTER.pop("Copied Log to clipboard");
+            App.TOASTER.pop(GetText.tr("Log copied to clipboard"));
             LogManager.info("Copied Log to clipboard");
             StringSelection text = new StringSelection(App.console.getLog());
             Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
@@ -113,13 +114,13 @@ public class ConsoleBottomBar extends BottomBar implements RelocalizationListene
 
             if (result != null) {
                 Analytics.trackEvent(AnalyticsEvent.simpleEvent("console_upload"));
-                App.TOASTER.pop("Log uploaded and link copied to clipboard");
+                App.TOASTER.pop(GetText.tr("Log uploaded and link copied to clipboard"));
                 LogManager.info("Log uploaded and link copied to clipboard: " + result);
                 StringSelection text = new StringSelection(result);
                 Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
                 clipboard.setContents(text, null);
             } else {
-                App.TOASTER.popError("Log failed to upload!");
+                App.TOASTER.popError(GetText.tr("Log failed to upload"));
                 LogManager.error("Log failed to upload: " + result);
             }
         });

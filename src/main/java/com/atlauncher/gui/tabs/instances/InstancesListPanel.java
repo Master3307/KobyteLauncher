@@ -100,7 +100,7 @@ public final class InstancesListPanel extends HierarchyPanel {
                         PerformanceManager.start("Render cards");
                         // Portion up into chunks of 10, to make rendering easier
                         Lists.partition(instances, 10).forEach(subInstances -> {
-                            instances.forEach(instance -> {
+                            subInstances.forEach(instance -> {
                                 this.add(
                                         instance,
                                         gbc);

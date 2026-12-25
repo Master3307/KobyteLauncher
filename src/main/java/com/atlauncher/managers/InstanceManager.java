@@ -22,8 +22,10 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.mini2Dx.gettext.GetText;
@@ -33,6 +35,7 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
 import com.atlauncher.data.Instance;
 import com.atlauncher.data.MicrosoftAccount;
+import com.atlauncher.gui.SideWindows;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.utils.CurseForgeApi;
 import com.atlauncher.utils.FileUtils;
@@ -171,6 +174,7 @@ public class InstanceManager {
         List<Instance> instances = Optional.ofNullable(INSTANCES.getValue()).orElse(new ArrayList<>());
 
         if (instances.remove(instance)) {
+            SideWindows.close(instance);
             FileUtils.delete(instance.getRoot(), true);
             INSTANCES.onNext(instances);
         }
@@ -241,6 +245,35 @@ public class InstanceManager {
     }
 
     public static boolean cloneInstance(Instance instance, String clonedName) {
+        return cloneInstance(instance, clonedName, Collections.emptySet());
+    }
+
+    /**
+     * Copies a file or folder, but not those to skip or anything in them
+     */
+    private static boolean copy(Path from, Path to, Set<Path> skip) throws IOException {
+        if (skip.contains(from)) {
+            return true;
+        }
+        if (skip.stream().noneMatch(path -> path.startsWith(from))) {
+            return Utils.copyDirectory(from.toFile(), to.toFile());
+        }
+
+        FileUtils.createDirectory(to);
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(from)) {
+            for (Path entry : entries) {
+                if (!copy(entry, to.resolve(entry.getFileName().toString()), skip)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @param skip files and folders of the instance that the clone shouldn't have
+     */
+    public static boolean cloneInstance(Instance instance, String clonedName, Set<Path> skip) {
         Instance clonedInstance = Gsons.DEFAULT.fromJson(Gsons.DEFAULT.toJson(instance), Instance.class);
 
         if (clonedInstance == null) {
@@ -254,7 +287,7 @@ public class InstanceManager {
                 for (Path entry : entries) {
                     String name = entry.getFileName().toString();
                     if (!InstanceMetadataRepository.isMetadataFile(name)
-                        && !Utils.copyDirectory(entry.toFile(), clonedInstance.getRoot().resolve(name).toFile())) {
+                        && !copy(entry, clonedInstance.getRoot().resolve(name), skip)) {
                         return false;
                     }
                 }
@@ -285,6 +318,9 @@ public class InstanceManager {
      */
     public static void updateInstance(Instance instance) {
         List<Instance> instances = Optional.ofNullable(INSTANCES.getValue()).orElse(new ArrayList<>());
+        // a window with the old one would save it over the new one
+        instances.stream().filter(it -> it != instance && it.getUUID().equals(instance.getUUID()))
+            .forEach(SideWindows::close);
         instances.removeIf(it -> it.getUUID().equals(instance.getUUID()));
         instances.add(instance);
         INSTANCES.onNext(instances);

@@ -32,6 +32,7 @@ import com.atlauncher.data.AddModRestriction;
 import com.atlauncher.data.InstanceExportFormat;
 import com.atlauncher.data.ModPlatform;
 import com.atlauncher.gui.components.JLabelWithHover;
+import com.atlauncher.managers.DialogManager;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.viewmodel.impl.settings.ModsSettingsViewModel;
 
@@ -44,6 +45,8 @@ public class ModsSettingsTab extends AbstractSettingsTab {
 
     @Override
     protected void onShow() {
+        section(GetText.tr("Adding Mods"));
+
         // Default mod platform
 
         gbc.gridx = 0;
@@ -93,11 +96,10 @@ public class ModsSettingsTab extends AbstractSettingsTab {
         gbc.insets = UIConstants.FIELD_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
         JComboBox<ComboItem<InstanceExportFormat>> defaultExportFormat = new JComboBox<>();
-        defaultExportFormat.addItem(new ComboItem<>(InstanceExportFormat.CURSEFORGE, "CurseForge"));
-        defaultExportFormat.addItem(new ComboItem<>(InstanceExportFormat.MODRINTH, "Modrinth"));
-        defaultExportFormat
-                .addItem(new ComboItem<>(InstanceExportFormat.CURSEFORGE_AND_MODRINTH, "CurseForge & Modrinth"));
-        defaultExportFormat.addItem(new ComboItem<>(InstanceExportFormat.MULTIMC, "MultiMC"));
+        // in the order of the enum, because the view model selects by its number
+        for (InstanceExportFormat choice : InstanceExportFormat.values()) {
+            defaultExportFormat.addItem(new ComboItem<>(choice, choice.getName()));
+        }
 
         defaultExportFormat.addItemListener(itemEvent -> {
             if (itemEvent.getStateChange() == ItemEvent.SELECTED) {
@@ -213,6 +215,8 @@ public class ModsSettingsTab extends AbstractSettingsTab {
                 viewModel.getAllowCurseForgeAlphaBetaFiles().subscribe(allowCurseForgeAlphaBetaFiles::setSelected));
         add(allowCurseForgeAlphaBetaFiles, gbc);
 
+        section(GetText.tr("Checks And Safety"));
+
         // Dont check mods on CurseForge
 
         gbc.gridx = 0;
@@ -271,7 +275,7 @@ public class ModsSettingsTab extends AbstractSettingsTab {
         JLabelWithHover scanModsOnLaunchLabel = new JLabelWithHover(GetText.tr("Scan Mods On Launch?"), HELP_ICON,
                 new HTMLBuilder().center().split(100)
                         .text(GetText.tr(
-                                "This will scan the mods in instances before launching to ensure they do not contain malware or have been modified since installing."))
+                                "Looks for viruses and suspicious code in the mods before an instance or server starts, and warns you. It can't find everything."))
                         .build());
         add(scanModsOnLaunchLabel, gbc);
 
@@ -283,6 +287,40 @@ public class ModsSettingsTab extends AbstractSettingsTab {
         scanModsOnLaunch.addItemListener(e -> viewModel.setScanModsOnLaunch(e.getStateChange() == ItemEvent.SELECTED));
         addDisposable(viewModel.getScanModsOnLaunch().subscribe(scanModsOnLaunch::setSelected));
         add(scanModsOnLaunch, gbc);
+
+        // Block certain malware
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.insets = UIConstants.LABEL_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
+        add(new JLabelWithHover(GetText.tr("Block Malware?"), HELP_ICON,
+                new HTMLBuilder().center().split(100)
+                        .text(GetText.tr(
+                                "Never starts the game with a mod that is malware beyond doubt. Also works when the scan above is off."))
+                        .build()), gbc);
+
+        gbc.gridx++;
+        gbc.insets = UIConstants.CHECKBOX_FIELD_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_LEADING;
+        JCheckBox blockMalware = new JCheckBox();
+        blockMalware.setSelected(App.settings.blockMalware);
+        blockMalware.addActionListener(e -> {
+            // the box is already off when this asks
+            boolean block = blockMalware.isSelected() || !confirmsNoBlocking();
+            blockMalware.setSelected(block);
+            viewModel.setBlockMalware(block);
+        });
+        addDisposable(viewModel.getBlockMalware().subscribe(blockMalware::setSelected));
+        add(blockMalware, gbc);
+    }
+
+    private static boolean confirmsNoBlocking() {
+        return DialogManager.yesNoDialog(false).setTitle(GetText.tr("Stop Blocking Malware?"))
+                .setContent(new HTMLBuilder().center().split(80)
+                        .text(GetText.tr(
+                                "Malware can steal your passwords and accounts, and let strangers control your computer. Without this, one wrong click is enough to start it.<br/><br/>Do you really want to turn this off?"))
+                        .build())
+                .setType(DialogManager.WARNING).show() == DialogManager.YES_OPTION;
     }
 
     @Override

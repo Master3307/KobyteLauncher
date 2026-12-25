@@ -72,6 +72,7 @@ import com.atlauncher.gui.HoverLineBorder;
 import com.atlauncher.gui.LauncherConsole;
 import com.atlauncher.gui.LauncherFrame;
 import com.atlauncher.gui.SplashScreen;
+import com.atlauncher.gui.Toaster;
 import com.atlauncher.gui.TrayMenu;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.dialogs.SetupDialog;
@@ -90,7 +91,6 @@ import com.atlauncher.utils.Utils;
 import com.formdev.flatlaf.extras.FlatInspector;
 import com.formdev.flatlaf.extras.FlatUIDefaultsInspector;
 
-import io.github.asyncronous.toast.Toaster;
 import joptsimple.OptionParser;
 import joptsimple.OptionSet;
 import oshi.SystemInfo;
@@ -841,7 +841,7 @@ public class App {
             modifyLAF();
 
             // now the theme is loaded, we can intialize the toaster/tray menu
-            TOASTER = Toaster.instance();
+            TOASTER = new Toaster();
             TRAY_MENU = new TrayMenu();
         } catch (Exception ex) {
             throw new RuntimeException(ex);
@@ -927,9 +927,7 @@ public class App {
         UIManager.put("Table.focusCellHighlightBorder", BorderFactory.createEmptyBorder(2, 5, 2, 5));
         UIManager.put("defaultFont", THEME.getNormalFont());
         UIManager.put("Button.font", THEME.getNormalFont());
-        UIManager.put("Toaster.font", THEME.getNormalFont());
         UIManager.put("ToolTip.font", THEME.getNormalFont());
-        UIManager.put("Toaster.opacity", 0.75F);
 
         UIManager.put("FileChooser.readOnly", Boolean.TRUE);
         UIManager.put("ScrollBar.minimumThumbSize", new Dimension(50, 50));

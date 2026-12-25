@@ -316,6 +316,13 @@ public class Launcher {
         App.console.showKillMinecraft();
     }
 
+    /**
+     * If the user ended Minecraft here, which looks like a crash otherwise
+     */
+    public boolean wasMinecraftKilled() {
+        return this.minecraftProcess == null;
+    }
+
     public void hideKillMinecraft() {
         App.console.hideKillMinecraft();
     }

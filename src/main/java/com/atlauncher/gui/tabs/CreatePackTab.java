@@ -21,29 +21,37 @@ import static java.lang.Math.max;
 import static java.lang.Math.min;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Rectangle;
+import java.awt.event.ActionListener;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.Nullable;
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.TransferHandler;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 
@@ -55,11 +63,19 @@ import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.MCVersionRow;
 import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
+import com.atlauncher.gui.PackImporter;
 import com.atlauncher.gui.components.LockingPreservingCaretTextSetter;
+import com.atlauncher.gui.components.LoaderDropDown;
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.PrimaryButton;
+import com.atlauncher.gui.components.SectionHeader;
+import com.atlauncher.gui.components.TextLines;
+import com.atlauncher.gui.dialogs.OtherLaunchersDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.listener.StatefulTextKeyAdapter;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.utils.ComboItem;
+import com.atlauncher.utils.FilePicker;
 import com.atlauncher.viewmodel.base.ICreatePackViewModel;
 import com.atlauncher.viewmodel.impl.CreatePackViewModel;
 import com.formdev.flatlaf.ui.FlatScrollPaneBorder;
@@ -67,6 +83,9 @@ import com.formdev.flatlaf.ui.FlatScrollPaneBorder;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 
+/**
+ * The Add Pack page: importing one, or making a new instance or server
+ */
 public class CreatePackTab extends HierarchyPanel implements Tab {
     private JTextField nameField;
     private JTextArea descriptionField;
@@ -75,18 +94,11 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
     private JCheckBox minecraftVersionSnapshotsFilterCheckbox;
     private JCheckBox minecraftVersionBetasFilterCheckbox;
     private JCheckBox minecraftVersionAlphasFilterCheckbox;
-    private ButtonGroup loaderTypeButtonGroup;
-    private JRadioButton loaderTypeNoneRadioButton;
-    private JRadioButton loaderTypeFabricRadioButton;
-    private JRadioButton loaderTypeForgeRadioButton;
-    private JRadioButton loaderTypeLegacyFabricRadioButton;
-    private JRadioButton loaderTypeNeoForgeRadioButton;
-    private JRadioButton loaderTypePaperRadioButton;
-    private JRadioButton loaderTypePurpurRadioButton;
-    private JRadioButton loaderTypeQuiltRadioButton;
+    private LoaderDropDown loaderDropDown;
     private JComboBox<ComboItem<LoaderVersion>> loaderVersionsDropDown;
     private JButton createServerButton;
     private JButton createInstanceButton;
+    private JPanel page;
     private ICreatePackViewModel viewModel;
     /**
      * Last time the loaderVersion has been changed.
@@ -98,6 +110,7 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
     private JTable minecraftVersionTable = null;
     @Nullable
     private DefaultTableModel minecraftVersionTableModel = null;
+    private final Map<String, Icon> minecraftIcons = new HashMap<>();
     private boolean hasScrolledToSelection = false;
     // Guard to prevent infinite selection loop
     private boolean isUpdatingSelection = false;
@@ -127,16 +140,61 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         return GetText.tr("Alphas");
     }
 
-    private String getNoneText() {
-        return GetText.tr("None");
-    }
-
     private String getCreateServerText() {
         return GetText.tr("Create Server");
     }
 
     private String getCreateInstanceText() {
         return GetText.tr("Create Instance");
+    }
+
+    /**
+     * Everything about packs that already exist somewhere. Files, folders and links can also be dropped on the page.
+     */
+    private JPanel createImportPanel() {
+        JTextField link = new JTextField();
+        link.setName("packLink");
+        link.putClientProperty("JTextField.placeholderText", GetText.tr("Link to a pack"));
+        link.putClientProperty("JTextField.showClearButton", true);
+        JButton importButton = new JButton(GetText.tr("Import"));
+        ActionListener importLink = e -> {
+            if (!link.getText().trim().isEmpty() && PackImporter.importLink(this, link.getText().trim())) {
+                link.setText("");
+            }
+        };
+        link.addActionListener(importLink);
+        importButton.addActionListener(importLink);
+
+        JButton filesButton = new JButton(GetText.tr("Choose Files"));
+        filesButton.addActionListener(
+            e -> PackImporter.importFiles(this, FilePicker.open(SwingUtilities.getWindowAncestor(this), false)));
+        JButton folderButton = new JButton(GetText.tr("Choose Folder"));
+        folderButton.addActionListener(
+            e -> PackImporter.importFiles(this, FilePicker.open(SwingUtilities.getWindowAncestor(this), true)));
+        JButton launcherButton = new JButton(GetText.tr("From Another Launcher"));
+        launcherButton.addActionListener(e -> OtherLaunchersDialog.show(this));
+
+        JPanel row = new JPanel();
+        row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
+        row.setBorder(BorderFactory.createEmptyBorder(8, 5, 6, 0));
+        row.add(link);
+        for (JButton button : new JButton[] { importButton, filesButton, folderButton, launcherButton }) {
+            row.add(Box.createHorizontalStrut(6));
+            row.add(button);
+        }
+
+        TextLines formats = new TextLines();
+        formats.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 5));
+        formats.setText(GetText.tr("Kobyte, Modrinth (.mrpack), CurseForge, MultiMC and Prism files, zipped instances, and instance folders of any launcher. You can also drop them here."), Page.MAX_WIDTH - 40);
+
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.PAGE_AXIS));
+        for (JComponent part : new JComponent[] { new SectionHeader(GetText.tr("Import A Pack")), row, formats,
+            new SectionHeader(GetText.tr("Create Your Own")) }) {
+            part.setAlignmentX(LEFT_ALIGNMENT);
+            panel.add(part);
+        }
+        return panel;
     }
 
     private void setupMainPanel() {
@@ -159,13 +217,17 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
             (e) -> viewModel.setName(nameField.getText()),
             (e) -> nameFieldSetter.setLocked(true),
             (e) -> SwingUtilities.invokeLater(() -> nameFieldSetter.setLocked(false))));
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1;
         mainPanel.add(nameField, gbc);
 
         // Description
         gbc.gridx = 0;
         gbc.gridy++;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0;
         gbc.insets = UIConstants.LABEL_INSETS;
-        gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
+        gbc.anchor = GridBagConstraints.NORTHEAST;
         JLabel descriptionLabel = new JLabel(GetText.tr("Description") + ":");
         mainPanel.add(descriptionLabel, gbc);
         gbc.gridx++;
@@ -174,7 +236,8 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         JScrollPane descriptionScrollPane = new JScrollPane(
             JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         descriptionScrollPane.setBorder(new FlatScrollPaneBorder());
-        descriptionScrollPane.setPreferredSize(new Dimension(450, 80));
+        descriptionScrollPane.setPreferredSize(new Dimension(450, 48));
+        descriptionScrollPane.setMinimumSize(new Dimension(450, 48));
         descriptionScrollPane.setViewportView(descriptionField);
 
         descriptionField.setLineWrap(true);
@@ -185,24 +248,20 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
             (e) -> viewModel.setDescription(descriptionField.getText()),
             (e) -> descriptionFieldSetter.setLocked(true),
             (e) -> SwingUtilities.invokeLater(() -> descriptionFieldSetter.setLocked(false))));
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         mainPanel.add(descriptionScrollPane, gbc);
 
         // Minecraft Version
         gbc.gridx = 0;
-        gbc.gridy += 2;
+        gbc.gridy++;
+        gbc.fill = GridBagConstraints.NONE;
         gbc.insets = UIConstants.LABEL_INSETS;
-        gbc.anchor = GridBagConstraints.NORTHEAST;
-        JPanel minecraftVersionPanel = new JPanel();
-        minecraftVersionPanel.setLayout(new BoxLayout(minecraftVersionPanel, BoxLayout.Y_AXIS));
-        JLabel minecraftVersionLabel = new JLabel(GetText.tr("Minecraft Version") + ":");
-        minecraftVersionPanel.add(minecraftVersionLabel);
-        minecraftVersionPanel.add(Box.createVerticalStrut(20));
-        JPanel minecraftVersionFilterPanel = new JPanel();
-        minecraftVersionFilterPanel.setLayout(new BoxLayout(minecraftVersionFilterPanel, BoxLayout.Y_AXIS));
-        JLabel minecraftVersionFilterLabel = new JLabel(GetText.tr("Filter"));
-        addDisposable(viewModel.font().subscribe(minecraftVersionFilterLabel::setFont));
-        minecraftVersionFilterPanel.add(minecraftVersionFilterLabel);
+        gbc.anchor = GridBagConstraints.EAST;
+        mainPanel.add(new JLabel(GetText.tr("Minecraft Version") + ":"), gbc);
+        JPanel minecraftVersionFilterPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 14, 0));
 
+        // the layout also puts its gap before the first one
+        minecraftVersionFilterPanel.setBorder(BorderFactory.createEmptyBorder(0, -14, 0, 0));
         // Release checkbox
         setupReleaseCheckbox(minecraftVersionFilterPanel);
 
@@ -218,49 +277,36 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         // Old Alphas checkbox
         setupOldAlphasCheckbox(minecraftVersionFilterPanel);
 
-        minecraftVersionPanel.add(minecraftVersionFilterPanel);
-        mainPanel.add(minecraftVersionPanel, gbc);
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
-        gbc.anchor = GridBagConstraints.BASELINE_LEADING;
+        gbc.anchor = GridBagConstraints.WEST;
+        mainPanel.add(minecraftVersionFilterPanel, gbc);
+        gbc.gridy++;
         JScrollPane minecraftVersionScrollPane = new JScrollPane(
             JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         minecraftVersionScrollPane.setBorder(new FlatScrollPaneBorder());
-        minecraftVersionScrollPane.setPreferredSize(new Dimension(450, 300));
+        minecraftVersionScrollPane.setPreferredSize(new Dimension(450, 160));
         setupMinecraftVersionsTable();
         minecraftVersionScrollPane.setViewportView(minecraftVersionTable);
+        // the table gets the room that is left, so the page itself never needs to scroll
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 1;
         mainPanel.add(minecraftVersionScrollPane, gbc);
 
         // Loader Type
         gbc.gridx = 0;
         gbc.gridy++;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weighty = 0;
         gbc.insets = UIConstants.LABEL_INSETS;
         gbc.anchor = GridBagConstraints.EAST;
-        JLabel loaderTypeLabel = new JLabel(GetText.tr("Loader") + "?");
+        JLabel loaderTypeLabel = new JLabel(GetText.tr("Loader") + ":");
         mainPanel.add(loaderTypeLabel, gbc);
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        loaderTypeButtonGroup.add(loaderTypeNoneRadioButton);
-        loaderTypeButtonGroup.add(loaderTypeFabricRadioButton);
-        loaderTypeButtonGroup.add(loaderTypeForgeRadioButton);
-        loaderTypeButtonGroup.add(loaderTypeLegacyFabricRadioButton);
-        loaderTypeButtonGroup.add(loaderTypeNeoForgeRadioButton);
-        loaderTypeButtonGroup.add(loaderTypePaperRadioButton);
-        loaderTypeButtonGroup.add(loaderTypePurpurRadioButton);
-        loaderTypeButtonGroup.add(loaderTypeQuiltRadioButton);
-        JPanel loaderTypePanel = new JPanel(new FlowLayout());
-
-        setupLoaderNoneButton(loaderTypePanel);
-        setupLoaderFabricButton(loaderTypePanel);
-        setupLoaderForgeButton(loaderTypePanel);
-        setupLoaderLegacyFabricButton(loaderTypePanel);
-        setupLoaderNeoForgeButton(loaderTypePanel);
-        setupLoaderPaperButton(loaderTypePanel);
-        setupLoaderPurpurButton(loaderTypePanel);
-        setupLoaderQuiltButton(loaderTypePanel);
-
-        mainPanel.add(loaderTypePanel, gbc);
+        setupLoaders();
+        mainPanel.add(loaderDropDown, gbc);
 
         // Loader Version
         gbc.gridx = 0;
@@ -298,7 +344,8 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
 
                 // ensures that there is a maximum width of 400 px to prevent overflow
                 loaderVersionLength = min(400, loaderVersionLength);
-                loaderVersionsDropDown.setPreferredSize(new Dimension(loaderVersionLength, 23));
+                loaderVersionsDropDown.setPreferredSize(new Dimension(loaderVersionLength,
+                    loaderVersionsDropDown.getMinimumSize().height));
 
             }
         }));
@@ -333,106 +380,58 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
             }
         }));
         mainPanel.add(loaderVersionsDropDown, gbc);
-        add(mainPanel, BorderLayout.CENTER);
+
+        page = new JPanel(new BorderLayout()) {
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Page.MAX_WIDTH, Integer.MAX_VALUE);
+            }
+        };
+        page.add(createImportPanel(), BorderLayout.NORTH);
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(0, UIConstants.SPACING_LARGE, 0, 0));
+        page.add(mainPanel, BorderLayout.CENTER);
+
+        // this layout respects the maximum width
+        JPanel space = new JPanel();
+        space.setLayout(new BoxLayout(space, BoxLayout.LINE_AXIS));
+        space.setBorder(BorderFactory.createEmptyBorder(0, 7, 8, 7));
+        space.add(page);
+        add(space, BorderLayout.CENTER);
+
+        TransferHandler dropHandler = PackImporter.createDropHandler();
+        setTransferHandler(dropHandler);
+        // a table has its own, which would refuse the files
+        minecraftVersionTable.setTransferHandler(dropHandler);
     }
 
     private void setEmpty() {
         loaderVersionsDropDown.addItem(new ComboItem<>(null, GetText.tr("Select Loader First")));
     }
 
-    private void setupLoaderQuiltButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypeQuiltSelected().subscribe(loaderTypeQuiltRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypeQuiltEnabled().subscribe(loaderTypeQuiltRadioButton::setEnabled));
-        addDisposable(viewModel.isQuiltVisible().subscribe(loaderTypeQuiltRadioButton::setVisible));
-        loaderTypeQuiltRadioButton.addActionListener((e) -> viewModel.setLoaderType(LoaderType.QUILT));
-        if (viewModel.showQuiltOption()) {
-            loaderTypePanel.add(loaderTypeQuiltRadioButton);
-        }
+    private void setupLoaders() {
+        addDisposable(viewModel.loaderTypeNoneEnabled().subscribe(loaderDropDown::setEnabled));
+        addDisposable(viewModel.loaderTypeNoneSelected().filter(it -> it).subscribe(it -> loaderDropDown.setLoader(null)));
+        addLoader(LoaderType.FABRIC, viewModel.showFabricOption(), viewModel.isFabricVisible(),
+            viewModel.loaderTypeFabricSelected());
+        addLoader(LoaderType.FORGE, viewModel.showForgeOption(), viewModel.isForgeVisible(),
+            viewModel.loaderTypeForgeSelected());
+        addLoader(LoaderType.LEGACY_FABRIC, viewModel.showLegacyFabricOption(), viewModel.isLegacyFabricVisible(),
+            viewModel.loaderTypeLegacyFabricSelected());
+        addLoader(LoaderType.NEOFORGE, viewModel.showNeoForgeOption(), viewModel.isNeoForgeVisible(),
+            viewModel.loaderTypeNeoForgeSelected());
+        addLoader(LoaderType.PAPER, viewModel.showPaperOption(), viewModel.isPaperVisible(),
+            viewModel.loaderTypePaperSelected());
+        addLoader(LoaderType.PURPUR, viewModel.showPurpurOption(), viewModel.isPurpurVisible(),
+            viewModel.loaderTypePurpurSelected());
+        addLoader(LoaderType.QUILT, viewModel.showQuiltOption(), viewModel.isQuiltVisible(),
+            viewModel.loaderTypeQuiltSelected());
     }
 
-    private void setupLoaderForgeButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypeForgeSelected().subscribe(loaderTypeForgeRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypeForgeEnabled().subscribe(loaderTypeForgeRadioButton::setEnabled));
-        addDisposable(viewModel.isForgeVisible().subscribe(loaderTypeForgeRadioButton::setVisible));
-        loaderTypeForgeRadioButton.addActionListener((e) -> viewModel.setLoaderType(LoaderType.FORGE));
-        if (viewModel.showForgeOption()) {
-            loaderTypePanel.add(loaderTypeForgeRadioButton);
+    private void addLoader(LoaderType loader, boolean isOn, Observable<Boolean> visible, Observable<Boolean> selected) {
+        if (isOn) {
+            addDisposable(visible.subscribe(it -> loaderDropDown.setOffered(loader, it)));
+            addDisposable(selected.filter(it -> it).subscribe(it -> loaderDropDown.setLoader(loader)));
         }
-    }
-
-    private void setupLoaderLegacyFabricButton(JPanel loaderTypePanel) {
-        addDisposable(
-            viewModel.loaderTypeLegacyFabricSelected().subscribe(loaderTypeLegacyFabricRadioButton::setSelected));
-        addDisposable(
-            viewModel.loaderTypeLegacyFabricEnabled().subscribe(loaderTypeLegacyFabricRadioButton::setEnabled));
-        addDisposable(viewModel.isLegacyFabricVisible().subscribe(loaderTypeLegacyFabricRadioButton::setVisible));
-        loaderTypeLegacyFabricRadioButton.addActionListener(
-            e -> viewModel.setLoaderType(
-                LoaderType.LEGACY_FABRIC));
-        if (viewModel.showLegacyFabricOption()) {
-            loaderTypePanel.add(loaderTypeLegacyFabricRadioButton);
-        }
-    }
-
-    private void setupLoaderNeoForgeButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypeNeoForgeSelected().subscribe(loaderTypeNeoForgeRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypeNeoForgeEnabled().subscribe(loaderTypeNeoForgeRadioButton::setEnabled));
-        addDisposable(viewModel.isNeoForgeVisible().subscribe(loaderTypeNeoForgeRadioButton::setVisible));
-        loaderTypeNeoForgeRadioButton.addActionListener(
-            e -> viewModel.setLoaderType(
-                LoaderType.NEOFORGE));
-        if (viewModel.showNeoForgeOption()) {
-            loaderTypePanel.add(loaderTypeNeoForgeRadioButton);
-        }
-    }
-
-    private void setupLoaderPaperButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypePaperSelected().subscribe(loaderTypePaperRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypePaperEnabled().subscribe(loaderTypePaperRadioButton::setEnabled));
-        addDisposable(viewModel.isPaperVisible().subscribe(loaderTypePaperRadioButton::setVisible));
-        loaderTypePaperRadioButton.addActionListener(
-            e -> viewModel.setLoaderType(LoaderType.PAPER));
-        // #. {0} is the name of the loader
-        loaderTypePaperRadioButton.setToolTipText(new HTMLBuilder().text(GetText.tr(
-            "{0} is a loader for servers that allow you to install and run plugins.<br/>You can't run mods with the {0} loader and can only be used on servers.",
-            "Paper")).center().build());
-        if (viewModel.showPaperOption()) {
-            loaderTypePanel.add(loaderTypePaperRadioButton);
-        }
-    }
-
-    private void setupLoaderPurpurButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypePurpurSelected().subscribe(loaderTypePurpurRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypePurpurEnabled().subscribe(loaderTypePurpurRadioButton::setEnabled));
-        addDisposable(viewModel.isPurpurVisible().subscribe(loaderTypePurpurRadioButton::setVisible));
-        loaderTypePurpurRadioButton.addActionListener(
-            e -> viewModel.setLoaderType(LoaderType.PURPUR));
-        // #. {0} is the name of the loader
-        loaderTypePurpurRadioButton.setToolTipText(new HTMLBuilder().text(GetText.tr(
-            "{0} is a loader for servers that allow you to install and run plugins.<br/>You can't run mods with the {0} loader and can only be used on servers.",
-            "Purpur")).center().build());
-        if (viewModel.showPurpurOption()) {
-            loaderTypePanel.add(loaderTypePurpurRadioButton);
-        }
-    }
-
-    private void setupLoaderFabricButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypeFabricSelected().subscribe(loaderTypeFabricRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypeFabricEnabled().subscribe(loaderTypeFabricRadioButton::setEnabled));
-        addDisposable(viewModel.isFabricVisible().subscribe(loaderTypeFabricRadioButton::setVisible));
-        loaderTypeFabricRadioButton.addActionListener(
-            e -> viewModel.setLoaderType(
-                LoaderType.FABRIC));
-        if (viewModel.showFabricOption()) {
-            loaderTypePanel.add(loaderTypeFabricRadioButton);
-        }
-    }
-
-    private void setupLoaderNoneButton(JPanel loaderTypePanel) {
-        addDisposable(viewModel.loaderTypeNoneSelected().subscribe(loaderTypeNoneRadioButton::setSelected));
-        addDisposable(viewModel.loaderTypeNoneEnabled().subscribe(loaderTypeNoneRadioButton::setEnabled));
-        loaderTypeNoneRadioButton.addActionListener((e) -> viewModel.setLoaderType(null));
-        loaderTypePanel.add(loaderTypeNoneRadioButton);
     }
 
     private void setupOldAlphasCheckbox(JPanel minecraftVersionFilterPanel) {
@@ -499,6 +498,8 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
 
         minecraftVersionTable = new JTable(minecraftVersionTableModel);
         minecraftVersionTable.getTableHeader().setReorderingAllowed(false);
+        ((JLabel) minecraftVersionTable.getTableHeader().getDefaultRenderer())
+            .setHorizontalAlignment(SwingConstants.LEADING);
         ListSelectionModel sm = minecraftVersionTable.getSelectionModel();
         sm.addListSelectionListener((e) -> {
             if (isUpdatingSelection || e.getValueIsAdjusting()) {
@@ -535,6 +536,7 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
             }
 
             for (MCVersionRow row : minecraftVersions) {
+                minecraftIcons.put(row.id, row.icon);
                 if (minecraftVersionTableModel != null) {
                     minecraftVersionTableModel.addRow(
                         new Object[] {
@@ -574,6 +576,19 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         }));
 
         TableColumnModel cm = minecraftVersionTable.getColumnModel();
+        cm.getColumn(0).setPreferredWidth(600);
+        cm.getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object id, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+                super.getTableCellRendererComponent(table, id, isSelected, hasFocus, row, column);
+                setIcon(minecraftIcons.get(id));
+                setIconTextGap(8);
+                return this;
+            }
+        });
+        cm.getColumn(1).setPreferredWidth(120);
+        cm.getColumn(2).setPreferredWidth(120);
         cm.getColumn(0).setResizable(false);
         cm.getColumn(1).setResizable(false);
         cm.getColumn(1).setMaxWidth(200);
@@ -584,7 +599,8 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
     }
 
     private void setupBottomPanel() {
-        JPanel bottomPanel = new JPanel(new FlowLayout());
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 5));
+        bottomPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, -6));
         bottomPanel.add(createServerButton);
         createServerButton.addActionListener((event) -> { // user has no instances, they may not be aware this is not
             // how to play
@@ -608,17 +624,17 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         addDisposable(viewModel.createServerEnabled().subscribe(createServerButton::setEnabled));
         bottomPanel.add(createInstanceButton);
         createInstanceButton.addActionListener((event) -> viewModel.createInstance());
-        add(bottomPanel, BorderLayout.SOUTH);
+        page.add(bottomPanel, BorderLayout.SOUTH);
     }
 
     @Override
     public String getTitle() {
-        return GetText.tr("Create Pack");
+        return GetText.tr("Add Pack");
     }
 
     @Override
     public String getAnalyticsScreenViewName() {
-        return "Create Pack";
+        return "Add Pack";
     }
 
     @Override
@@ -636,18 +652,11 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         minecraftVersionSnapshotsFilterCheckbox = new JCheckBox(getSnapshotsText());
         minecraftVersionBetasFilterCheckbox = new JCheckBox(getBetasText());
         minecraftVersionAlphasFilterCheckbox = new JCheckBox(getAlphasText());
-        loaderTypeButtonGroup = new ButtonGroup();
-        loaderTypeNoneRadioButton = new JRadioButton(getNoneText());
-        loaderTypeFabricRadioButton = new JRadioButton("Fabric");
-        loaderTypeForgeRadioButton = new JRadioButton("Forge");
-        loaderTypeLegacyFabricRadioButton = new JRadioButton("Legacy Fabric");
-        loaderTypeNeoForgeRadioButton = new JRadioButton("NeoForge");
-        loaderTypePaperRadioButton = new JRadioButton("Paper");
-        loaderTypePurpurRadioButton = new JRadioButton("Purpur");
-        loaderTypeQuiltRadioButton = new JRadioButton("Quilt");
+        loaderDropDown = new LoaderDropDown(viewModel::setLoaderType);
         loaderVersionsDropDown = new JComboBox<>();
+        loaderVersionsDropDown.setPreferredSize(loaderDropDown.getPreferredSize());
         createServerButton = new JButton(getCreateServerText());
-        createInstanceButton = new JButton(getCreateInstanceText());
+        createInstanceButton = new PrimaryButton(getCreateInstanceText());
 
         setupMainPanel();
         setupBottomPanel();
@@ -656,6 +665,7 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
     @Override
     protected void onDestroy() {
         removeAll();
+        page = null;
         nameField = null;
         descriptionField = null;
         minecraftVersionReleasesFilterCheckbox = null;
@@ -663,15 +673,7 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         minecraftVersionSnapshotsFilterCheckbox = null;
         minecraftVersionBetasFilterCheckbox = null;
         minecraftVersionAlphasFilterCheckbox = null;
-        loaderTypeButtonGroup = null;
-        loaderTypeNoneRadioButton = null;
-        loaderTypeFabricRadioButton = null;
-        loaderTypeForgeRadioButton = null;
-        loaderTypeLegacyFabricRadioButton = null;
-        loaderTypeNeoForgeRadioButton = null;
-        loaderTypePaperRadioButton = null;
-        loaderTypePurpurRadioButton = null;
-        loaderTypeQuiltRadioButton = null;
+        loaderDropDown = null;
         loaderVersionsDropDown = null;
         createServerButton = null;
         createInstanceButton = null;

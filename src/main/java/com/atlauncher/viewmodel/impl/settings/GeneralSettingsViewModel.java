@@ -35,6 +35,7 @@ import org.apache.logging.log4j.Logger;
 import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.constants.Constants;
+import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.CheckState;
 import com.atlauncher.data.Language;
 import com.atlauncher.data.LauncherTheme;
@@ -101,7 +102,7 @@ public class GeneralSettingsViewModel implements SettingsListener {
         pushSelectedTheme();
         pushDateFormat();
         pushInstanceFormat();
-        _addOnSelectedTabOnStartup.onNext(App.settings.selectedTabOnStartup);
+        _addOnSelectedTabOnStartup.onNext(UIConstants.fromSavedTab(App.settings.selectedTabOnStartup));
         pushInstanceSorting();
 
         _addOnCustomsDownloadPath.onNext(Optional.ofNullable(App.settings.customDownloadsPath)
@@ -116,6 +117,7 @@ public class GeneralSettingsViewModel implements SettingsListener {
         _rememberWindowSizePosition.onNext(App.settings.rememberWindowSizePosition);
         _useNativeFilePicker.onNext(App.settings.useNativeFilePicker);
         _useRecycleBin.onNext(App.settings.useRecycleBin);
+        enableArmSupport.onNext(App.settings.enableArmSupport);
     }
 
     /**
@@ -270,11 +272,12 @@ public class GeneralSettingsViewModel implements SettingsListener {
         SettingsManager.post();
     }
 
+    /**
+     * The position in the list, or the one after its end if it's the user's own format
+     */
     private void pushDateFormat() {
-        for (int index = 0; index < getDateFormats().length; index++) {
-            if (getDateFormats()[index].equals(App.settings.dateFormat))
-                _dateFormat.onNext(index);
-        }
+        int index = Arrays.asList(getDateFormats()).indexOf(App.settings.dateFormat);
+        _dateFormat.onNext(index == -1 ? getDateFormats().length : index);
     }
 
     /**
@@ -323,7 +326,7 @@ public class GeneralSettingsViewModel implements SettingsListener {
      * @param tab selected tab index, starting from 0
      */
     public void setSelectedTabOnStartup(int tab) {
-        App.settings.selectedTabOnStartup = tab;
+        App.settings.selectedTabOnStartup = UIConstants.toSavedTab(tab);
         SettingsManager.post();
     }
 

@@ -50,6 +50,7 @@ import com.atlauncher.data.minecraft.loaders.LoaderVersions;
 import com.atlauncher.evnt.listener.SettingsListener;
 import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
+import com.atlauncher.gui.MinecraftIcon;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
@@ -184,7 +185,7 @@ public class CreatePackViewModel implements SettingsListener, ICreatePackViewMod
 
                 return MinecraftManager.getFilteredMinecraftVersions(filtered).stream().map(it -> new MCVersionRow(
                         it.id, fmt.print(ISODateTimeFormat.dateTimeParser().parseDateTime(it.releaseTime)),
-                        it.type.toString())).collect(Collectors.toList());
+                        it.type.toString(), MinecraftIcon.of(it.type, it.releaseTime))).collect(Collectors.toList());
             }).subscribeOn(Schedulers.io());
 
     public final Observable<Boolean> releaseSelected = minecraftVersionTypeFiltersPublisher

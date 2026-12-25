@@ -17,6 +17,8 @@
  */
 package com.atlauncher.viewmodel.impl.settings;
 
+import org.mini2Dx.gettext.GetText;
+
 import com.atlauncher.App;
 import com.atlauncher.evnt.manager.SettingsManager;
 import com.atlauncher.gui.tabs.SettingsTab;
@@ -39,7 +41,7 @@ public class SettingsViewModel {
     public void save() {
         App.settings.save();
         SettingsManager.post();
-        App.TOASTER.pop("Settings Saved");
+        App.TOASTER.pop(GetText.tr("Settings saved"));
         if (modReloadRequiredRepository.getModReloadRequired()) {
             App.launcher.checkForExternalPackUpdates();
         }

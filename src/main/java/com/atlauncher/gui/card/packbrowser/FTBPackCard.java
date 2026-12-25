@@ -17,21 +17,15 @@
  */
 package com.atlauncher.gui.card.packbrowser;
 
-import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.Comparator;
 import java.util.Optional;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JEditorPane;
-import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
 import javax.swing.SwingConstants;
-import javax.swing.border.TitledBorder;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.text.html.HTMLDocument;
 
@@ -45,6 +39,8 @@ import com.atlauncher.data.ftb.FTBPackManifest;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
 import com.atlauncher.gui.components.BackgroundImageLabel;
+import com.atlauncher.gui.components.Card;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
@@ -53,15 +49,11 @@ import com.atlauncher.network.analytics.AnalyticsEvent;
 import com.atlauncher.utils.Markdown;
 import com.atlauncher.utils.OS;
 
-public class FTBPackCard extends JPanel implements RelocalizationListener {
-    private final JButton installButton = new JButton(GetText.tr("Install"));
+public class FTBPackCard extends Card implements RelocalizationListener {
+    private final JButton installButton = new PrimaryButton(GetText.tr("Install"));
     private final JButton websiteButton = new JButton(GetText.tr("Website"));
 
     public FTBPackCard(final FTBPackManifest pack) {
-        super();
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createTitledBorder(null, pack.name, TitledBorder.LEADING, TitledBorder.DEFAULT_POSITION,
-                App.THEME.getBoldFont().deriveFont(15f)));
 
         RelocalizationManager.addListener(this);
 
@@ -80,19 +72,9 @@ public class FTBPackCard extends JPanel implements RelocalizationListener {
             }
         }
 
-        JSplitPane splitter = new JSplitPane();
-
-        BackgroundImageLabel imageLabel = new BackgroundImageLabel(imageUrl, 150, 150, revision);
-        imageLabel.setPreferredSize(new Dimension(300, 150));
+        BackgroundImageLabel imageLabel = new BackgroundImageLabel(imageUrl, PICTURE_HEIGHT, PICTURE_HEIGHT, revision);
+        imageLabel.setPreferredSize(new Dimension(PICTURE_HEIGHT, PICTURE_HEIGHT));
         imageLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        splitter.setLeftComponent(imageLabel);
-
-        JPanel actionsPanel = new JPanel(new BorderLayout());
-        splitter.setRightComponent(actionsPanel);
-        splitter.setEnabled(false);
-
-        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
-        buttonsPanel.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
 
         installButton.addActionListener(e -> {
             if (AccountManager.getSelectedAccount() == null) {
@@ -109,10 +91,8 @@ public class FTBPackCard extends JPanel implements RelocalizationListener {
                 instanceInstallerDialog.setVisible(true);
             }
         });
-        buttonsPanel.add(installButton);
 
         websiteButton.addActionListener(e -> OS.openWebBrowser(pack.getWebsiteUrl()));
-        buttonsPanel.add(websiteButton);
 
         // The Feed The Beast website only displays modpacks with the 'FTB'
         // tag present, so we should hide the button for packs without the tag.
@@ -134,12 +114,8 @@ public class FTBPackCard extends JPanel implements RelocalizationListener {
             }
         });
 
-        actionsPanel.add(new JScrollPane(descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
-        actionsPanel.add(buttonsPanel, BorderLayout.SOUTH);
-        actionsPanel.setPreferredSize(new Dimension(0, 155));
-
-        add(splitter, BorderLayout.CENTER);
+        fill(title(pack.name), imageLabel, new JScrollPane(descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), buttons(installButton, websiteButton));
     }
 
     @Override

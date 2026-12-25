@@ -80,7 +80,7 @@ public class ThemesTest {
         // the logo's block has to stand out from the cubes around it
         double difference = ATLauncherLaf.contrast(defaults.getColor("Cube.block"), defaults.getColor("Cube.cubes"));
         assertTrue(difference >= 1.3, "The logo's colours have a contrast of only " + difference);
-        for (String part : new String[] { "Panel", "Button", "Button.default", "TextField", "PasswordField", "TextArea",
+        for (String part : new String[] { "Panel", "Button", "Button.default", "Button.primary", "TextField", "PasswordField", "TextArea",
             "ComboBox", "List", "Table", "ToolTip", "MenuItem" }) {
             Color background = defaults.getColor(part + ".startBackground");
             if (background == null) {
@@ -88,6 +88,14 @@ public class ThemesTest {
             }
             double contrast = ATLauncherLaf.contrast(defaults.getColor(part + ".foreground"), background);
             assertTrue(contrast >= 3, part + " text has a contrast of only " + contrast);
+        }
+        double check = ATLauncherLaf.contrast(defaults.getColor("CheckBox.icon.checkmarkColor"),
+            defaults.getColor("CheckBox.icon.selectedBackground"));
+        assertTrue(check >= 3, "The check mark has a contrast of only " + check);
+        for (String part : new String[] { "List", "Table", "MenuItem", "ComboBox" }) {
+            double contrast = ATLauncherLaf.contrast(defaults.getColor(part + ".selectionForeground"),
+                defaults.getColor(part + ".selectionBackground"));
+            assertTrue(contrast >= 3, "Selected " + part + " text has a contrast of only " + contrast);
         }
         for (String key : ATLauncherLaf.SAME_BACKGROUND_AS_PANELS) {
             assertEquals(defaults.getColor("Panel.background"), defaults.getColor(key), key);

@@ -48,8 +48,8 @@ public class BasicLauncherUiTest extends AbstractUiTest {
 
         JTabbedPaneFixture mainTabsFixture = this.frame.tabbedPane("mainTabs");
         mainTabsFixture.requireVisible();
-        mainTabsFixture.requireTitle("Create Pack", Index.atIndex(0));
-        mainTabsFixture.requireSelectedTab(Index.atIndex(2));
+        mainTabsFixture.requireTitle("Add Pack", Index.atIndex(0));
+        mainTabsFixture.requireSelectedTab(Index.atIndex(1));
 
         mainTabsFixture.selectTab("Accounts");
         Pause.pause(1, TimeUnit.SECONDS);
@@ -57,12 +57,13 @@ public class BasicLauncherUiTest extends AbstractUiTest {
         JComboBoxFixture accountsTabAccountsComboBox = this.frame.comboBox("accountsTabAccountsComboBox");
         accountsTabAccountsComboBox.requireVisible();
         accountsTabAccountsComboBox.requireItemCount(2);
-        accountsTabAccountsComboBox.requireSelection(0);
+        // shows the account in use at once
+        accountsTabAccountsComboBox.requireSelection(1);
 
         // account selector now showing
         JComboBoxFixture accountSelector = this.frame.comboBox("accountSelector");
         accountSelector.requireVisible();
-        mainTabsFixture.selectTab("Create Pack");
+        mainTabsFixture.selectTab("Add Pack");
         Pause.pause(1, TimeUnit.SECONDS);
 
         MockHelper.mockJson(mockServer, "GET", "launchermeta.mojang.com",

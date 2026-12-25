@@ -29,9 +29,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 
+import javax.swing.BorderFactory;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 
 import com.atlauncher.App;
@@ -40,21 +43,25 @@ import com.atlauncher.constants.UIConstants;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
 import com.atlauncher.evnt.manager.TabChangeManager;
+import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.gui.components.LauncherBottomBar;
 import com.atlauncher.gui.tabs.AboutTab;
-import com.atlauncher.gui.tabs.CreatePackTab;
 import com.atlauncher.gui.tabs.InstancesTab;
 import com.atlauncher.gui.tabs.PacksBrowserTab;
 import com.atlauncher.gui.tabs.ServersTab;
 import com.atlauncher.gui.tabs.SettingsTab;
 import com.atlauncher.gui.tabs.Tab;
 import com.atlauncher.gui.tabs.accounts.AccountsTab;
+import com.atlauncher.gui.tabs.skins.SkinsTab;
 import com.atlauncher.gui.tabs.tools.ToolsTab;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.network.Analytics;
+import com.atlauncher.themes.ATLauncherLaf;
+import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.MicrosoftAuthAPI;
 import com.atlauncher.utils.Utils;
+import com.formdev.flatlaf.FlatClientProperties;
 
 public final class LauncherFrame extends JFrame implements RelocalizationListener {
     public JTabbedPane tabbedPane;
@@ -149,15 +156,16 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
     private void setupTabs() {
         tabbedPane = new JTabbedPane(JTabbedPane.RIGHT);
         tabbedPane.setName("mainTabs");
-
-        PerformanceManager.start("createPackTab");
-        CreatePackTab createPackTab = new CreatePackTab();
-        this.tabs.put(UIConstants.LAUNCHER_CREATE_PACK_TAB, createPackTab);
-        PerformanceManager.end("createPackTab");
+        tabbedPane.putClientProperty(FlatClientProperties.STYLE_CLASS, "navigation");
+        JLabel logo = createLogo();
+        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_LEADING_COMPONENT, logo);
+        // the tabs alone decide the width otherwise, and cut off our name
+        tabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_MINIMUM_TAB_WIDTH,
+            logo.getPreferredSize().width);
 
         PerformanceManager.start("packsBrowserTab");
         PacksBrowserTab packsBrowserTab = new PacksBrowserTab();
-        this.tabs.put(UIConstants.LAUNCHER_PACKS_TAB, packsBrowserTab);
+        this.tabs.put(UIConstants.LAUNCHER_CREATE_PACK_TAB, packsBrowserTab);
         App.launcher.setPacksBrowserPanel(packsBrowserTab);
         PerformanceManager.end("packsBrowserTab");
 
@@ -175,6 +183,11 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
         AccountsTab accountsTab = new AccountsTab();
         this.tabs.put(UIConstants.LAUNCHER_ACCOUNTS_TAB, accountsTab);
         PerformanceManager.end("accountsTab");
+
+        PerformanceManager.start("skinsTab");
+        SkinsTab skinsTab = new SkinsTab();
+        this.tabs.put(UIConstants.LAUNCHER_SKINS_TAB, skinsTab);
+        PerformanceManager.end("skinsTab");
 
         PerformanceManager.start("toolsTab");
         ToolsTab toolsTab = new ToolsTab();
@@ -196,13 +209,27 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
             this.tabbedPane.addTab(tab.getTitle(), (JPanel) tab);
         }
         tabbedPane.setOpaque(true);
-        tabbedPane.setSelectedIndex(App.settings.selectedTabOnStartup);
+        tabbedPane.setSelectedIndex(UIConstants.fromSavedTab(App.settings.selectedTabOnStartup));
         TabChangeManager.post(tabbedPane.getSelectedIndex());
 
         tabbedPane.addChangeListener(e -> {
             Analytics.sendScreenView(((Tab) tabbedPane.getSelectedComponent()).getAnalyticsScreenViewName());
             TabChangeManager.post(tabbedPane.getSelectedIndex());
         });
+    }
+
+    /**
+     * Our logo above the tabs, like in the header of the website
+     */
+    private static JLabel createLogo() {
+        JLabel logo = new JLabel("Kobyte", Cube.getIcon(40), SwingConstants.LEADING);
+        logo.setFont(App.THEME.getTabFont().deriveFont(ATLauncherLaf.LOGO_SIZE));
+        logo.setIconTextGap(8);
+        logo.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        logo.setOpaque(true);
+        logo.putClientProperty(FlatClientProperties.STYLE, "background: $Navigation.background");
+        ThemeManager.addListener(() -> logo.setIcon(Cube.getIcon(40)));
+        return logo;
     }
 
     @Override
