@@ -1,7 +1,9 @@
 <h1 align="center">
   <a href="https://kobyte.master3307.org"><picture>
-    <source media="(prefers-color-scheme: light)" srcset=".github/logo-light.svg">
-    <img src=".github/logo-dark.svg" alt="Kobyte Launcher" width="480">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="website/public/brand/logo-light.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="website/public/brand/logo-light-build.svg">
+    <img src="website/public/brand/logo-dark-build.svg" alt="Kobyte Launcher" width="480">
   </picture></a>
 </h1>
 
@@ -70,8 +72,7 @@ There is no tracking. Crash reports are off unless you turn them on in the setti
 
 <h2>📜・License</h2>
 
-This work is licensed under the GNU General Public License v3.0. To view a copy of this license, visit
-<http://www.gnu.org/licenses/gpl-3.0.txt>.
+This work is licensed under the [GNU General Public License v3.0](LICENSE).
 
 The original code is copyright ATLauncher and its contributors. If you share a changed version, you must share its source
 code under the same license.
