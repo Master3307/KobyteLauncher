@@ -110,7 +110,7 @@ export function renderPage(page: Page, template: string) {
   // Replacer functions, so a "$" in the text is not read as a replacement pattern.
   return template
     .replace('<html lang="en">', () => `<html lang="${lang}">`)
-    .replace('<!--search-->', () => searchTags(page))
+    .replace('<!--search-->', () => `<link rel="manifest" href="/manifest-${lang}.json" />\n    ${searchTags(page)}`)
     .replaceAll('<!--title-->', () => title)
     .replaceAll('<!--description-->', () => description)
     .replace('<!--url-->', () => siteUrl + path)

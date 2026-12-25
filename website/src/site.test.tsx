@@ -121,6 +121,32 @@ describe('pages', () => {
   });
 
   it('only mix colours while the orange block rises, or browsers go through black', () => {
+  it('can be installed as an app, in both languages', () => {
+    for (const lang of ['en', 'de'] as const) {
+      const app = JSON.parse(readFileSync(`public/manifest-${lang}.json`, 'utf8'));
+      const home = pages.find((page) => page.lang === lang && page.basePath === '/')!;
+      // the launcher is "Kobyte Launcher" and the Android app "Kobyte", and all three can be on one device
+      expect(app.name).toBe('Kobyte Web');
+      expect(renderPage(home, readFileSync('index.html', 'utf8'))).toContain(`href="/manifest-${lang}.json"`);
+      for (const url of [app.start_url, ...app.shortcuts.map((shortcut: { url: string }) => shortcut.url)])
+        expect(findPage(url)?.lang, url).toBe(lang);
+      for (const { src, sizes } of [...app.icons, ...app.screenshots]) {
+        const png = readFileSync(`public${src}`);
+        expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, src).toBe(sizes);
+      }
+    }
+  });
+
+  it('get a new date in the sitemap only when their text changes', () => {
+    const oldPage =
+      '<title>T</title><meta name="description" content="D" /><script src="menu.js"></script><main id="x"><p>Old</p></main>';
+    const last = { html: oldPage, sitemap: sitemap({ '/de': '2026-01-02', '/de/terms': '2026-01-03' }) };
+    expect(lastChange('/de', oldPage.replace('menu.js', 'other.js'), last, '2026-05-05')).toBe('2026-01-02');
+    expect(lastChange('/de', oldPage.replace('Old', 'New'), last, '2026-05-05')).toBe('2026-05-05');
+    expect(lastChange('/de', oldPage.replace('"D"', '"E"'), last, '2026-05-05')).toBe('2026-05-05');
+    expect(lastChange('/support', oldPage, last, '2026-05-05')).toBe('2026-05-05');
+  });
+
     const css = readFileSync('src/components/BlockShow.css', 'utf8');
     const rise = css.split('@keyframes colour-block {')[1]!.split('@keyframes')[0]!;
     expect(rise).toContain('100% {');

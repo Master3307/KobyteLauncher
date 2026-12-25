@@ -20,6 +20,9 @@ pnpm check:live # fails while the privacy page still has open points
   never connect to Discord. It changes on the website with the next build
 - Picture for shared links: `social-card.html`, saved as `public/hotlink-ok/social-en.png` and `social-de.png` (see below).
   Cloudflare lets other websites show pictures only from a folder with this name
+- Installing the website as an app: `public/manifest-en.json` and `manifest-de.json`. No service worker, because browsers no
+  longer need one and it could show old pages. Its name and light cube differ from the launcher and the Android app, so people
+  can have all of them. The pictures `app-wide` and `app-narrow` are screenshots of the home page.
 - Search engines: the tags and `sitemap.xml` come from the page list in `src/render.tsx` at every build, so new pages are in it by
   themselves
 - Brand page: `src/pages/Brand.tsx`. Its files in `public/brand` and the list `src/brand.json` are made by
