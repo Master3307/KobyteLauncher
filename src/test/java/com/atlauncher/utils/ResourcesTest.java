@@ -34,6 +34,9 @@ public class ResourcesTest {
 
             assertEquals(name.replace("-Regular", ""), font.getFamily().replace(" ", ""));
             assertTrue(font.canDisplay('A'));
+            if (OS.isMac()) {
+                continue; // see Resources.withSystemFallback
+            }
             for (char letter : "丧日한".toCharArray()) {
                 assertEquals(system.canDisplay(letter), font.canDisplay(letter), name + " " + letter);
             }

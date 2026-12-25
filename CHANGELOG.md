@@ -14,7 +14,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 ### Fixes
 - When an instance becomes corrupt, attempt to recover it on launch [#878]
 - Issue where Create Pack sometimes opened without a chosen version, so nothing could be created
-- Show Chinese, Japanese and Korean text instead of empty boxes
+- Show Chinese, Japanese and Korean text instead of empty boxes on Windows and Linux
 - Filters on the Packs page also work when changed while the list is still loading
 - Issue where no thumbnail url is coming through for a pack causing an error to be thrown
 - Lower memory usage in a bunch of places, reducing overall memory use by up to 89% [#623]
