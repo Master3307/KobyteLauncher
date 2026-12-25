@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ProcessorCacheTest {
     @TempDir Path dir;
+
+    @BeforeEach void useRealPath() throws IOException {
+        // the temp folder can be a short name on Windows and a link on macOS
+        dir = dir.toRealPath();
+    }
+
     private static final String TOOL = "net.neoforged.installertools:jarsplitter:2.1.2";
     private static final List<String> SPLIT = Arrays.asList("--input", "{MINECRAFT_JAR}", "--slim",
             "{MC_SLIM}", "--extra", "{MC_EXTRA}", "--srg", "{MERGED_MAPPINGS}");
