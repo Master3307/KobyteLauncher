@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { released, siteUrl } from './config';
 import { docs } from './docs';
 import { DocsPage } from './docs/DocsPage';
+import { Brand } from './pages/Brand';
 import { Download } from './pages/Download';
 import { Home } from './pages/Home';
 import { MyKobyte } from './pages/MyKobyte';
@@ -21,6 +22,7 @@ const contents = [
   { path: '/privacy', meta: 'privacy', en: Privacy, de: PrivacyDe },
   { path: '/support', meta: 'support', en: Support, de: SupportDe },
   { path: '/terms', meta: 'terms', en: Terms, de: Terms },
+  { path: '/brand', meta: 'brand', en: Brand, de: Brand },
   { path: '/404', meta: 'notFound', en: NotFound, de: NotFound },
 ] as const;
 

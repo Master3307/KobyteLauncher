@@ -13,6 +13,9 @@
     if (choice) document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
     else delete document.documentElement.dataset.theme;
     document.querySelector('.theme-switch')?.setAttribute('aria-checked', isDark());
+    // the pictures of the brand page start in the same look
+    const look = document.getElementById(isDark() ? 'look-dark' : 'look-light');
+    if (look) look.checked = true;
   };
   show();
 

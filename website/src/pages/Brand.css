@@ -1,0 +1,237 @@
+.brand {
+  padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+
+  h2 {
+    margin-block: 3.5rem 1rem;
+  }
+  .lead,
+  .in-short,
+  section > p {
+    max-inline-size: 44rem;
+  }
+  .in-short p:last-child {
+    margin-block-end: 0;
+  }
+  .in-short p:first-child {
+    margin-block-start: 0;
+  }
+}
+
+/* Every version is in the page. These hide the ones that are not chosen. */
+.brand:has(#look-dark:checked) .version:not([data-look='dark']),
+.brand:has(#look-light:checked) .version:not([data-look='light']),
+.brand:has(#motion-still:checked) .version:not([data-motion~='still']),
+.brand:has(#motion-float:checked) .version:not([data-motion~='float']),
+.brand:has(#motion-build:checked) .version:not([data-motion~='build']),
+.styled:has(#style-normal:checked) .version:not([data-style~='normal']),
+.styled:has(#style-blurred:checked) .version:not([data-style~='blurred']),
+.styled:has(#style-plain:checked) .version:not([data-style~='plain']),
+.styled:has(#style-nologo:checked) .version:not([data-style~='nologo']),
+.styled:has(#style-minimal:checked) .version:not([data-style~='minimal']) {
+  display: none;
+}
+
+.switches {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin-block-start: 2rem;
+  padding-block: 0.75rem;
+  background: var(--page);
+}
+.switch {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+  > div {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: var(--sunken);
+  }
+  label {
+    position: relative;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+    user-select: none;
+
+    &:has(:checked) {
+      background: var(--accent);
+      color: #000000;
+      font-weight: 700;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--link);
+      outline-offset: 2px;
+    }
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+/* the chosen one is also visible where the system replaces all colours */
+@media (forced-colors: active) {
+  .switch label:has(:checked) {
+    outline: 3px solid;
+  }
+}
+
+.brand-items {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2.5rem 1.5rem;
+  align-items: start;
+  margin-block-start: 1.5rem;
+}
+.brand-item {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+
+  figcaption {
+    order: -1;
+    margin-block-end: 0.6rem;
+  }
+  h3,
+  p {
+    margin: 0;
+  }
+  figcaption p,
+  .dimensions {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .stage {
+    display: grid;
+    overflow: hidden;
+    outline: 1px solid light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 12%));
+    outline-offset: -1px;
+    box-sizing: content-box;
+  }
+  /* what the pictures are made for */
+  .version[data-look='dark'] .stage {
+    background: #1c1c1c;
+  }
+  .version[data-look='light'] .stage {
+    background: #e6e6e6;
+  }
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    object-fit: contain;
+  }
+  .files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0.4rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+      margin: 0;
+    }
+    a {
+      display: block;
+      padding: 0.3rem 0.7rem;
+      background: var(--raised);
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: none;
+
+      &:hover {
+        background: var(--accent);
+        color: #000000;
+      }
+    }
+    small {
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+  }
+}
+.brand-logo {
+  grid-column: span 4;
+}
+.brand-card,
+.brand-preview,
+.brand-preview-de {
+  grid-column: span 3;
+}
+.brand-splash {
+  grid-column: span 4;
+}
+.brand-hero {
+  grid-column: 1 / -1;
+}
+.brand-installer .stage {
+  max-inline-size: 11rem;
+}
+.brand-logo .stage,
+.brand-logo-stacked .stage,
+.brand-logo-plain .stage {
+  padding: 1.25rem;
+}
+
+.colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  span {
+    display: block;
+    inline-size: 7rem;
+    block-size: 4rem;
+    outline: 1px solid light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 12%));
+    outline-offset: -1px;
+  }
+}
+
+@media (width < 56rem) {
+  .brand-item {
+    grid-column: span 3;
+  }
+  .brand-logo,
+  .brand-splash,
+  .brand-hero {
+    grid-column: 1 / -1;
+  }
+}
+@media (width < 40rem) {
+  .brand-item {
+    grid-column: 1 / -1;
+  }
+  .switches {
+    gap: 0.35rem 1rem;
+    padding-block: 0.4rem;
+  }
+  .switch label {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.9375rem;
+  }
+}
+/* on a phone held sideways it would take most of the screen */
+@media (height < 30rem) {
+  .switches {
+    position: static;
+  }
+}

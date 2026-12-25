@@ -16,7 +16,7 @@ describe('pages', () => {
     expect(page.match(/<h1/g)).toHaveLength(1);
     expect(page).toContain('NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT');
     expect(page).toContain(`href="mailto:${contactEmail}"`);
-    for (const [, target] of page.matchAll(/href="(\/[^"]*)"/g)) expect(findPage(target!), target).toBeDefined();
+    for (const [, target] of page.matchAll(/href="(\/[^"]*)"/g)) expect(findPage(target!) ?? existsSync(`public${target}`), target).toBeTruthy();
     for (const [, id] of page.matchAll(/href="#([^"]*)"/g)) expect(page).toContain(`id="${id}"`);
   });
 
@@ -40,6 +40,19 @@ describe('pages', () => {
   it('draw the ground around the logo on the home page only', () => {
     for (const path of ['/', '/de']) expect(html(path).match(/class="(pit|floor|step|hill|peak|left|right)" d="(M-?\d+ -?\d+l1 -?1v\d+l-1 -?1z)+"/g)).toHaveLength(7);
     expect(html('/docs')).not.toContain('block-field');
+  });
+
+  it('offer every brand picture in all looks and movements, and show one of them for each choice', () => {
+    const versions = [...html('/brand').matchAll(/<figure class="brand-item brand-([\w-]+)">(.*?)<\/figure>/gs)].map(([, item, content]) => ({
+      item,
+      all: [...content!.matchAll(/data-look="(.*?)" data-motion="(.*?)" data-style="(.*?)"/g)].map(([, ...choice]) => choice.map((values) => values!.split(' '))),
+    }));
+    expect(versions).toHaveLength(15);
+    for (const { item, all } of versions)
+      for (const look of ['dark', 'light'])
+        for (const motion of ['still', 'float', 'build'])
+          for (const style of ['normal', 'blurred', 'plain', 'nologo', 'minimal'])
+            expect(all.filter(([a, b, c]) => a!.includes(look) && b!.includes(motion) && c!.includes(style)), `${item} ${look} ${motion} ${style}`).toHaveLength(1);
   });
 
   it('say which language they are in', () => {
