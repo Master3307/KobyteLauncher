@@ -85,7 +85,7 @@ public class ModrinthProject {
     @SerializedName("donation_urls")
     public List<ModrinthDonationUrl> donationUrls;
 
-    // TODO: what is this?
+    // pictures of the project, as objects with url, title, description and more
     public List<Object> gallery;
 
     public AnalyticsEvent getAnalyticsEventForAdded(ModrinthVersion version) {

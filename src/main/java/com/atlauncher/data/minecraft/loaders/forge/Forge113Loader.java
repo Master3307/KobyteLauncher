@@ -17,7 +17,6 @@
  */
 package com.atlauncher.data.minecraft.loaders.forge;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -65,14 +64,12 @@ public class Forge113Loader extends ForgeLoader {
         version.libraries.forEach(library -> {
             // copy over any local files from the loader zip file
             if (library.name.equalsIgnoreCase(installProfile.path)) {
-                FileUtils.copyFile(new File(tempDir, "maven/" + library.downloads.artifact.path).toPath(),
+                FileUtils.copyFile(tempDir.resolve("maven/" + library.downloads.artifact.path),
                         FileSystem.LIBRARIES.resolve(library.downloads.artifact.path), true);
 
                 FileUtils.copyFile(
-                        new File(tempDir,
-                                "maven/" + library.downloads.artifact.path.substring(0,
-                                        library.downloads.artifact.path.lastIndexOf(".jar")) + "-universal.jar")
-                                                .toPath(),
+                        tempDir.resolve("maven/" + library.downloads.artifact.path.substring(0,
+                                library.downloads.artifact.path.lastIndexOf(".jar")) + "-universal.jar"),
                         FileSystem.LIBRARIES.resolve(library.downloads.artifact.path.substring(0,
                                 library.downloads.artifact.path.lastIndexOf(".jar")) + "-universal.jar"),
                         true);
@@ -84,7 +81,7 @@ public class Forge113Loader extends ForgeLoader {
         Version version = null;
 
         try (InputStreamReader fileReader = new InputStreamReader(
-                Files.newInputStream(this.tempDir.toPath().resolve("version.json")), StandardCharsets.UTF_8)) {
+                Files.newInputStream(this.tempDir.resolve("version.json")), StandardCharsets.UTF_8)) {
             version = Gsons.DEFAULT.fromJson(fileReader, Version.class);
         } catch (JsonSyntaxException | JsonIOException | IOException e) {
             LogManager.logStackTrace(e);
@@ -100,7 +97,7 @@ public class Forge113Loader extends ForgeLoader {
         ProcessorCache.install(() -> installProfile.processors.forEach(processor -> {
             if (!instanceInstaller.isCancelled()) {
                 try {
-                    processor.process(installProfile, this.tempDir, instanceInstaller);
+                    processor.process(installProfile, this.tempDir.toFile(), instanceInstaller);
                 } catch (IOException e) {
                     LogManager.logStackTrace(e);
                     LogManager.error("Failed to process processor with jar " + processor.getJar());

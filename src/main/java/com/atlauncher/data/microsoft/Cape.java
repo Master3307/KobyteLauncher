@@ -17,7 +17,12 @@
  */
 package com.atlauncher.data.microsoft;
 
-// TODO: I dunno what this looks like right now
+/**
+ * A cape of the player, as Minecraft's profile API sends it. The state is ACTIVE for the one that is worn.
+ */
 public class Cape {
     public String id;
+    public String state;
+    public String url;
+    public String alias;
 }

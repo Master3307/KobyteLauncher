@@ -58,9 +58,9 @@ public class ForgeLoader implements Loader {
     protected String installerSha1;
     protected String minecraft;
     /**
-     * TODO Replace with Path. No usages of file methods used.
+     * Where Forge's installer is unpacked.
      */
-    protected File tempDir;
+    protected Path tempDir;
     protected InstanceInstaller instanceInstaller;
     protected Path installerPath;
 
@@ -68,7 +68,7 @@ public class ForgeLoader implements Loader {
     public void set(Map<String, Object> metadata, File tempDir, InstanceInstaller instanceInstaller,
             LoaderVersion versionOverride) {
         this.minecraft = (String) metadata.get("minecraft");
-        this.tempDir = tempDir;
+        this.tempDir = tempDir.toPath();
         this.instanceInstaller = instanceInstaller;
 
         if (versionOverride != null) {
@@ -169,7 +169,7 @@ public class ForgeLoader implements Loader {
         OkHttpClient httpClient = Network.createProgressClient(instanceInstaller);
 
         Download download = Download.build().setUrl(this.installerUrl).downloadTo(installerPath)
-                .withInstanceInstaller(instanceInstaller).withHttpClient(httpClient).unzipTo(this.tempDir.toPath());
+                .withInstanceInstaller(instanceInstaller).withHttpClient(httpClient).unzipTo(this.tempDir);
 
         if (installerSize != null) {
             download = download.size(this.installerSize);
@@ -199,7 +199,7 @@ public class ForgeLoader implements Loader {
             getLibraries().forEach(library -> {
                 // copy over any local files from the loader zip file
                 if (library.name.equalsIgnoreCase(installProfile.path)) {
-                    FileUtils.copyFile(new File(tempDir, "maven/" + library.downloads.artifact.path).toPath(),
+                    FileUtils.copyFile(tempDir.resolve("maven/" + library.downloads.artifact.path),
                             FileSystem.LIBRARIES.resolve(library.downloads.artifact.path), true);
                 }
             });
@@ -208,7 +208,7 @@ public class ForgeLoader implements Loader {
                 // copy over any local files from the loader zip file
                 if (installProfile.install != null && installProfile.install.filePath != null
                         && library.name.equalsIgnoreCase(installProfile.install.path)) {
-                    FileUtils.copyFile(new File(tempDir, installProfile.install.filePath).toPath(),
+                    FileUtils.copyFile(tempDir.resolve(installProfile.install.filePath),
                             FileSystem.LIBRARIES.resolve(library.downloads.artifact.path), true);
                 }
             });
@@ -219,7 +219,7 @@ public class ForgeLoader implements Loader {
         ForgeInstallProfile installProfile = null;
 
         try (InputStreamReader fileReader = new InputStreamReader(
-                Files.newInputStream(new File(this.tempDir, "install_profile.json").toPath()),
+                Files.newInputStream(this.tempDir.resolve("install_profile.json")),
                 StandardCharsets.UTF_8)) {
             installProfile = Gsons.DEFAULT.fromJson(fileReader, ForgeInstallProfile.class);
         } catch (Throwable e) {
@@ -237,7 +237,7 @@ public class ForgeLoader implements Loader {
         ForgeInstallProfile versionInfo = null;
 
         try (InputStreamReader fileReader = new InputStreamReader(
-                Files.newInputStream(new File(this.tempDir, "version.json").toPath()), StandardCharsets.UTF_8)) {
+                Files.newInputStream(this.tempDir.resolve("version.json")), StandardCharsets.UTF_8)) {
             versionInfo = Gsons.DEFAULT.fromJson(fileReader, ForgeInstallProfile.class);
         } catch (Throwable e) {
             LogManager.logStackTrace(e);

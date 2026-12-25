@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Map;
 
 import com.atlauncher.App;
@@ -36,107 +37,21 @@ public class ConfigManager {
 
     /**
      * Gets a config item. Use dot notation to get an item from the config
-     * ("loaders.fabric.enabled").
-     *
-     * TODO: make this not shit. It's pretty shit
+     * ("loaders.fabric.enabled"). The overrides from the command line come first.
      */
+    @SuppressWarnings("unchecked")
     public static <T> T getConfigItem(String key, T defaultValue) {
-        if (hasConfigItem(key, Data.CONFIG_OVERRIDES)) {
-            return getConfigItem(key, defaultValue, Data.CONFIG_OVERRIDES);
-        }
+        for (Object value : Arrays.asList(Data.CONFIG_OVERRIDES, Data.CONFIG)) {
+            for (String part : key.split("\\.")) {
+                value = value instanceof Map ? ((Map<String, Object>) value).get(part) : null;
+            }
 
-        if (hasConfigItem(key, Data.CONFIG)) {
-            return getConfigItem(key, defaultValue, Data.CONFIG);
+            if (value != null) {
+                return (T) value;
+            }
         }
 
         return defaultValue;
-    }
-
-    private static boolean hasConfigItem(String key, Map<String, Object> source) {
-        if (source == null) {
-            return false;
-        }
-
-        try {
-            String[] keyParts = key.split("\\.");
-
-            if (source == null) {
-                return false;
-            }
-
-            if (keyParts.length == 1) {
-                return source.containsKey(keyParts[0]);
-            }
-
-            Map<String, Object> secondLevel = (Map<String, Object>) source.get(keyParts[0]);
-
-            if (secondLevel == null) {
-                return false;
-            }
-
-            if (keyParts.length == 2) {
-                return secondLevel.containsKey(keyParts[1]);
-            }
-
-            Map<String, Object> thirdLevel = (Map<String, Object>) secondLevel.get(keyParts[1]);
-
-            if (thirdLevel == null) {
-                return false;
-            }
-            return thirdLevel.containsKey(keyParts[2]);
-        } catch (Throwable t) {
-            LogManager.logStackTrace(String.format("Error checking if config value for key '%s' exists", key), t);
-            return false;
-        }
-    }
-
-    private static <T> T getConfigItem(String key, T defaultValue, Map<String, Object> source) {
-        if (source == null) {
-            return defaultValue;
-        }
-
-        try {
-            String[] keyParts = key.split("\\.");
-
-            Object data = source.get(keyParts[0]);
-
-            if (keyParts.length == 1) {
-                if (data == null) {
-                    return defaultValue;
-                }
-
-                return (T) data;
-            }
-
-            Map<String, Object> secondLevel = (Map<String, Object>) data;
-
-            if (secondLevel == null) {
-                return defaultValue;
-            }
-
-            if (keyParts.length == 2) {
-                if (!secondLevel.containsKey(keyParts[1])) {
-                    return defaultValue;
-                }
-
-                return (T) secondLevel.get(keyParts[1]);
-            }
-
-            Map<String, Object> thirdLevel = (Map<String, Object>) secondLevel.get(keyParts[1]);
-
-            if (thirdLevel == null) {
-                return defaultValue;
-            }
-
-            if (!thirdLevel.containsKey(keyParts[2])) {
-                return defaultValue;
-            }
-
-            return (T) thirdLevel.get(keyParts[2]);
-        } catch (Throwable t) {
-            LogManager.logStackTrace(String.format("Error loading config value for key '%s'", key), t);
-            return defaultValue;
-        }
     }
 
     /**

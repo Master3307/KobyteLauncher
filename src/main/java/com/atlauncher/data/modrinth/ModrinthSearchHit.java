@@ -57,6 +57,6 @@ public class ModrinthSearchHit {
     @SerializedName("server_side")
     public ModrinthSide serverSide;
 
-    // TODO: what is this?
-    public List<Object> gallery;
+    // addresses of pictures of the project
+    public List<String> gallery;
 }

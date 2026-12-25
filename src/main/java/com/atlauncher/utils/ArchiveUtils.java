@@ -209,9 +209,6 @@ public class ArchiveUtils {
                     + pathToCompress.toAbsolutePath());
         }
 
-        // TODO, It seems that exports currently do not use dbus for dir sel,
-        // it would be optimal to be aware the below line will cause problems
-        // once dbus is setup for export as well
         try (OutputStream os = Files.newOutputStream(archivePath);
              ArchiveOutputStream aos = new ArchiveStreamFactory().createArchiveOutputStream("ZIP", os)) {
 

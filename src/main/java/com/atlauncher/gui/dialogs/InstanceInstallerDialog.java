@@ -648,7 +648,7 @@ public class InstanceInstallerDialog extends JDialog {
         pack = new Pack();
         pack.name = modrinthProject.title;
 
-        // pack.externalId = modrinthProject.id; // TODO: Fuck me we got a String here
+        // externalId only fits numbers, so the id stays in modrinthProject
         pack.description = modrinthProject.description;
         pack.websiteURL = String.format("https://modrinth.com/modpack/%s", modrinthProject.slug);
         pack.modrinthProject = modrinthProject;
