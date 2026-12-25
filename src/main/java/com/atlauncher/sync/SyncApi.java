@@ -1,0 +1,248 @@
+/*
+ * ATLauncher - https://github.com/ATLauncher/ATLauncher
+ * Copyright (C) 2013-2022 ATLauncher
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.atlauncher.sync;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.channels.FileChannel;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+
+import org.mini2Dx.gettext.GetText;
+
+import com.atlauncher.Gsons;
+import com.atlauncher.Network;
+import com.atlauncher.constants.Constants;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+
+import okhttp3.HttpUrl;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okio.BufferedSink;
+
+/**
+ * Talks to server/sync.mjs.
+ */
+public final class SyncApi implements SyncStorage {
+    public static final class Account {
+        public String id;
+        public long quota;
+        public long used;
+        public List<Device> devices;
+    }
+
+    public static final class Device {
+        public String id;
+        public String name;
+        public long seen;
+        public boolean current;
+    }
+
+    /**
+     * What the server answers when this computer gets connected.
+     */
+    public static final class Connection {
+        public String token;
+        public String recoveryKey;
+    }
+
+    private static final class Files {
+        List<StoredFile> files;
+    }
+
+    /**
+     * The message is made for the user.
+     */
+    public static final class SyncException extends IOException {
+        public final String error;
+
+        SyncException(String error, String message) {
+            super(message);
+            this.error = error;
+        }
+
+        /**
+         * @return if this computer was removed on another one, or everything was deleted
+         */
+        public boolean isSignedOut() {
+            return "signed-out".equals(error);
+        }
+
+        /**
+         * @return if other files can still be synced
+         */
+        boolean isAboutOneFile() {
+            return Arrays.asList("bad-path", "secret", "program", "too-large", "not-found").contains(error);
+        }
+    }
+
+    private final String token;
+
+    public SyncApi(String token) {
+        this.token = token;
+    }
+
+    public static Connection createAccount(String device) throws IOException {
+        return new SyncApi(null).post("account", Connection.class, "device", device);
+    }
+
+    public static Connection recover(String recoveryKey, String device) throws IOException {
+        return new SyncApi(null).post("recover", Connection.class, "recoveryKey", recoveryKey, "device", device);
+    }
+
+    public static Connection useLinkCode(String code, String device) throws IOException {
+        return new SyncApi(null).post("link/use", Connection.class, "code", code, "device", device);
+    }
+
+    public Account getAccount() throws IOException {
+        return read(request("account").build(), Account.class);
+    }
+
+    public String createLinkCode() throws IOException {
+        return post("link", JsonObject.class).get("code").getAsString();
+    }
+
+    public void removeDevice(String id) throws IOException {
+        read(request("devices/" + id).delete().build(), JsonObject.class);
+    }
+
+    public void deleteEverything() throws IOException {
+        post("delete", JsonObject.class, "confirm", "DELETE");
+    }
+
+    @Override
+    public List<StoredFile> list() throws IOException {
+        return read(request("files").build(), Files.class).files;
+    }
+
+    @Override
+    public void put(String path, Path file, long offset, long size) throws IOException {
+        RequestBody body = new RequestBody() {
+            @Override
+            public MediaType contentType() {
+                return MediaType.get("application/octet-stream");
+            }
+
+            @Override
+            public long contentLength() {
+                return size;
+            }
+
+            @Override
+            public void writeTo(BufferedSink sink) throws IOException {
+                try (FileChannel channel = FileChannel.open(file)) {
+                    long sent = 0;
+                    while (sent < size) {
+                        long now = channel.transferTo(offset + sent, Math.min(size - sent, 1 << 20), sink);
+                        if (now <= 0) {
+                            throw new IOException(file + " got smaller while it was uploaded");
+                        }
+                        sent += now;
+                    }
+                }
+            }
+        };
+
+        read(request("files/" + path).put(body).build(), JsonObject.class);
+    }
+
+    @Override
+    public void get(String path, OutputStream out) throws IOException {
+        try (Response response = send(request("files/" + path).build()); ResponseBody body = response.body()) {
+            byte[] buffer = new byte[1 << 16];
+            int length;
+            while ((length = body.byteStream().read(buffer)) != -1) {
+                out.write(buffer, 0, length);
+            }
+        }
+    }
+
+    @Override
+    public void delete(String path) throws IOException {
+        read(request("files/" + path).delete().build(), JsonObject.class);
+    }
+
+    private Request.Builder request(String path) {
+        // encodes the path once more, which the server undoes
+        Request.Builder request = new Request.Builder()
+            .url(HttpUrl.get(Constants.getSyncServer()).newBuilder().addPathSegments(path).build());
+
+        return token == null ? request : request.header("Authorization", "Bearer " + token);
+    }
+
+    private <T> T post(String path, Class<T> type, String... values) throws IOException {
+        JsonObject body = new JsonObject();
+        for (int i = 0; i < values.length; i += 2) {
+            body.addProperty(values[i], values[i + 1]);
+        }
+
+        return read(request(path).post(RequestBody.create(body.toString(), MediaType.get("application/json")))
+            .build(), type);
+    }
+
+    private static <T> T read(Request request, Class<T> type) throws IOException {
+        try (Response response = send(request)) {
+            return Gsons.DEFAULT.fromJson(response.body().charStream(), type);
+        } catch (JsonParseException e) {
+            throw new IOException(e);
+        }
+    }
+
+    private static Response send(Request request) throws IOException {
+        Response response = Network.CLIENT.newCall(request).execute();
+
+        if (response.isSuccessful()) {
+            return response;
+        }
+
+        try (ResponseBody body = response.body()) {
+            JsonObject answer = Gsons.DEFAULT.fromJson(body.string(), JsonObject.class);
+            String error = answer.get("error").getAsString();
+            throw new SyncException(error, explain(error, answer.get("message").getAsString()));
+        } catch (JsonParseException | NullPointerException e) {
+            // not from the sync server itself, but from the web server in front of it
+            throw new SyncException("closed", response.code() == 403 ? GetText.tr("Sync isn't open yet.")
+                : GetText.tr("The sync server can't be reached at the moment. Please try again later."));
+        }
+    }
+
+    private static String explain(String error, String message) {
+        switch (error) {
+            case "wrong-key":
+                return GetText.tr("This recovery key is wrong.");
+            case "wrong-code":
+                return GetText.tr("This code is wrong or too old.");
+            case "too-many":
+                return GetText.tr("Too many tries. Please wait a while.");
+            case "full":
+                return GetText.tr("Your storage is full. Delete something or sync less.");
+            case "no-places":
+            case "server-full":
+                return GetText.tr("The server has no space left at the moment.");
+            case "signed-out":
+                return GetText.tr("This computer is no longer connected.");
+            default:
+                return message;
+        }
+    }
+}

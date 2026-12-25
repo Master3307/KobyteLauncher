@@ -72,6 +72,7 @@ public final class FileSystem {
 
     public static final Path LAUNCHER_CONFIG = CONFIGS.resolve(Constants.LAUNCHER_ID + ".conf");
     public static final Path SETTINGS = CONFIGS.resolve(Constants.LAUNCHER_ID + ".json");
+    public static final Path SYNC = CONFIGS.resolve("sync.json");
     public static final Path ACCOUNTS = CONFIGS.resolve("accounts.json");
 
     /**

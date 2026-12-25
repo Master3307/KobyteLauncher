@@ -82,6 +82,10 @@ public class Constants {
     public static String DOWNLOAD_SERVER = DEFAULT_BASE_CDN_PROTOCOL + DEFAULT_BASE_CDN_DOMAIN + BASE_CDN_PATH;
     public static String DOWNLOAD_HOST = DEFAULT_BASE_CDN_DOMAIN;
 
+    public static String getSyncServer() {
+        return BASE_CDN_PROTOCOL + BASE_CDN_DOMAIN + "/sync";
+    }
+
     // CurseForge domains, endpoints, config, etc
     public static final String CURSEFORGE_CORE_API_URL = "https://api.curseforge.com/v1";
     // if you fork or modify this launcher, you must not use this API key and apply

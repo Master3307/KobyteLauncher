@@ -38,6 +38,7 @@ import com.atlauncher.gui.tabs.settings.JavaSettingsTab;
 import com.atlauncher.gui.tabs.settings.LoggingSettingsTab;
 import com.atlauncher.gui.tabs.settings.ModsSettingsTab;
 import com.atlauncher.gui.tabs.settings.NetworkSettingsTab;
+import com.atlauncher.gui.tabs.settings.SyncSettingsTab;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.viewmodel.impl.settings.BackupsSettingsViewModel;
 import com.atlauncher.viewmodel.impl.settings.CommandsSettingsViewModel;
@@ -85,6 +86,8 @@ public class SettingsTab extends HierarchyPanel implements Tab {
     @Nullable
     private CommandsSettingsTab commandSettingsTab;
     @Nullable
+    private SyncSettingsTab syncSettingsTab;
+    @Nullable
     private List<Tab> tabs;
 
     private int selectedTabIndex = 0;
@@ -123,10 +126,11 @@ public class SettingsTab extends HierarchyPanel implements Tab {
         backupsSettingsTab = new BackupsSettingsTab(backupSettingsViewModel);
         commandSettingsTab = new CommandsSettingsTab(commandsSettingsViewModel);
         environmentVariablesTab = new EnvironmentVariablesTab(environmentVariablesViewModel);
+        syncSettingsTab = new SyncSettingsTab();
         tabs = Arrays.asList(
                 new Tab[] { this.generalSettingsTab, this.modsSettingsTab, this.javaSettingsTab,
                         this.networkSettingsTab, this.loggingSettingsTab, this.backupsSettingsTab,
-                        this.commandSettingsTab, this.environmentVariablesTab });
+                        this.commandSettingsTab, this.environmentVariablesTab, this.syncSettingsTab });
 
         for (Tab tab : this.tabs) {
             this.tabbedPane.addTab(tab.getTitle(), (JPanel) tab);
@@ -164,6 +168,7 @@ public class SettingsTab extends HierarchyPanel implements Tab {
         loggingSettingsTab = null;
         backupsSettingsTab = null;
         commandSettingsTab = null;
+        syncSettingsTab = null;
         tabs = null;
     }
 

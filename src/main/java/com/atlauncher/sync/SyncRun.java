@@ -1,0 +1,288 @@
+/*
+ * ATLauncher - https://github.com/ATLauncher/ATLauncher
+ * Copyright (C) 2013-2022 ATLauncher
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.atlauncher.sync;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.atlauncher.managers.LogManager;
+import com.atlauncher.utils.Hashing;
+
+/**
+ * Compares this computer with the server and copies what is missing or changed.
+ *
+ * On the server an item is one or more files called "key/hash-part-parts". The hash of the content makes sure that a
+ * version is only used once all its parts are there, and that parts of two versions never get mixed.
+ */
+public final class SyncRun {
+    /**
+     * Cloudflare refuses uploads over 100 MB, and our server those over 95 MB.
+     */
+    private static final long PART_SIZE = 90_000_000;
+    private static final Pattern PART = Pattern.compile("(.+)/([0-9a-f]{64})-(\\d{1,5})-(\\d{1,5})");
+
+    /**
+     * An item on the server.
+     */
+    public static final class Remote {
+        public final String key;
+        /**
+         * Newest first. More than one means that two computers uploaded at the same time.
+         */
+        final List<Version> versions = new ArrayList<>();
+        /**
+         * Everything there is, with leftovers of uploads that were cut off.
+         */
+        final List<String> paths = new ArrayList<>();
+        public long size;
+
+        Remote(String key) {
+            this.key = key;
+        }
+
+        Version getNewest() {
+            return versions.isEmpty() ? null : versions.get(0);
+        }
+
+        boolean has(String hash) {
+            return versions.stream().anyMatch(version -> version.hash.equals(hash));
+        }
+    }
+
+    static final class Version {
+        final String hash;
+        final Map<Integer, String> parts = new TreeMap<>();
+        long changed;
+
+        Version(String hash) {
+            this.hash = hash;
+        }
+    }
+
+    public int uploaded = 0;
+    public int downloaded = 0;
+    /**
+     * Items that two computers had changed.
+     */
+    public final List<String> conflicts = new ArrayList<>();
+    public final List<String> failed = new ArrayList<>();
+
+    private final SyncStorage storage;
+    private final SyncState state;
+    private final Path temp;
+    private final long partSize;
+
+    public SyncRun(SyncStorage storage, SyncState state, Path temp) {
+        this(storage, state, temp, PART_SIZE);
+    }
+
+    SyncRun(SyncStorage storage, SyncState state, Path temp, long partSize) {
+        this.storage = storage;
+        this.state = state;
+        this.temp = temp;
+        this.partSize = partSize;
+    }
+
+    public static Map<String, Remote> getRemotes(SyncStorage storage) throws IOException {
+        Map<String, Remote> remotes = new TreeMap<>();
+        Map<String, Version> versions = new HashMap<>();
+        Map<String, Integer> partCounts = new HashMap<>();
+
+        for (SyncStorage.StoredFile file : storage.list()) {
+            Matcher matcher = PART.matcher(file.path);
+            if (!matcher.matches() || SyncItem.decode(matcher.group(1)) == null) {
+                continue;
+            }
+
+            Remote remote = remotes.computeIfAbsent(matcher.group(1), Remote::new);
+            remote.paths.add(file.path);
+            remote.size += file.size;
+
+            String id = matcher.group(1) + "/" + matcher.group(2) + "/" + matcher.group(4);
+            Version version = versions.computeIfAbsent(id, i -> new Version(matcher.group(2)));
+            version.parts.put(Integer.parseInt(matcher.group(3)), file.path);
+            version.changed = Math.max(version.changed, file.changed);
+            partCounts.put(id, Integer.parseInt(matcher.group(4)));
+            if (version.parts.size() == partCounts.get(id)) {
+                remote.versions.add(version);
+            }
+        }
+
+        remotes.values()
+            .forEach(remote -> remote.versions.sort(Comparator.comparingLong((Version v) -> v.changed).reversed()));
+        return remotes;
+    }
+
+    /**
+     * @param items what is on this computer, of the kinds the user chose
+     * @param create makes the item for something that is only on the server, or null if it has no place here
+     */
+    public void run(Collection<? extends SyncItem> items, Function<String, SyncItem> create) throws IOException {
+        Map<String, Remote> remotes = getRemotes(storage);
+        Map<String, SyncItem> all = new TreeMap<>();
+        items.forEach(item -> all.put(item.key, item));
+
+        for (String key : remotes.keySet()) {
+            // what this computer once had was deleted here on purpose
+            if (!all.containsKey(key) && !state.known.containsKey(key)) {
+                SyncItem item = create.apply(key);
+                if (item != null) {
+                    all.put(key, item);
+                }
+            }
+        }
+
+        Files.createDirectories(temp);
+        for (SyncItem item : all.values()) {
+            try {
+                sync(item, remotes.getOrDefault(item.key, new Remote(item.key)));
+            } catch (IOException | RuntimeException e) {
+                if (e instanceof SyncApi.SyncException && !((SyncApi.SyncException) e).isAboutOneFile()) {
+                    throw e;
+                }
+                LogManager.logStackTrace("Failed to sync " + item.key, e, false);
+                failed.add(item.key);
+            } finally {
+                state.save();
+            }
+        }
+    }
+
+    private void sync(SyncItem item, Remote remote) throws IOException {
+        Version newest = remote.getNewest();
+
+        if (!item.exists()) {
+            if (newest != null) {
+                download(item, newest);
+            }
+            return;
+        }
+
+        SyncState.Known known = state.known.get(item.key);
+        String fingerprint = item.getFingerprint();
+        boolean changedHere = known == null || !known.fingerprint.equals(fingerprint);
+        boolean changedThere = newest != null && (known == null || !known.version.equals(newest.hash));
+
+        if (!changedHere && newest != null && !changedThere) {
+            return;
+        }
+
+        // its own version is still there next to a newer one, so the other computer didn't know about it
+        boolean uploadedAtOnce = changedThere && known != null && remote.has(known.version);
+        if (changedThere && !changedHere && !uploadedAtOnce) {
+            download(item, newest);
+            return;
+        }
+
+        Path content = temp.resolve("sync-upload");
+        Path other = temp.resolve("sync-download");
+        try {
+            item.write(content);
+            String hash = Hashing.sha256(content).toString();
+
+            if (changedThere && !hash.equals(newest.hash)) {
+                fetch(newest, other);
+                boolean keepsOurs = item.keepBoth(other);
+                conflicts.add(item.key);
+                if (!keepsOurs) {
+                    state.known.put(item.key, new SyncState.Known(newest.hash, item.getFingerprint()));
+                    return;
+                }
+            }
+
+            upload(item.key, content, hash, remote);
+            state.known.put(item.key, new SyncState.Known(hash, fingerprint));
+        } finally {
+            Files.deleteIfExists(content);
+            Files.deleteIfExists(other);
+        }
+    }
+
+    private void upload(String key, Path content, String hash, Remote remote) throws IOException {
+        long size = Files.size(content);
+        long parts = Math.max(1, (size + partSize - 1) / partSize);
+        List<String> names = new ArrayList<>();
+        boolean isNew = false;
+
+        for (long part = 1; part <= parts; part++) {
+            String name = key + "/" + hash + "-" + part + "-" + parts;
+            names.add(name);
+            if (!remote.paths.contains(name)) {
+                long offset = (part - 1) * partSize;
+                storage.put(name, content, offset, Math.min(partSize, size - offset));
+                isNew = true;
+            }
+        }
+        uploaded += isNew ? 1 : 0;
+
+        for (String old : remote.paths) {
+            if (!names.contains(old)) {
+                storage.delete(old);
+            }
+        }
+    }
+
+    private void download(SyncItem item, Version version) throws IOException {
+        Path content = temp.resolve("sync-download");
+        try {
+            fetch(version, content);
+            item.read(content);
+            state.known.put(item.key, new SyncState.Known(version.hash, item.getFingerprint()));
+            downloaded++;
+        } finally {
+            Files.deleteIfExists(content);
+        }
+    }
+
+    public void fetch(Remote remote, Path target) throws IOException {
+        if (remote.getNewest() == null) {
+            throw new IOException("The upload of " + remote.key + " isn't complete");
+        }
+        fetch(remote.getNewest(), target);
+    }
+
+    private void fetch(Version version, Path target) throws IOException {
+        try (OutputStream out = Files.newOutputStream(target)) {
+            for (String part : version.parts.values()) {
+                storage.get(part, out);
+            }
+        }
+
+        if (!Hashing.sha256(target).toString().equals(version.hash)) {
+            throw new IOException("The download is broken");
+        }
+    }
+
+    public static void delete(SyncStorage storage, Remote remote) throws IOException {
+        for (String path : remote.paths) {
+            storage.delete(path);
+        }
+    }
+}
