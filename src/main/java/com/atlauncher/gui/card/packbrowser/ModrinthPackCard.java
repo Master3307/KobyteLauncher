@@ -106,19 +106,10 @@ public class ModrinthPackCard extends JPanel implements RelocalizationListener {
                 }
             }
 
-            if (AccountManager.getSelectedAccount() == null) {
-                DialogManager.okDialog().setTitle(GetText.tr("No Account Selected"))
-                        .setContent(GetText.tr("Cannot create server as you have no account selected."))
-                        .setType(DialogManager.ERROR).show();
-
-                if (AccountManager.getAccounts().isEmpty()) {
-                    App.navigate(UIConstants.LAUNCHER_ACCOUNTS_TAB);
-                }
-            } else {
-                Analytics.trackEvent(AnalyticsEvent.forPackInstall(searchHit, true));
-                InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(searchHit, true);
-                instanceInstallerDialog.setVisible(true);
-            }
+            // no account needed, everyone may download Minecraft's server
+            Analytics.trackEvent(AnalyticsEvent.forPackInstall(searchHit, true));
+            InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(searchHit, true);
+            instanceInstallerDialog.setVisible(true);
         });
         buttonsPanel.add(createServerButton);
 
