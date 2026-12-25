@@ -28,7 +28,8 @@ export async function call<T>(method: string, path: string, body?: object): Prom
   try {
     data = JSON.parse(answer.text);
   } catch {
-    throw new ApiError('server', `The server answered ${answer.status}`);
+    // nginx refuses visitors itself until sync is open
+    throw new ApiError(answer.status === 403 ? 'closed' : 'server', `The server answered ${answer.status}`);
   }
   if (answer.status !== 200) throw new ApiError(data.error ?? 'server', data.message ?? '');
   return data;

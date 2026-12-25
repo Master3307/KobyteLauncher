@@ -65,6 +65,7 @@ const en = {
   deleteAllText: 'This removes your account and all files from the server at once, for every device. There is no backup and no way back. Files on your computers stay.',
   downloaded: (name: string) => `Saved ${name} in Downloads.`,
   errors: {
+    closed: 'Sync is not open yet.',
     offline: 'The server can’t be reached. Check your connection and try again.',
     'wrong-code': 'This code is wrong or too old. Get a new one in the launcher.',
     'wrong-password': 'The name or password is wrong.',
@@ -147,6 +148,7 @@ const de: typeof en = {
   deleteAllText: 'Das entfernt dein Konto und alle Dateien sofort vom Server, für jedes Gerät. Es gibt keine Sicherung und kein Zurück. Dateien auf deinen Computern bleiben.',
   downloaded: (name) => `${name} liegt jetzt in den Downloads.`,
   errors: {
+    closed: 'Sync ist noch nicht offen.',
     offline: 'Der Server ist nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.',
     'wrong-code': 'Dieser Code ist falsch oder zu alt. Hol dir im Launcher einen neuen.',
     'wrong-password': 'Der Name oder das Passwort stimmt nicht.',
