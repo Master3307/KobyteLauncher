@@ -16,5 +16,5 @@ export const themes: [name: string, file: string, block: string, cubes: string][
   ['Catppuccin Latte', 'CatppuccinLatte', '#8839ef', '#dce0e8'],
   ['Catppuccin Frappé', 'CatppuccinFrappe', '#ca9ee6', '#737994'],
   ['Catppuccin Macchiato', 'CatppuccinMacchiato', '#c6a0f6', '#6e738d'],
-  ['Catppuccin Mocha', 'CatppuccinMocha', '#7c3aed', '#262626'],
+  ['Catppuccin Mocha', 'CatppuccinMocha', '#a66cf5', '#585b70'],
 ];
