@@ -1,0 +1,89 @@
+/*
+ * ATLauncher - https://github.com/ATLauncher/ATLauncher
+ * Copyright (C) 2013-2022 ATLauncher
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.atlauncher.themes;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.stream.Stream;
+
+import javax.swing.UIDefaults;
+
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+
+import com.formdev.flatlaf.FlatLaf;
+
+public class ThemesTest {
+    @TestFactory
+    public Stream<DynamicTest> coloursAreDefinedAndFitTogether() {
+        return Stream.of(new Dark(), new Light(), new ArcOrange(), new CatppuccinFrappe(), new CatppuccinLatte(),
+            new CatppuccinMacchiato(), new CatppuccinMocha(), new CyanLight(), new DraculaContrast(),
+            new HiberbeeDark(), new HighTechDarkness(), new MaterialPalenightContrast(), new MonokaiPro(),
+            new OneDark(), new Tokyonight(), new Vuesion())
+            .map(theme -> DynamicTest.dynamicTest(theme.getName(), () -> check(theme)));
+    }
+
+    private void check(ATLauncherLaf theme) {
+        List<String> errors = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                errors.add(record.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger logger = Logger.getLogger(FlatLaf.class.getName());
+        logger.addHandler(handler);
+        UIDefaults defaults;
+        try {
+            defaults = theme.getDefaults();
+        } finally {
+            logger.removeHandler(handler);
+        }
+
+        assertEquals(Collections.emptyList(), errors);
+        assertTrue(ATLauncherLaf.isCheckBoxVisible(defaults));
+        for (String part : new String[] { "Panel", "Button", "Button.default", "TextField", "PasswordField", "TextArea",
+            "ComboBox", "List", "Table", "ToolTip", "MenuItem" }) {
+            Color background = defaults.getColor(part + ".startBackground");
+            if (background == null) {
+                background = defaults.getColor(part + ".background");
+            }
+            double contrast = ATLauncherLaf.contrast(defaults.getColor(part + ".foreground"), background);
+            assertTrue(contrast >= 3, part + " text has a contrast of only " + contrast);
+        }
+        for (String key : ATLauncherLaf.SAME_BACKGROUND_AS_PANELS) {
+            assertEquals(defaults.getColor("Panel.background"), defaults.getColor(key), key);
+        }
+    }
+}

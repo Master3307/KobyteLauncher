@@ -17,6 +17,7 @@
  */
 package com.atlauncher.themes;
 
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
@@ -29,6 +30,8 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JPopupMenu;
+import javax.swing.UIDefaults;
+import javax.swing.plaf.ColorUIResource;
 
 import com.atlauncher.App;
 import com.atlauncher.data.Language;
@@ -39,6 +42,7 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatIntelliJLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.util.ColorFunctions;
 
 public class ATLauncherLaf extends FlatLaf {
     public static ATLauncherLaf instance;
@@ -127,12 +131,12 @@ public class ATLauncherLaf extends FlatLaf {
 
     @Override
     public String getName() {
-        return "ATLauncher";
+        return "Kobyte Launcher";
     }
 
     @Override
     public String getDescription() {
-        return "Default theme of ATLauncher";
+        return "Default theme of Kobyte Launcher";
     }
 
     @Override
@@ -167,13 +171,49 @@ public class ATLauncherLaf extends FlatLaf {
 
         classes.add(ATLauncherLaf.class); // ATLauncher base class
 
-        if (getClass().getSuperclass() != ATLauncherLaf.class) {
-            classes.add(getClass().getSuperclass()); // Dark/Light ATLauncher base class
+        // Theme's class, after everything it is based on, such as Dark or Light
+        int position = classes.size();
+        for (Class<?> theme = getClass(); theme != ATLauncherLaf.class; theme = theme.getSuperclass()) {
+            classes.add(position, theme);
         }
 
-        classes.add(getClass()); // Theme's class
-
         return classes;
+    }
+
+    // Many themes give these another shade than the panels around them, which shows up as patches.
+    static final String[] SAME_BACKGROUND_AS_PANELS = {
+        "RootPane.background", "OptionPane.background", "SplitPane.background", "ScrollPane.background",
+        "ScrollPane.disabledBackground", "ScrollPane.inactiveBackground", "Viewport.background",
+        "EditorPane.disabledBackground", "EditorPane.inactiveBackground", "TextArea.disabledBackground",
+        "TextArea.inactiveBackground", "TextPane.disabledBackground", "TextPane.inactiveBackground"
+    };
+
+    @Override
+    public UIDefaults getDefaults() {
+        UIDefaults defaults = super.getDefaults();
+        for (String key : SAME_BACKGROUND_AS_PANELS) {
+            defaults.put(key, defaults.getColor("Panel.background"));
+        }
+
+        // Empty checkboxes are nearly invisible in some themes.
+        if (!isCheckBoxVisible(defaults)) {
+            defaults.put("CheckBox.icon.borderColor", new ColorUIResource(ColorFunctions.mix(
+                defaults.getColor("Panel.foreground"), defaults.getColor("Panel.background"), 0.5f)));
+        }
+
+        return defaults;
+    }
+
+    static boolean isCheckBoxVisible(UIDefaults defaults) {
+        Color panel = defaults.getColor("Panel.background");
+        return contrast(defaults.getColor("CheckBox.icon.borderColor"), panel) >= 1.5
+            || contrast(defaults.getColor("CheckBox.icon.background"), panel) >= 1.5;
+    }
+
+    static double contrast(Color a, Color b) {
+        double lumaA = ColorFunctions.luma(a) + 0.05;
+        double lumaB = ColorFunctions.luma(b) + 0.05;
+        return Math.max(lumaA, lumaB) / Math.min(lumaA, lumaB);
     }
 
     public String getIconPath(String icon) {
