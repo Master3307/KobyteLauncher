@@ -38,7 +38,7 @@ describe('pages', () => {
   });
 
   it('draw the ground around the logo on the home page only', () => {
-    for (const path of ['/', '/de']) expect(html(path).match(/class="(top|left|right)" d="(M-?\d+ -?\d+l1 -?1v\d+l-1 -?1z)+"/g)).toHaveLength(3);
+    for (const path of ['/', '/de']) expect(html(path).match(/class="(pit|floor|step|hill|peak|left|right)" d="(M-?\d+ -?\d+l1 -?1v\d+l-1 -?1z)+"/g)).toHaveLength(7);
     expect(html('/docs')).not.toContain('block-field');
   });
 

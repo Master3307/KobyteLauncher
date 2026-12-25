@@ -1,0 +1,176 @@
+/*
+ * How the logo builds itself up on the home page. Times are from the start of the page:
+ * 0 s     eight grey blocks fall into place one after another
+ * 1.35 s  the last block slowly starts to glow
+ * 1.7 s   it rises, with a soft beam of light and a wave of light over the ground
+ * 3.8 s   everything is still, and looks as it does without the animation
+ */
+.block-light,
+.block-glow,
+.ground-wave {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-scene {
+    .block-mark {
+      overflow: visible;
+    }
+    .block-light,
+    .block-glow,
+    .ground-wave {
+      display: inline;
+    }
+    .block-glow,
+    .block-beam,
+    .ground-wave path {
+      opacity: 0;
+    }
+    .block {
+      animation: drop-block 0.5s backwards;
+    }
+    .block:nth-child(2) {
+      animation-delay: 0.09s;
+    }
+    .block:nth-child(3) {
+      animation-delay: 0.18s;
+    }
+    .block:nth-child(4) {
+      animation-delay: 0.27s;
+    }
+    .block:nth-child(5) {
+      animation-delay: 0.36s;
+    }
+    .block:nth-child(6) {
+      animation-delay: 0.45s;
+    }
+    .block:nth-child(7) {
+      animation-delay: 0.54s;
+    }
+    .block-last {
+      animation:
+        drop-block 0.5s 0.72s backwards,
+        launch-block 1.7s cubic-bezier(0.55, 0, 0.1, 1) 1.7s backwards;
+
+      polygon {
+        animation: colour-block 1.6s 1.35s backwards;
+      }
+      .top {
+        --grey: var(--block-top);
+        --hot: var(--accent);
+        --bright: #ffd9a8;
+      }
+      .left {
+        --grey: var(--block-left);
+        --hot: var(--accent-dark);
+        --bright: #ffb566;
+      }
+      .right {
+        --grey: var(--block-right);
+        --hot: #7a2e00;
+        --bright: #e07a1a;
+      }
+    }
+    .block-glow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: glow-block 2.4s 1.35s;
+    }
+    .block-beam {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: beam-block 1.4s 2s;
+    }
+    .ground-wave path {
+      fill: none;
+      stroke: var(--accent);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: light-ground 1.75s cubic-bezier(0.25, 0.4, 0.6, 1) 2.05s;
+    }
+  }
+}
+
+@keyframes drop-block {
+  0% {
+    opacity: 0;
+    transform: translateY(-80px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.7);
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  87% {
+    transform: translateY(-1.5px);
+    animation-timing-function: ease-in;
+  }
+}
+
+@keyframes launch-block {
+  from {
+    translate: 0 22px;
+  }
+}
+
+@keyframes colour-block {
+  0% {
+    fill: var(--grey);
+    stroke: var(--grey);
+    animation-timing-function: ease-in;
+  }
+  38% {
+    fill: var(--hot);
+    stroke: var(--hot);
+  }
+  52% {
+    fill: var(--bright);
+    stroke: var(--bright);
+    animation-timing-function: ease-out;
+  }
+}
+
+@keyframes glow-block {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  40% {
+    opacity: 0.65;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes beam-block {
+  0% {
+    opacity: 0.6;
+    transform: scaleY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  35% {
+    opacity: 0.55;
+    transform: scaleY(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6, 0.85);
+  }
+}
+
+@keyframes light-ground {
+  from {
+    opacity: 0.2;
+    transform: scale(1.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(22);
+  }
+}

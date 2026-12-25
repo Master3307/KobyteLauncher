@@ -1,6 +1,7 @@
 @import './base.css';
 @import './components/Layout.css';
 @import './components/BlockMark.css';
+@import './components/BlockShow.css';
 @import './components/BlockField.css';
 @import './components/Header.css';
 @import './components/Footer.css';

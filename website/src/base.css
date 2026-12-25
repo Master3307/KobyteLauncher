@@ -32,9 +32,8 @@
   --block-top: light-dark(#5c5c5c, #6a6a6a);
   --block-left: light-dark(#3b3b3b, #4a4a4a);
   --block-right: light-dark(#2e2e2e, #333333);
-  --ground-top: light-dark(#d9d9d9, #2c2c2c);
-  --ground-left: light-dark(#c6c6c6, #242424);
-  --ground-right: light-dark(#bebebe, #1f1f1f);
+  --ground-left: light-dark(#dadada, #262626);
+  --ground-right: light-dark(#c4c4c4, #202020);
   --display: 'Oswald', 'Arial Narrow', sans-serif;
 }
 /* Set by public/theme.js */

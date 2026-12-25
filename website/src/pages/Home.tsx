@@ -24,7 +24,7 @@ export function Home({ lang }: { lang: Lang }) {
           </div>
           <div className="hero-scene">
             <BlockField className="hero-mark" />
-            <BlockMark className="hero-mark" />
+            <BlockMark className="hero-mark" show />
           </div>
         </div>
       </div>
