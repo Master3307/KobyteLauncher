@@ -17,8 +17,9 @@ const devPages: Plugin = {
         .catch(next);
     });
   },
-  handleHotUpdate({ server }) {
-    server.ws.send({ type: 'full-reload' });
+  handleHotUpdate({ file, server }) {
+    // branding/make.mjs writes hundreds of pictures, and brand.json when it is done
+    if (!file.includes('/public/brand/')) server.ws.send({ type: 'full-reload' });
   },
 };
 

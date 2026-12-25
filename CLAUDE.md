@@ -57,10 +57,10 @@ UI tests in `src/test/java/ui` start the whole launcher against a mock server th
 
 ## Website architecture
 
-`website/` is React rendered to plain HTML at build time. `prerender.js` renders each entry in `src/render.tsx` into `dist/<page>.html`, and the German version into `dist/de/`; `vite.config.ts` does the same for `pnpm dev`. Pages work without JavaScript. They only load `public/theme.js` (light/dark switch, replay of the logo's animation), the download page also loads `/files/latest.json` and `versions.json` once `released` in `src/config.ts` is `true`, and `/app` ("My Kobyte", `src/manager/`) needs JavaScript.
+`website/` is React rendered to plain HTML at build time. `prerender.js` renders each entry in `src/render.tsx` into `dist/<page>.html`, and the German version into `dist/de/`; `vite.config.ts` does the same for `pnpm dev`. Pages work without JavaScript. They only load `public/theme.js` (light/dark switch, replay of the logo's animation), the download page also loads `/files/latest.json` and `versions.json` once `released` in `src/config.ts` is `true`, the brand page loads the script for own colours, and `/app` ("My Kobyte", `src/manager/`) needs JavaScript.
 
 - Every page exists in English (`/`) and German (`/de`). Short texts are in `src/text.ts`; `Privacy` and `Support` have a separate `.de.tsx` file. Change both languages together.
-- The files of the brand page (`public/brand`, `src/brand.json`) are made by `branding/make.mjs`: every logo, icon and banner in dark and light, still and moving. Its switches are only CSS (`Brand.css`).
+- The files of the brand page (`public/brand`, `src/brand.json`) are made by `branding/make.mjs`: every logo, icon and banner in dark and light, orange and one colour, still and moving. Its switches are only CSS (`Brand.css`); own colours need JavaScript (`src/customBrand.ts`), which changes the colours of these files in the browser by the rules in `src/brandColours.ts`. If you change the greys or the orange in `make.mjs`, change them there too.
 - Documentation pages are in `src/docs/`, with English and German side by side. Bold words are the launcher's own labels, so update them when a label or feature changes.
 - `fetch-avatar.js` runs before the build and saves the Discord picture from HomeSite's profile API into `public/author/`. The website itself loads nothing from Discord.
 - The contact address is defined only in `package.json` (`bugs.email`), the disclaimer only in `components/Disclaimer.tsx`.

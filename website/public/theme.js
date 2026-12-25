@@ -15,7 +15,10 @@
     document.querySelector('.theme-switch')?.setAttribute('aria-checked', isDark());
     // the pictures of the brand page start in the same look
     const look = document.getElementById(isDark() ? 'look-dark' : 'look-light');
-    if (look) look.checked = true;
+    if (look) {
+      look.checked = true;
+      look.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   };
   show();
 

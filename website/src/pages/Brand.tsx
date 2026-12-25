@@ -3,13 +3,14 @@ import { repoUrl } from '../config';
 import { type Lang, texts } from '../text';
 
 // The files and brand.json are made by branding/make.mjs. The switches work without JavaScript: every version is in the page,
-// and Brand.css shows the chosen one. Browsers only load the pictures they show.
+// and Brand.css shows the chosen one. Only own colours need it (src/customBrand.ts). Browsers only load the pictures they show.
 type Picture = Omit<(typeof pictures)[number], 'files'> & { files: Partial<Record<string, number>> };
 const all: Picture[] = pictures;
 
 const looks = ['dark', 'light'] as const;
+const inks = ['orange', 'plain', 'custom'] as const;
 const motions = ['still', 'float', 'build'] as const;
-const styles = ['normal', 'blurred', 'plain', 'nologo', 'minimal'] as const;
+const styles = ['normal', 'blurred', 'nologo', 'minimal'] as const;
 
 const orange = ['#ffa64d', '#f57900', '#a85400'];
 const colours = {
@@ -17,15 +18,17 @@ const colours = {
   light: [...orange, '#f7f7f7', '#d2d2d2', '#b2b2b2', '#e6e6e6'],
 };
 
-/** All versions of one picture. Where a movement or style doesn't exist, the closest one stands in for it. */
+// their names are in text.ts, in this order
+const basics = ['#e02b2b', '#f57900', '#f2b600', '#1f9d45', '#0fa796', '#1aa7ec', '#2563eb', '#7c3aed', '#e0389a', '#8b5a2b', '#f0f0f0', '#262626'];
+const start = '#2563eb';
+
+/** All versions of one picture. Where a style doesn't exist, the normal one stands in for it. */
 function versions(item: string) {
   const own = all.filter((picture) => picture.item === item);
-  const has = (key: 'motion' | 'style', value: string, like: Picture) =>
-    own.some((picture) => picture[key] === value && picture.look === like.look && (key === 'style' || picture.style === like.style));
+  const has = (style: string) => own.some((picture) => picture.style === style);
   return own.map((picture) => ({
     ...picture,
-    shownFor: motions.filter((motion) => motion === picture.motion || (picture.motion === 'float' && !has('motion', motion, picture))),
-    standsFor: styles.filter((style) => style === picture.style || (picture.style === 'normal' && !has('style', style, picture))),
+    standsFor: styles.filter((style) => style === picture.style || (picture.style === 'normal' && !has(style))),
   }));
 }
 
@@ -44,15 +47,15 @@ function Figure({ lang, item }: { lang: Lang; item: string }) {
   const isScene = own.some((picture) => picture.standsFor.length < styles.length);
   return (
     <figure className={`brand-item brand-${item}`}>
-      {own.map(({ name: file, look, shownFor, standsFor, width, height, files }) => (
-        <div key={file} className="version" data-look={look} data-motion={shownFor.join(' ')} data-style={standsFor.join(' ')}>
+      {own.map(({ name: file, look, colour, motion, standsFor, width, height, files }) => (
+        <div key={file} className="version" data-file={file} data-look={look} data-colour={colour} data-motion={motion} data-style={standsFor.join(' ')}>
           <div className="stage" style={{ aspectRatio: ratio }}>
             <img src={`/brand/${file}.${isScene ? 'webp' : 'svg'}`} alt={name} width={width} height={height} loading="lazy" />
           </div>
           <ul className="files">
             {Object.entries(files).map(([type, bytes]) => (
               <li key={type}>
-                <a href={`/brand/${file}.${type}`} download={`kobyte-${file}.${type}`} aria-label={`${name}, ${type.toUpperCase()}, ${size(bytes!, lang)}`}>
+                <a data-type={type} href={`/brand/${file}.${type}`} download={`kobyte-${file}.${type}`} aria-label={`${name}, ${type.toUpperCase()}, ${size(bytes!, lang)}`}>
                   {type.toUpperCase()} <small>{size(bytes!, lang)}</small>
                 </a>
               </li>
@@ -73,17 +76,65 @@ function Figure({ lang, item }: { lang: Lang; item: string }) {
 
 function Switch<Value extends string>({ name, label, values }: { name: string; label: string; values: [Value, string][] }) {
   return (
-    <fieldset className="switch">
-      <legend>{label}</legend>
+    <div className="switch" role="radiogroup" aria-labelledby={`${name}-label`}>
+      <span id={`${name}-label`}>{label}</span>
       <div>
         {values.map(([value, text], index) => (
-          <label key={value}>
+          // customBrand.ts shows it, because it does nothing without JavaScript
+          <label key={value} hidden={value === 'custom'}>
             <input type="radio" name={name} id={`${name}-${value}`} defaultChecked={index === 0} />
             {text}
           </label>
         ))}
       </div>
+    </div>
+  );
+}
+
+function Swatches({ part, lang, first }: { part: 'block' | 'cubes' | 'one'; lang: Lang; first?: string }) {
+  const text = texts[lang].brand.custom;
+  return (
+    <fieldset className="swatches" data-part={part}>
+      <legend>{text.parts[part]}</legend>
+      {basics.map((colour, index) => (
+        <label key={colour} title={text.basics[index]} style={{ background: colour }}>
+          <input type="radio" name={`custom-${part}`} value={colour} aria-label={text.basics[index]} defaultChecked={!first && colour === start} />
+        </label>
+      ))}
+      {first && (
+        <label className="as-before">
+          <input type="radio" name={`custom-${part}`} value="" defaultChecked />
+          {first}
+        </label>
+      )}
+      <label className="any">
+        <input type="color" defaultValue={start} />
+        {text.any}
+      </label>
     </fieldset>
+  );
+}
+
+/** The window for own colours, opened by src/customBrand.ts. */
+function Custom({ lang }: { lang: Lang }) {
+  const text = texts[lang].brand.custom;
+  return (
+    <dialog aria-labelledby="custom-title">
+      <form method="dialog" data-start={start} data-failed={text.failed}>
+        <h2 id="custom-title">{text.title}</h2>
+        <div className="preview">
+          <img alt={text.preview} />
+        </div>
+        <Switch name="kind" label={text.kind} values={[['two', text.kinds[0]!], ['one', text.kinds[1]!]]} />
+        <Swatches part="block" lang={lang} />
+        <Swatches part="cubes" lang={lang} first={text.asBefore} />
+        <Swatches part="one" lang={lang} />
+        <p>{text.note}</p>
+        <button type="submit" className="button">
+          {text.done}
+        </button>
+      </form>
+    </dialog>
   );
 }
 
@@ -97,7 +148,7 @@ export function Brand({ lang }: { lang: Lang }) {
     </div>
   );
   return (
-    <div className="wrap brand">
+    <div className="wrap brand-page">
       <h1>{text.title}</h1>
       <p className="lead">{text.intro}</p>
       <div className="in-short">
@@ -107,14 +158,14 @@ export function Brand({ lang }: { lang: Lang }) {
 
       <div className="switches">
         <Switch name="look" label={text.look} values={looks.map((look, index) => [look, text.looks[index]!])} />
+        <Switch name="colour" label={text.ink} values={inks.map((ink, index) => [ink, text.inks[index]!])} />
         <Switch name="motion" label={text.motion} values={motions.map((motion, index) => [motion, text.motions[index]!])} />
       </div>
 
-      <h2>{text.logos}</h2>
-      {figures(['cube', 'logo', 'logo-stacked', 'logo-plain', 'cube-plain'])}
+      <Custom lang={lang} />
 
-      <h2>{text.icons}</h2>
-      {figures(['icon', 'icon-plain'])}
+      <h2>{text.logos}</h2>
+      {figures(['cube', 'logo', 'logo-stacked', 'icon'])}
 
       <h2>{text.banners}</h2>
       {figures(['card', lang === 'de' ? 'preview-de' : 'preview', 'splash', 'installer'])}
@@ -128,7 +179,7 @@ export function Brand({ lang }: { lang: Lang }) {
 
       <h2>{text.colours}</h2>
       {looks.map((look) => (
-        <ul key={look} className="version colours" data-look={look} data-motion={motions.join(' ')}>
+        <ul key={look} className="version colours" data-look={look}>
           {colours[look].map((colour) => (
             <li key={colour}>
               <span style={{ background: colour }} />

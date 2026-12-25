@@ -33,7 +33,7 @@ export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
     path: localPath(lang, path),
     ...texts[lang].meta[meta],
     Content,
-    needsScript: path === '/app' || (released && path === '/download'),
+    needsScript: path === '/app' || path === '/brand' || (released && path === '/download'),
   })),
   ...docs.map((doc) => ({
     lang,

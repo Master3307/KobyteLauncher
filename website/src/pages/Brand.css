@@ -1,4 +1,4 @@
-.brand {
+.brand-page {
   padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
 
   h2 {
@@ -18,49 +18,72 @@
 }
 
 /* Every version is in the page. These hide the ones that are not chosen. */
-.brand:has(#look-dark:checked) .version:not([data-look='dark']),
-.brand:has(#look-light:checked) .version:not([data-look='light']),
-.brand:has(#motion-still:checked) .version:not([data-motion~='still']),
-.brand:has(#motion-float:checked) .version:not([data-motion~='float']),
-.brand:has(#motion-build:checked) .version:not([data-motion~='build']),
+.brand-page:has(#look-dark:checked) .version:not([data-look='dark']),
+.brand-page:has(#look-light:checked) .version:not([data-look='light']),
+.brand-page:has(#colour-orange:checked) .version[data-colour='plain'],
+.brand-page:has(#colour-plain:checked) .version[data-colour='orange'],
+.brand-page:has(#colour-custom:checked):has(#kind-two:checked) .version[data-colour='plain'],
+.brand-page:has(#colour-custom:checked):has(#kind-one:checked) .version[data-colour='orange'],
+.brand-page:has(#kind-two:checked) [data-part='one'],
+.brand-page:has(#kind-one:checked) :is([data-part='block'], [data-part='cubes']),
+/* browsers can't write moving WebP, and the sizes are those of the normal files */
+.brand-page:has(#colour-custom:checked) .version:not([data-motion='still']) li:has([data-type='webp']),
+.brand-page:has(#colour-custom:checked) .files small,
+.brand-page [hidden],
+.brand-page:has(#motion-still:checked) .version[data-motion]:not([data-motion='still']),
+.brand-page:has(#motion-float:checked) .version[data-motion]:not([data-motion='float']),
+.brand-page:has(#motion-build:checked) .version[data-motion]:not([data-motion='build']),
 .styled:has(#style-normal:checked) .version:not([data-style~='normal']),
 .styled:has(#style-blurred:checked) .version:not([data-style~='blurred']),
-.styled:has(#style-plain:checked) .version:not([data-style~='plain']),
 .styled:has(#style-nologo:checked) .version:not([data-style~='nologo']),
 .styled:has(#style-minimal:checked) .version:not([data-style~='minimal']) {
   display: none;
 }
 
-.switches {
+.brand-page {
+  --button: 2.5rem;
+  --bar: 3.5rem;
+}
+.switches,
+.styled .switch {
   position: sticky;
   inset-block-start: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 2rem;
-  margin-block-start: 2rem;
-  padding-block: 0.75rem;
+  gap: 0 2rem;
+  align-items: center;
+  block-size: var(--bar);
   background: var(--page);
 }
+.switches {
+  margin-block-start: 2rem;
+}
+/* stays in view under the others */
+.styled .switch {
+  inset-block-start: var(--bar);
+  z-index: 1;
+  gap: 0.75rem;
+}
 .switch {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
 
-  legend {
-    padding: 0;
+  > span {
     color: var(--ink-soft);
     font-size: 0.9375rem;
   }
   > div {
-    display: inline-flex;
-    flex-wrap: wrap;
+    display: flex;
     background: var(--sunken);
   }
   label {
     position: relative;
-    padding: 0.4rem 0.9rem;
+    display: grid;
+    place-items: center;
+    block-size: var(--button);
+    padding-inline: 0.9rem;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
 
@@ -86,6 +109,97 @@
 @media (forced-colors: active) {
   .switch label:has(:checked) {
     outline: 3px solid;
+  }
+}
+
+.brand-page dialog {
+  inline-size: min(34rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 60%);
+  }
+  h2 {
+    margin-block: 0 1rem;
+  }
+  .preview {
+    display: grid;
+    place-items: center;
+    margin-block-end: 1rem;
+    background: #1c1c1c;
+
+    &[data-look='light'] {
+      background: #e6e6e6;
+    }
+  }
+  img {
+    block-size: 11rem;
+    aspect-ratio: 1;
+  }
+  .button {
+    border: 0;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: 0.4rem;
+    padding: 0;
+  }
+  label {
+    position: relative;
+    min-inline-size: 2rem;
+    block-size: 2rem;
+    outline: 1px solid light-dark(rgb(0 0 0 / 25%), rgb(255 255 255 / 25%));
+    outline-offset: -1px;
+    cursor: pointer;
+    user-select: none;
+
+    &:has(:checked, :focus-visible) {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+  }
+  [type='radio'] {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .as-before,
+  .any {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding-inline: 0.7rem;
+    background: var(--sunken);
+  }
+  /* it is in use when none of the others is */
+  &:not(:has(:checked)) .any {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  [type='color'] {
+    inline-size: 1.75rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 }
 
@@ -149,6 +263,8 @@
     }
     a {
       display: block;
+      /* not behind the switches when reached with the keyboard */
+      scroll-margin-block-start: calc(2 * var(--bar));
       padding: 0.3rem 0.7rem;
       background: var(--raised);
       color: var(--ink);
@@ -184,8 +300,7 @@
   max-inline-size: 11rem;
 }
 .brand-logo .stage,
-.brand-logo-stacked .stage,
-.brand-logo-plain .stage {
+.brand-logo-stacked .stage {
   padding: 1.25rem;
 }
 
@@ -220,18 +335,64 @@
   .brand-item {
     grid-column: 1 / -1;
   }
-  .switches {
-    gap: 0.35rem 1rem;
-    padding-block: 0.4rem;
+}
+/* without the labels, which are clear from the buttons */
+@media (width < 68rem) {
+  .brand-page {
+    --button: 2.1rem;
+    --bar: 2.7rem;
   }
-  .switch label {
-    padding: 0.3rem 0.6rem;
-    font-size: 0.9375rem;
+  .switches {
+    column-gap: 1rem;
+  }
+  .styled .switch {
+    block-size: calc(var(--button) + 0.4rem);
+    align-items: start;
+  }
+  .switch {
+    > span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    > div {
+      max-inline-size: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    label {
+      flex: none;
+      padding-inline: 0.55rem;
+      font-size: 0.9375rem;
+    }
   }
 }
-/* on a phone held sideways it would take most of the screen */
-@media (height < 30rem) {
+/* in two rows */
+@media (width < 36rem) {
+  .brand-page {
+    --bar: 5.1rem;
+  }
   .switches {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: space-evenly;
+    justify-items: start;
+    gap: 0 0.5rem;
+
+    > :last-child {
+      grid-column: 1 / -1;
+    }
+    label {
+      padding-inline: 0.45rem;
+    }
+    .switch {
+      max-inline-size: 100%;
+    }
+  }
+}
+/* on a phone held sideways they would take most of the screen */
+@media (height < 30rem) {
+  .switches,
+  .styled .switch {
     position: static;
   }
 }

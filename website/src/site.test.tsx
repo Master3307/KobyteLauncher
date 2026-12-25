@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { OlderVersions, ReleaseDetails } from './components/DownloadCard';
+import { recolour, recolourSvg } from './brandColours';
 import { contactEmail, released, signing } from './config';
 import { parseRelease, parseReleases } from './release';
 import { findPage, pages, renderPage } from './render';
@@ -45,14 +46,34 @@ describe('pages', () => {
   it('offer every brand picture in all looks and movements, and show one of them for each choice', () => {
     const versions = [...html('/brand').matchAll(/<figure class="brand-item brand-([\w-]+)">(.*?)<\/figure>/gs)].map(([, item, content]) => ({
       item,
-      all: [...content!.matchAll(/data-look="(.*?)" data-motion="(.*?)" data-style="(.*?)"/g)].map(([, ...choice]) => choice.map((values) => values!.split(' '))),
+      all: [...content!.matchAll(/data-look="(.*?)" data-colour="(.*?)" data-motion="(.*?)" data-style="(.*?)"/g)].map(([, ...choice]) => choice.map((values) => values!.split(' '))),
     }));
-    expect(versions).toHaveLength(15);
+    expect(versions).toHaveLength(12);
     for (const { item, all } of versions)
       for (const look of ['dark', 'light'])
-        for (const motion of ['still', 'float', 'build'])
-          for (const style of ['normal', 'blurred', 'plain', 'nologo', 'minimal'])
-            expect(all.filter(([a, b, c]) => a!.includes(look) && b!.includes(motion) && c!.includes(style)), `${item} ${look} ${motion} ${style}`).toHaveLength(1);
+        for (const colour of ['orange', 'plain'])
+          for (const motion of ['still', 'float', 'build'])
+            for (const style of ['normal', 'blurred', 'nologo', 'minimal']) {
+              const choice = [look, colour, motion, style];
+              expect(all.filter((version) => choice.every((value, index) => version[index]!.includes(value))), `${item} ${choice.join(' ')}`).toHaveLength(1);
+            }
+  });
+
+  it('get other colours on the brand page', () => {
+    const own = { block: '#2563eb', cubes: '#1f9d45' };
+    // orange sides become blue ones, and greys stay as they are
+    expect(recolour([0xf5, 0x79, 0], 'dark', { ...own, cubes: '' })).toEqual([0x25, 0x63, 0xeb]);
+    expect(recolour([0x4a, 0x4a, 0x4a], 'dark', { ...own, cubes: '' })).toEqual([0x4a, 0x4a, 0x4a]);
+    // cubes change, background and text don't
+    expect(recolour([0x6a, 0x6a, 0x6a], 'dark', own)).toEqual([0x1f, 0x9d, 0x45]);
+    expect(recolour([0xf7, 0xf7, 0xf7], 'light', own)).toEqual([0x1f, 0x9d, 0x45]);
+    for (const [grey, look] of [[0x1c, 'dark'], [0xff, 'dark'], [0xe6, 'light'], [0x1c, 'light']] as const) expect(recolour([grey, grey, grey], look, own)).toEqual([grey, grey, grey]);
+    // one colour: only what was white or black
+    expect(recolour([255, 255, 255], 'dark', { one: '#2563eb' })).toEqual([0x25, 0x63, 0xeb]);
+    expect(recolour([0, 0, 0], 'light', { one: '#2563eb' })).toEqual([0x25, 0x63, 0xeb]);
+    expect(recolour([0x6a, 0x6a, 0x6a], 'dark', { one: '#2563eb' })).toEqual([0x6a, 0x6a, 0x6a]);
+    const svg = readFileSync('public/brand/logo-dark.svg', 'utf8');
+    expect(recolourSvg(svg, 'dark', own)).not.toMatch(/#f57900|#6a6a6a/);
   });
 
   it('say which language they are in', () => {
