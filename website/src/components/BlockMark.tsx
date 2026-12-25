@@ -1,7 +1,8 @@
-// The logo: eight blocks, one for each bit in a byte. The last one is being placed.
+// The logo: eight blocks, one for each bit in a byte. The last one has risen out of the others.
 const EDGE = 40;
 const DX = EDGE * 0.866;
 const DY = EDGE * 0.5;
+// The rise in Home.css starts this much lower.
 const LIFT = 22;
 
 // Back to front and bottom to top, so nearer blocks are drawn over farther ones.
@@ -23,11 +24,17 @@ export function BlockMark({ className }: { className: string }) {
         const last = index === blocks.length - 1;
         const cx = (x - y) * DX;
         const cy = (x + y) * DY - z * EDGE - (last ? LIFT : 0);
-        return (
-          <g key={index} className={last ? 'block block-last' : 'block'}>
+        const faces = (
+          <>
             <polygon className="top" points={points([cx, cy - EDGE], [cx + DX, cy - DY], [cx, cy], [cx - DX, cy - DY])} />
             <polygon className="left" points={points([cx - DX, cy - DY], [cx, cy], [cx, cy + EDGE], [cx - DX, cy + DY])} />
             <polygon className="right" points={points([cx + DX, cy - DY], [cx, cy], [cx, cy + EDGE], [cx + DX, cy + DY])} />
+          </>
+        );
+        return (
+          <g key={index} className={last ? 'block block-last' : 'block'}>
+            <g className="edges">{faces}</g>
+            {faces}
           </g>
         );
       })}

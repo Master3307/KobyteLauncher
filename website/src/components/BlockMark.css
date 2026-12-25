@@ -1,25 +1,31 @@
 .block-mark {
   polygon {
-    stroke: var(--sunken);
-    stroke-width: 1.5;
+    fill: var(--face);
+    stroke: var(--face);
+    stroke-width: 0;
+  }
+  /* edges in the faces' own colours, under the faces, close the gaps between the blocks */
+  .edges polygon {
+    stroke-width: 2px;
     stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
   .top {
-    fill: var(--block-top);
+    --face: var(--block-top);
   }
   .left {
-    fill: var(--block-left);
+    --face: var(--block-left);
   }
   .right {
-    fill: var(--block-right);
+    --face: var(--block-right);
   }
   .block-last .top {
-    fill: var(--accent-light);
+    --face: var(--accent-light);
   }
   .block-last .left {
-    fill: var(--accent);
+    --face: var(--accent);
   }
   .block-last .right {
-    fill: var(--accent-dark);
+    --face: var(--accent-dark);
   }
 }
