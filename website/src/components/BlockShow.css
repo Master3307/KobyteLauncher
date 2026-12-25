@@ -5,11 +5,13 @@
  * 1.7 s   it rises, with a soft beam of light and a wave of light over the ground
  * 3.4 s   it floats, gently up and down for as long as the page is open
  *
- * After a click on the orange block, public/theme.js adds "leaving", waits a moment and starts all of the above again. It also
- * works while the block still rises: --now is the colour each face has at the click, --coast how high the block still gets.
+ * After a click on the orange block, public/theme.js adds "leaving", waits a moment and starts all of the above again. That
+ * works at any height: --height is where the block is at the click, --coast where it comes to a stop, --now the colour of
+ * each face.
  * 0 s     the light of the orange block fails
  * 0.45 s  without it, the block drops back into its gap
  * 1.25 s  the blocks fly off the way they came, the last one first
+ * A click before that adds "waking" instead: the block just gets its colour back, rises and floats.
  */
 .block-light,
 .block-glow,
@@ -98,12 +100,28 @@
       animation: light-ground 1.75s cubic-bezier(0.25, 0.4, 0.6, 1) 2.05s;
     }
   }
-  .hero-scene.leaving {
+  .hero-scene:is(.leaving, .waking) {
     .block-glow,
     .block-beam,
     .ground-wave path {
       animation: fade-light 0.3s forwards;
     }
+  }
+  .hero-scene.waking {
+    .block {
+      animation: none;
+    }
+    .block-last {
+      animation:
+        wake-block 1.3s,
+        float-block 2.8s cubic-bezier(0.37, 0, 0.63, 1) 1.3s infinite alternate;
+
+      polygon {
+        animation: warm-block 0.8s;
+      }
+    }
+  }
+  .hero-scene.leaving {
     .block {
       animation: drop-block 0.5s calc(1.97s - var(--at, 0s)) reverse forwards;
     }
@@ -152,6 +170,7 @@
 
 @keyframes sink-block {
   0% {
+    translate: 0 var(--height);
     animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
   }
   30%,
@@ -170,6 +189,28 @@
   }
   100% {
     translate: 0 22px;
+  }
+}
+
+@keyframes wake-block {
+  0% {
+    translate: 0 var(--height);
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  23% {
+    translate: 0 var(--coast);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+
+@keyframes warm-block {
+  from {
+    fill: color-mix(in srgb, var(--now), var(--face) 0%);
+    stroke: color-mix(in srgb, var(--now), var(--face) 0%);
+  }
+  to {
+    fill: color-mix(in srgb, var(--now), var(--face) 100%);
+    stroke: color-mix(in srgb, var(--now), var(--face) 100%);
   }
 }
 

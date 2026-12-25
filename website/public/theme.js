@@ -42,34 +42,45 @@
   });
 })();
 
-// A click on the orange block of the home page takes the logo apart, from wherever it is, and builds it up again. The
-// movements are in src/components/BlockShow.css.
+// A click on the orange block of the home page switches it off, takes the logo apart and builds it up again. Another click
+// before that switches it back on. Both start from wherever it is; the movements are in src/components/BlockShow.css.
+let untouched;
 document.addEventListener('click', async (event) => {
   const block = event.target.closest('.hero-scene .block-last');
   if (!block) return;
   const scene = block.closest('.hero-scene');
-  // the blocks are still falling into place, or already leaving
-  if (scene.getAnimations({ subtree: true }).some((animation) => animation.animationName === 'drop-block')) return;
+  // the blocks are falling into place or flying off
+  const blocks = scene.getAnimations({ subtree: true }).filter((animation) => animation.animationName === 'drop-block');
+  if (blocks.some((animation) => animation.effect.getComputedTiming().progress !== null)) return;
 
   // Finished animations don't start again by themselves, but those of a copy do. The copy starts as everything looks now.
-  const leaving = scene.cloneNode(true);
-  const moving = '.block-last, .block-last polygon, .block-glow, .block-beam, .ground-wave path';
-  const copies = leaving.querySelectorAll(moving);
-  for (const [index, part] of scene.querySelectorAll(moving).entries()) {
-    const { fill, opacity, transform, translate } = getComputedStyle(part);
-    Object.assign(copies[index].style, { opacity, transform, translate });
+  untouched ??= scene;
+  const copy = scene.cloneNode(true);
+  const leaving = !scene.classList.contains('leaving');
+  copy.className = `hero-scene ${leaving ? 'leaving' : 'waking'}`;
+  const parts = '.block-last polygon, .block-glow, .block-beam, .ground-wave path';
+  const copies = copy.querySelectorAll(parts);
+  for (const [index, part] of scene.querySelectorAll(parts).entries()) {
+    const { fill, opacity, transform } = getComputedStyle(part);
+    Object.assign(copies[index].style, { opacity, transform });
     copies[index].style.setProperty('--now', fill);
   }
 
-  // A block that is rising or floating doesn't stop dead: it slows down for 0.3 s first.
+  // A moving block doesn't stop dead: it slows down for 0.3 s first. 22px is the ground.
   const height = () => parseFloat(getComputedStyle(block).translate.split(' ')[1]) || 0;
   const now = height();
-  const movement = block.getAnimations().find((animation) => /launch|float/.test(animation.animationName));
+  const movement = block.getAnimations().find((animation) => /launch|float|sink|wake/.test(animation.animationName));
   if (movement) movement.currentTime -= 20;
-  leaving.style.setProperty('--coast', `${now + ((now - height()) / 20) * 150}px`);
+  copy.style.setProperty('--height', `${now}px`);
+  copy.style.setProperty('--coast', `${Math.min(22, now + ((now - height()) / 20) * 150)}px`);
 
-  leaving.classList.add('leaving');
-  scene.replaceWith(leaving);
-  await Promise.all(leaving.getAnimations({ subtree: true }).map((animation) => animation.finished));
-  setTimeout(() => leaving.replaceWith(scene), 1300);
+  scene.replaceWith(copy);
+  if (!leaving) return;
+  try {
+    await Promise.all(copy.getAnimations({ subtree: true }).map((animation) => animation.finished));
+  } catch {
+    // switched back on
+    return;
+  }
+  setTimeout(() => copy.replaceWith(untouched), 1300);
 });
