@@ -21,7 +21,7 @@
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/vibecoded%20with-Claude%20AI-d97757?labelColor=1c1c1c&amp;logo=claude" alt="Vibecoded with Claude AI"></a>
 </p>
 
-It is in development and there is no release yet. The code still uses the name ATLauncher in many places.
+It is in development. There is a [demo](https://github.com/Master3307/KobyteLauncher/releases/tag/v3.4.44.0), but you can't sign in or play with it yet. The code still uses the name ATLauncher in many places.
 
 <h2>🔗・Links</h2>
 

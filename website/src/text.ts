@@ -4,7 +4,7 @@ const en = {
     home: {
       title: 'Kobyte Launcher',
       description:
-        'A free, open-source launcher for Minecraft: Java Edition modpacks. In development, with no public release yet.',
+        'A free, open-source launcher for Minecraft: Java Edition modpacks. In development, with a first demo.',
     },
     download: {
       title: 'Download | Kobyte Launcher',
@@ -111,7 +111,7 @@ const en = {
   },
   home: {
     tagline: 'Install a modpack and play. The launcher takes care of the rest.',
-    status: 'The launcher is in development. There is no public release yet.',
+    status: 'The launcher is in development. There is a first demo, but you can’t play with it yet.',
     viewSource: 'View the source code',
     releaseStatus: 'Release status',
     featuresTitle: 'What it can do',
@@ -140,7 +140,8 @@ const en = {
   docs: {
     label: 'Documentation',
     onThisPage: 'On this page',
-    unreleased: 'There is no release yet. These guides describe the current code, and installing may still change.',
+    unreleased:
+      'There is only a demo so far, without sign-in, sync and automatic updates. These guides describe the finished launcher, and installing may still change.',
     groups: { start: 'Getting started', guides: 'Guides' },
   },
   notFound: {
@@ -152,7 +153,11 @@ const en = {
     title: 'Download',
     inDevelopment: 'In development',
     inDevelopmentText:
-      'There is nothing to download yet. The first release needs Mojang’s approval for Microsoft sign-in, and then a final check.',
+      'The first real release needs Mojang’s approval for Microsoft sign-in, and then a final check.',
+    demo: 'Try the demo',
+    demoText:
+      'Look around, browse packs and set up servers. You can’t sign in yet, so you can’t install, import or play packs. The files are not signed, so Windows and macOS warn you before opening them.',
+    demoLink: 'Get the demo on GitHub',
     loading: 'Loading the latest version. If nothing appears, get it from GitHub:',
     failed: 'The release details could not be loaded. You can get every version from GitHub:',
     version: 'Version',
@@ -189,7 +194,7 @@ const de: typeof en = {
     home: {
       title: 'Kobyte Launcher: Startseite',
       description:
-        'Ein kostenloser Open-Source-Launcher für Modpacks der Minecraft: Java Edition. In Entwicklung, noch nicht veröffentlicht.',
+        'Ein kostenloser Open-Source-Launcher für Modpacks der Minecraft: Java Edition. In Entwicklung, mit einer ersten Demo.',
     },
     download: {
       title: 'Herunterladen | Kobyte Launcher',
@@ -305,7 +310,7 @@ const de: typeof en = {
   },
   home: {
     tagline: 'Modpack installieren und losspielen. Der Rest läuft von selbst.',
-    status: 'Der Launcher ist in Entwicklung und noch nicht veröffentlicht.',
+    status: 'Der Launcher ist in Entwicklung. Es gibt eine erste Demo, aber spielen kannst du damit noch nicht.',
     viewSource: 'Quellcode ansehen',
     releaseStatus: 'Stand der Veröffentlichung',
     featuresTitle: 'Was er kann',
@@ -335,7 +340,7 @@ const de: typeof en = {
     label: 'Anleitung',
     onThisPage: 'Auf dieser Seite',
     unreleased:
-      'Es gibt noch keine Veröffentlichung. Die Anleitung beschreibt den aktuellen Code, und die Installation kann sich noch ändern. Fett gedruckt sind die englischen Bezeichnungen im Launcher.',
+      'Bisher gibt es nur eine Demo ohne Anmeldung, Sync und automatische Updates. Die Anleitung beschreibt den fertigen Launcher, und die Installation kann sich noch ändern. Fett gedruckt sind die englischen Bezeichnungen im Launcher.',
     groups: { start: 'Erste Schritte', guides: 'Anleitungen' },
   },
   notFound: {
@@ -347,7 +352,11 @@ const de: typeof en = {
     title: 'Herunterladen',
     inDevelopment: 'In Entwicklung',
     inDevelopmentText:
-      'Es gibt noch nichts zum Herunterladen. Für die erste Version muss Mojang die Microsoft-Anmeldung genehmigen, danach folgt eine letzte Prüfung.',
+      'Für die erste richtige Version muss Mojang die Microsoft-Anmeldung genehmigen, danach folgt eine letzte Prüfung.',
+    demo: 'Demo ausprobieren',
+    demoText:
+      'Sieh dich um, stöbere in Modpacks und richte Server ein. Anmelden geht noch nicht, deshalb kannst du keine Modpacks installieren, importieren oder spielen. Die Dateien sind nicht signiert, darum warnen Windows und macOS vor dem Öffnen.',
+    demoLink: 'Demo auf GitHub holen',
     loading: 'Die neueste Version wird geladen. Falls nichts erscheint, findest du sie auf GitHub:',
     failed: 'Die Angaben zur Version konnten nicht geladen werden. Alle Versionen findest du auf GitHub:',
     version: 'Version',

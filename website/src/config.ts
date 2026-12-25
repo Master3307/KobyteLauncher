@@ -15,6 +15,9 @@ export const projectsUrl = 'https://github.com/Master3307?tab=repositories';
 export const claudeUrl = 'https://claude.com/claude-code';
 export const upstreamUrl = 'https://github.com/ATLauncher/ATLauncher';
 
+/** The demo without sign-in, a pre-release on GitHub. Not linked any more once `released` is true. */
+export const demoUrl = `${releasesUrl}/tag/v3.4.44.0`;
+
 /** Set to true only after Mojang has approved sign-in and a release is approved. */
 export const released: boolean = false;
 

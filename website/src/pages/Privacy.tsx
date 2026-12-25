@@ -32,7 +32,8 @@ export function Privacy() {
         and only when you sign in to your Kobyte account. You can delete everything yourself at any time.
       </p>
       <p>
-        {siteName} has not been released yet, and this website is a preview.
+        {siteName} has not been released yet, and this website is a preview. The demo can’t sign in to Microsoft and doesn’t
+        contact CurseForge.
       </p>
       <ul>
         <li>
@@ -226,7 +227,7 @@ export function Privacy() {
         downloaded it or when.
       </p>
       <p>
-        GitHub Releases will be a second source. If you use it, GitHub processes your data under the{' '}
+        The demo is on GitHub Releases. If you download it there, GitHub processes your data under the{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           GitHub Privacy Statement
         </a>

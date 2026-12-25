@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { released, releasesUrl, repoUrl, signing } from '../config';
+import { demoUrl, released, releasesUrl, repoUrl, signing } from '../config';
 import { type Format, parseRelease, parseReleases, type Release, systems } from '../release';
 import { type Lang, texts } from '../text';
 
@@ -13,6 +13,13 @@ function InDevelopment({ lang }: { lang: Lang }) {
     <div className="download-card">
       <h2>{t.inDevelopment}</h2>
       <p>{t.inDevelopmentText}</p>
+      <h3>{t.demo}</h3>
+      <p>{t.demoText}</p>
+      <p>
+        <a className="button" href={demoUrl}>
+          {t.demoLink}
+        </a>
+      </p>
       <h3>{t.planned}</h3>
       <FormatGrid lang={lang} renderItem={(format) => t.formats[format]} />
     </div>

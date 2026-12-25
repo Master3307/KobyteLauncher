@@ -32,7 +32,8 @@ export function PrivacyDe() {
         nur ein Cookie, und nur wenn du dich mit deinem Kobyte-Konto anmeldest. Du kannst jederzeit alles selbst löschen.
       </p>
       <p>
-        {siteName} ist noch nicht veröffentlicht, und diese Website ist eine Vorschau.
+        {siteName} ist noch nicht veröffentlicht, und diese Website ist eine Vorschau. Die Demo kann dich nicht bei Microsoft
+        anmelden und verbindet sich nicht mit CurseForge.
       </p>
       <ul>
         <li>
@@ -236,7 +237,7 @@ export function PrivacyDe() {
         Zahl, nicht wer sie heruntergeladen hat oder wann.
       </p>
       <p>
-        GitHub Releases wird die zweite Quelle. Wenn du sie nutzt, verarbeitet GitHub deine Daten nach der{' '}
+        Die Demo liegt auf GitHub Releases. Wenn du sie dort herunterlädst, verarbeitet GitHub deine Daten nach der{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           Datenschutzerklärung von GitHub
         </a>
