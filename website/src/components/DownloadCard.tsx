@@ -3,10 +3,12 @@ import { demoUrl, released, releasesUrl, repoUrl, signing } from '../config';
 import { type Format, parseRelease, parseReleases, type Release, systems } from '../release';
 import { type Lang, texts } from '../text';
 
+/** The newest release, or that there is none yet. Which one is decided by `released` in config.ts. */
 export function DownloadCard({ lang }: { lang: Lang }) {
   return released ? <LatestRelease lang={lang} /> : <InDevelopment lang={lang} />;
 }
 
+/** Before the first release: the demo and what is planned. */
 function InDevelopment({ lang }: { lang: Lang }) {
   const t = texts[lang].download;
   return (
@@ -58,6 +60,7 @@ function LatestRelease({ lang }: { lang: Lang }) {
   );
 }
 
+/** Always asks the server if there is a newer file. */
 async function getJson(url: string): Promise<unknown> {
   const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -67,6 +70,7 @@ async function getJson(url: string): Promise<unknown> {
 const formatDate = (date: string, lang: Lang) =>
   new Date(date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
+/** Every release before the newest, folded up. */
 export function OlderVersions({ lang, versions }: { lang: Lang; versions: Release[] }) {
   const t = texts[lang].download;
   if (versions.length === 0) return null;
@@ -120,6 +124,7 @@ function FormatGrid({ lang, renderItem }: { lang: Lang; renderItem: (format: For
   );
 }
 
+/** One release with its downloads and how to check them. */
 export function ReleaseDetails({ lang, release }: { lang: Lang; release: Release }) {
   const t = texts[lang].download;
   const locale = lang === 'de' ? 'de-DE' : 'en-GB';

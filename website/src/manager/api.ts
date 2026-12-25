@@ -1,14 +1,20 @@
+// Everything the manager asks the server. How it is sent differs: #platform is web.ts on the website and
+// app/phone/android.ts in the Android app. Times are in milliseconds, sizes in bytes.
 import * as platform from '#platform';
 
+/** What a platform gets back, before anything is read from it. */
 export type Answer = { status: number; text: string };
 export type Device = { id: string; name: string; added: number; seen: number; current: boolean };
+/** A quota of null means that there is no limit. */
 export type Account = { id: string; name: string | null; picture: string | null; paidUntil: number | null; quota: number | null; used: number; files: number; devices: Device[] };
 type File = { path: string; size: number; changed: number };
 
 /** Something the launcher synced. On the server it is one or more files called "kind/names/hash-part-parts". */
 export type Item = { key: string; kind: string; names: string[]; size: number; changed: number; paths: string[]; all: string[] };
+/** What is shown of a synced pack list. `note` names mods that aren't from Modrinth. */
 export type Pack = { name: string; minecraft: string; loader: string; note: string; mods: { name: string; page: string | null }[] };
 
+/** `code` is the server's short name for the error. The texts for it are in text.ts. */
 export class ApiError extends Error {
   code: string;
   constructor(code: string, message: string) {
@@ -17,6 +23,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Sends a request and reads the JSON of the answer. */
 export async function call<T>(method: string, path: string, body?: object): Promise<T> {
   let answer: Answer;
   try {
@@ -35,6 +42,7 @@ export async function call<T>(method: string, path: string, body?: object): Prom
   return data;
 }
 
+/** Where a stored file is. Its path can have any character. */
 const address = (path: string) => `/sync/files/${path.split('/').map(encodeURIComponent).join('/')}`;
 const PART = /^(.+)\/([0-9a-f]{64})-(\d{1,5})-(\d{1,5})$/;
 
@@ -65,6 +73,7 @@ export function toItems(files: File[]): Item[] {
   });
 }
 
+/** Reads a synced pack list, a modrinth.index.json. It comes from another computer, so anything can be missing. */
 export function toPack(text: string): Pack {
   const data = JSON.parse(text);
   const { minecraft = '?', ...loaders } = data.dependencies ?? {};
@@ -84,19 +93,23 @@ export function toPack(text: string): Pack {
 
 export const loadAccount = () => call<Account>('GET', '/sync/account');
 export const loadItems = async () => toItems((await call<{ files: File[] }>('GET', '/sync/files')).files);
+/** A pack list is small, so it is always in one part. */
 export async function loadPack(item: Item) {
   const answer = await platform.call('GET', address(item.paths[0]!));
   if (answer.status !== 200) throw new ApiError('not-found', '');
   return toPack(answer.text);
 }
+/** Also deletes older versions and uploads that were cut off. */
 export async function removeItem(item: Item) {
   for (const path of item.all) await call('DELETE', address(path));
 }
+/** Saves a file under this name. */
 export const downloadItem = (item: Item, name: string) => platform.download(item.paths.map(address), name);
 
 /** The four ways to connect this device. Two of them make a new recovery key, which is shown only once. */
 const ways = { signIn: 'sign-in', create: 'account', key: 'recover', code: 'link/use' };
 export type Way = keyof typeof ways;
+/** Connects this device. Returns the new recovery key, if there is one. */
 export async function connect(way: Way, fields: object) {
   const answer = await call<{ token?: string; recoveryKey?: string }>('POST', `/sync/${ways[way]}`, { ...fields, device: platform.deviceName });
   await platform.connected(answer.token);
@@ -105,6 +118,7 @@ export async function connect(way: Way, fields: object) {
 
 /** The launcher opened this page and waits on this computer for an answer: #port=…&challenge=…&device=… */
 export type LauncherRequest = { port: number; challenge: string; device: string };
+/** Null if this isn't a request, or if something in it is wrong. */
 export function readRequest(hash: string): LauncherRequest | null {
   const values = new URLSearchParams(hash.slice(1));
   const port = Number(values.get('port'));
@@ -122,6 +136,7 @@ export async function answerLauncher({ port, challenge }: LauncherRequest, allow
 
 export const setName = (name: string) => call('POST', '/sync/name', { name });
 export const setPassword = (password: string, newPassword: string) => call('POST', '/sync/password', { password, newPassword });
+/** `picture` changes with the picture, so the browser never shows an old one. */
 export const loadPicture = (picture: string) => platform.picture(`/sync/picture?${picture}`);
 /** Only the middle of the picture is sent, small and drawn anew, so the place a photo was taken at is not in it. */
 export async function setPicture(file: Blob | null) {
@@ -136,10 +151,12 @@ export async function setPicture(file: Blob | null) {
   return call('POST', '/sync/picture', { picture: canvas.toDataURL('image/png').split(',')[1] });
 }
 
+/** "this" is the device in use, which is signed out then. */
 export async function removeDevice(id: string) {
   await call('DELETE', `/sync/devices/${id}`);
   if (id === 'this') await platform.disconnected();
 }
+/** Deletes the account at once. There is no backup. */
 export async function deleteEverything() {
   await call('POST', '/sync/delete', { confirm: 'DELETE' });
   await platform.disconnected();

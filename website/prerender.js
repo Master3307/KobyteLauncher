@@ -7,6 +7,7 @@ import { createServer } from 'vite';
 
 // The branch with the last published website (.github/workflows/website.yml)
 const published = 'https://raw.githubusercontent.com/Master3307/KobyteLauncher/site/';
+/** A file of the last published website, or nothing if it wasn't there yet. */
 async function lastVersion(file) {
   const response = await fetch(published + file, { signal: AbortSignal.timeout(10_000) });
   if (!response.ok && response.status !== 404) throw new Error(`${published + file} answered ${response.status}`);

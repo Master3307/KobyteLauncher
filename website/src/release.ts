@@ -17,6 +17,7 @@ const storePages: Partial<Record<Format, RegExp>> = {
 };
 const fileFormats: string[] = systems.flatMap(({ formats }) => formats.filter((format) => !(format in storePages)));
 
+/** A release as scripts/release.mjs writes it. */
 export type Release = {
   version: string;
   date: string;
@@ -24,6 +25,7 @@ export type Release = {
   stores: { format: Format; url: string }[];
 };
 
+/** Only files on our own server. */
 const isDownloadPath = (value: unknown) => typeof value === 'string' && /^\/files\/[\w.-]+$/.test(value);
 
 /** Checks /files/latest.json, so a broken file never turns into a broken download link. */

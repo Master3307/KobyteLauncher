@@ -1,3 +1,4 @@
+// Builds the dashboard and the Android app, which share the website's parts and styles.
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 

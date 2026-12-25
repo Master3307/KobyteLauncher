@@ -1,12 +1,16 @@
 // Gives the brand pictures other colours, in the browser. See src/customBrand.ts for the page and branding/make.mjs for the pictures.
 
+/** Which of the two backgrounds a picture is for. */
 export type Look = 'dark' | 'light';
 /** For the orange pictures (cubes is empty when the grey ones stay grey) or for those in one colour. */
 export type Choice = { block: string; cubes: string } | { one: string };
 type Rgb = [number, number, number];
 
+/** "#f57900" as three numbers from 0 to 255. */
 const parse = (colour: string) => [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)) as Rgb;
+/** Never below 0 or above 1. */
 const limit = (share: number) => Math.min(1, Math.max(0, share));
+/** The number between two others: 0 is the first, 1 the second. */
 const mix = (from: number, to: number, share: number) => from + (to - from) * limit(share);
 
 /**
@@ -36,6 +40,7 @@ export function recolour([red, , grey]: Rgb, look: Look, choice: Choice, isClear
   return parse(block).map((part, index) => Math.min(255, Math.round(mix(grey, (other[index]! * grey) / top, isGrey) + part * orange))) as Rgb;
 }
 
+/** The same picture in other colours. Its background stays. */
 export function recolourSvg(svg: string, look: Look, choice: Choice) {
   const background = /<rect [^>]*fill="(#\w{6})"/.exec(svg)?.[1];
   return svg.replace(/#[0-9a-f]{6}\b/g, (colour) =>
@@ -51,6 +56,7 @@ export function recolourGif(gif: Uint8Array<ArrayBuffer>, look: Look, choice: Ch
   return result;
 }
 
+/** The sizes Windows asks for, in pixels. */
 export const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
 /** The file for Windows: a list of the pictures, then the PNGs. */
 export function ico(pngs: Uint8Array<ArrayBuffer>[]) {
@@ -72,6 +78,7 @@ export function ico(pngs: Uint8Array<ArrayBuffer>[]) {
   return new Blob([head, ...pngs], { type: 'image/x-icon' });
 }
 
+/** The sizes macOS asks for, in pixels. */
 export const ICNS_SIZES = [128, 256, 512, 1024];
 const icnsPart = (name: string, length: number) => {
   const head = new DataView(new ArrayBuffer(8));

@@ -397,6 +397,7 @@ const de: typeof en = {
 };
 
 export const texts = { en, de };
+/** The languages of the website. */
 export type Lang = keyof typeof texts;
 
 /** English pages have no prefix, German ones start with /de. */

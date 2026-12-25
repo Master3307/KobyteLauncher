@@ -1,3 +1,5 @@
+/* The logo wherever it stands still. BlockShow.css has its animation. */
+
 .block-mark {
   polygon {
     fill: var(--face);

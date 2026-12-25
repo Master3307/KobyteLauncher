@@ -1,3 +1,5 @@
+/* Notes about undecided facts. None may be left when the website goes live (pnpm check:live). */
+
 .open {
   padding: 0.75rem 1rem;
   border: 2px dashed var(--warn);

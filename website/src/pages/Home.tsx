@@ -5,6 +5,7 @@ import { Disclaimer } from '../components/Disclaimer';
 import { claudeUrl, licenceUrl, projectsUrl, repoUrl, siteName } from '../config';
 import { type Lang, localPath, texts } from '../text';
 
+/** The start page. Clicking the logo plays its animation again, which public/theme.js does. */
 export function Home({ lang }: { lang: Lang }) {
   const { home: t, footer } = texts[lang];
   return (

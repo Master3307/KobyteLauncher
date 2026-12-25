@@ -2,6 +2,7 @@ import { siteName } from '../config';
 import { type Lang, localPath, texts } from '../text';
 import { BlockMark } from './BlockMark';
 
+/** The links at the top of every page. The footer has them too. */
 export const navLinks = (lang: Lang) =>
   [
     { path: '/', label: texts[lang].nav.home },
@@ -12,6 +13,7 @@ export const navLinks = (lang: Lang) =>
     { path: '/support', label: texts[lang].nav.support },
   ].map((link) => ({ ...link, href: localPath(lang, link.path) }));
 
+/** `path` is the page's address in English, which marks its link and finds the other language. */
 export function Header({ lang, path }: { lang: Lang; path: string }) {
   const other = lang === 'en' ? 'de' : 'en';
   return (

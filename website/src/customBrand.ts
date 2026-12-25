@@ -8,6 +8,7 @@ const custom = page.querySelector<HTMLInputElement>('#colour-custom')!;
 const preview = dialog.querySelector('img')!;
 
 const chosen = { block: form.dataset.start!, cubes: '', one: form.dataset.start! };
+/** The chosen colours for one version of a picture. "plain" are those in one colour. */
 const choiceFor = (colour?: string): Choice => (colour === 'plain' ? { one: chosen.one } : { block: chosen.block, cubes: chosen.cubes });
 
 const load = async (file: string) => {
@@ -15,12 +16,15 @@ const load = async (file: string) => {
   if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
   return answer;
 };
+/** SVGs that were loaded already, so trying colours is quick. */
 const loaded = new Map<string, string>();
+/** One of our pictures in the chosen colours, as text. */
 async function svg(name: string, look: Look, choice: Choice) {
   const text = loaded.get(name) ?? (await (await load(`${name}.svg`)).text());
   loaded.set(name, text);
   return recolourSvg(text, look, choice);
 }
+/** A picture as an address that <img> can show. */
 const address = (source: string) => `data:image/svg+xml,${encodeURIComponent(source)}`;
 
 /** Changes the pictures that can be seen, or puts the normal ones back. */
@@ -39,6 +43,7 @@ async function show() {
   }
 }
 
+/** Turns an SVG into a picture made of pixels. The last 1 is the best quality. */
 async function draw(source: string, width: number, height: number, type = 'image/png') {
   const picture = new Image();
   // Firefox can't draw an SVG without a size
@@ -49,6 +54,7 @@ async function draw(source: string, width: number, height: number, type = 'image
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no picture'))), type, 1));
 }
 
+/** The file for a download button, in the chosen colours. */
 async function make(version: HTMLElement, type: string) {
   const name = version.dataset.file!;
   const look = version.dataset.look as Look;
@@ -83,6 +89,7 @@ page.addEventListener('click', async (event) => {
   }
 });
 
+/** The small cube in the window with the colours. */
 const showPreview = async () => {
   const look = page.querySelector<HTMLInputElement>('#look-light')!.checked ? 'light' : 'dark';
   preview.parentElement!.dataset.look = look;

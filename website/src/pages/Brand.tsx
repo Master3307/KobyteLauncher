@@ -31,11 +31,13 @@ function versions(item: string) {
   }));
 }
 
+/** A file size as text. */
 const size = (bytes: number, lang: Lang) =>
   bytes < 1_000_000
     ? `${Math.max(1, Math.round(bytes / 1000))} KB`
     : `${(bytes / 1_000_000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 1 })} MB`;
 
+/** One picture in all its versions. They are all in the page, and the switches show one of them with CSS only. */
 function Figure({ lang, item }: { lang: Lang; item: string }) {
   const text = texts[lang].brand;
   const [name, use] = text.items[item as keyof typeof text.items]!;
@@ -73,6 +75,7 @@ function Figure({ lang, item }: { lang: Lang; item: string }) {
   );
 }
 
+/** A row of choices. Brand.css reads which one is checked. */
 function Switch<Value extends string>({ name, label, values }: { name: string; label: string; values: [Value, string][] }) {
   return (
     <div className="switch" role="radiogroup" aria-labelledby={`${name}-label`}>
@@ -90,6 +93,7 @@ function Switch<Value extends string>({ name, label, values }: { name: string; l
   );
 }
 
+/** The colours to pick from for one part. `first` is the text of a choice that leaves the part as it is. */
 function Swatches({ part, lang, first }: { part: 'block' | 'cubes' | 'one'; lang: Lang; first?: string }) {
   const text = texts[lang].brand.custom;
   return (
@@ -137,6 +141,7 @@ function Custom({ lang }: { lang: Lang }) {
   );
 }
 
+/** Every logo, icon and banner to look at and download. branding/make.mjs draws them. */
 export function Brand({ lang }: { lang: Lang }) {
   const text = texts[lang].brand;
   const figures = (items: string[]) => (

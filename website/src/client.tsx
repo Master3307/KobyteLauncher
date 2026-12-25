@@ -1,3 +1,4 @@
+// Starts what needs JavaScript. Each part is only loaded on the page that has a place for it.
 const manager = document.getElementById('manager');
 if (manager) Promise.all([import('react-dom/client'), import('./manager/Manager')]).then(([{ createRoot }, { Manager }]) => createRoot(manager).render(<Manager />));
 

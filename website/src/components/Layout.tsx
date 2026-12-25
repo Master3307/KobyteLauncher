@@ -3,6 +3,7 @@ import { type Lang, texts } from '../text';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
+/** What all pages have in common. The first link lets keyboards and screen readers skip the menu. */
 export function Layout({ lang, path, children }: { lang: Lang; path: string; children: ReactNode }) {
   return (
     <>

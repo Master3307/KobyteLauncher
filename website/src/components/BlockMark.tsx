@@ -15,6 +15,7 @@ const blocks = [0, 1].flatMap((z) => [
   [1, 1, z],
 ]) as [number, number, number][];
 
+/** Corners in the form SVG wants them. */
 const points = (...pairs: [number, number][]) =>
   pairs.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 

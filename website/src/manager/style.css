@@ -1,3 +1,5 @@
+/* My Kobyte, the Android app and the dashboard, which all use the same parts (ui.tsx). */
+
 /* Room like the other pages have */
 .manager-page {
   padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);

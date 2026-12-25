@@ -17,6 +17,10 @@ const services = [
   { name: 'mclo.gs', hosts: hosts.paste, why: 'Only when you choose to upload a log' },
 ];
 
+/**
+ * What the website and the launcher really store and send. Privacy.de.tsx says the same in German: change both
+ * together, and `privacyUpdated` in config.ts.
+ */
 export function Privacy() {
   return (
     <div className="wrap article">

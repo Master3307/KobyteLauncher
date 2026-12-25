@@ -1,3 +1,5 @@
+/* The full disclaimer on the home page. */
+
 .disclaimer {
   padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
   border-inline-start: 0.5rem solid var(--warn);

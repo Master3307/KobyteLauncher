@@ -1,3 +1,4 @@
+// How Capacitor packs the built page into the Android app.
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {

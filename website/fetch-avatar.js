@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 const api = 'https://discord-api.master3307.org/';
 
+/** Only from Discord's own server and only the type we expect, because the file ends up on our website. */
 async function download(address, type) {
   const url = new URL(address);
   if (url.origin !== 'https://cdn.discordapp.com') throw new Error(`unexpected address: ${address}`);

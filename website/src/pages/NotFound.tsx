@@ -1,5 +1,6 @@
 import { type Lang, localPath, texts } from '../text';
 
+/** What nginx shows for an address that doesn't exist. */
 export function NotFound({ lang }: { lang: Lang }) {
   const t = texts[lang].notFound;
   return (

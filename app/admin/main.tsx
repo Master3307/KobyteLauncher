@@ -1,3 +1,5 @@
+// The dashboard, for the person who runs the server. server/admin.mjs answers it and checks everything again. The
+// address after # is the page that is open.
 import { type FormEvent, StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BlockMark } from '../../website/src/components/BlockMark';
@@ -17,10 +19,13 @@ type Report = { time: number; release: string; os: string; java: string; errors:
 type Session = { id: string; browser: string; created: number; seen: number; current: boolean };
 type LogEntry = { time: number; admin: string; action: string; detail: string };
 
+/** "1 pack", "2 packs". */
 const count = (n: number, word: string, words = `${word}s`) => `${n} ${n === 1 ? word : words}`;
 
+/** Set by Admin, which shows the sign-in page again when a session has ended. */
 let onSignedOut = () => {};
 
+/** Asks the dashboard's server. Its errors are written for the admin already. */
 async function call<T>(method: string, path: string, body?: object | Blob): Promise<T> {
   const response = await fetch(`/admin/api/${path}`, {
     method,
@@ -36,6 +41,7 @@ async function call<T>(method: string, path: string, body?: object | Blob): Prom
   return data;
 }
 
+/** Loads something when a page opens. `state` is what to show until it is there, or the error. */
 function useData<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
@@ -47,6 +53,7 @@ function useData<T>(path: string) {
   return { data, error, setError, load, state: error ? <p role="alert">{error}</p> : data ? null : <p>Loading…</p> };
 }
 
+/** The six digits that signing in and dangerous actions need. */
 const CodeField = () => (
   <label>
     Code from your authenticator app
@@ -91,6 +98,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** What needs attention, and how full everything is. */
 function OverviewPage() {
   const { data, state } = useData<Overview>('overview');
   const crashes = useData<Crash[]>('crashes');
@@ -147,6 +155,7 @@ function OverviewPage() {
   );
 }
 
+/** What is asked before something is changed. `needsCode` is for what players notice or what can't be undone. */
 type Question = { title: string; text: string; action: string; needsCode?: boolean; run: (form: FormData) => Promise<unknown> };
 
 /** Opens the file picker. The server checks what is really in the file. */
@@ -158,8 +167,10 @@ const pick = (accept: string, use: (file: File) => void) => {
   input.click();
 };
 
+/** The version players get, or undefined if the pack is hidden. */
 const liveVersion = (pack: Pack) => pack.versions.find(({ id }) => id === pack.live);
 
+/** All packs, in the order the launcher shows them. */
 function PacksPage() {
   const { data, state, setError, load } = useData<Pack[]>('packs');
   const [busy, setBusy] = useState('');
@@ -228,6 +239,7 @@ function PacksPage() {
   );
 }
 
+/** One pack: its versions, texts and picture. */
 function PackPage({ id }: { id: string }) {
   const { data, state, setError, load } = useData<Pack[]>('packs');
   const [question, setQuestion] = useState<Question | null>(null);
@@ -381,6 +393,7 @@ function PackPage({ id }: { id: string }) {
   );
 }
 
+/** Asks before something is changed, with a field for the code if it is needed. */
 function AskAdmin({ question, onClose }: { question: Question; onClose: () => void }) {
   return (
     <Ask title={question.title} action={question.action} cancel="Cancel" onYes={(form) => question.run(form).then(() => {})} onClose={onClose}>
@@ -390,6 +403,7 @@ function AskAdmin({ question, onClose }: { question: Question; onClose: () => vo
   );
 }
 
+/** Who uses sync, how much, and with which plan. */
 function AccountsPage() {
   const { data, state, load } = useData<SyncAccount[]>('accounts');
   const [question, setQuestion] = useState<Question | null>(null);
@@ -462,6 +476,7 @@ function AccountsPage() {
   );
 }
 
+/** The single reports of one crash, written like Java writes them. */
 function CrashReports({ id }: { id: string }) {
   const { data, state } = useData<Report[]>(`crashes/${id}`);
   return (
@@ -479,6 +494,7 @@ function CrashReports({ id }: { id: string }) {
   );
 }
 
+/** Every kind of crash once. One that happens again after it was fixed is marked. */
 function CrashesPage() {
   const { data, state, setError, load } = useData<Crash[]>('crashes');
   const [open, setOpen] = useState('');
@@ -519,6 +535,7 @@ function CrashesPage() {
   );
 }
 
+/** Open sessions, and what was done in the dashboard. */
 function SecurityPage() {
   const sessions = useData<Session[]>('sessions');
   const log = useData<LogEntry[]>('log');
@@ -562,13 +579,16 @@ function SecurityPage() {
   );
 }
 
+/** The name in the address, the name in the menu and the page. */
 const pages = { overview: ['Overview', OverviewPage], packs: ['Packs', PacksPage], accounts: ['Accounts', AccountsPage], crashes: ['Crashes', CrashesPage], security: ['Security', SecurityPage] } as const;
 type PageName = keyof typeof pages;
+/** What the address asks for, or the overview if there is no such page. */
 function current(): { page: PageName; id?: string } {
   const [page = '', id] = location.hash.slice(1).split('/');
   return page in pages ? { page: page as PageName, ...(id && { id }) } : { page: 'overview' };
 }
 
+/** Shows the sign-in page or the dashboard. */
 function Admin() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [{ page, id }, setPlace] = useState(current);

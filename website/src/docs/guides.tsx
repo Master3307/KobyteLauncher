@@ -1,3 +1,5 @@
+// The documentation's guides, for people who have the launcher already. English and German are next to each other:
+// change both together. Bold words are the launcher's own labels.
 import type { Doc } from './types';
 
 const primeRun = (

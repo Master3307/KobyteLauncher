@@ -34,12 +34,18 @@ import javax.crypto.spec.GCMParameterSpec;
 @CapacitorPlugin(name = "Vault")
 public class VaultPlugin extends Plugin {
     private static final String ALIAS = "kobyte";
+    /**
+     * The only address the key is sent to.
+     */
     private static final String FILES = "https://kobyte.master3307.org/sync/files/";
 
     private SharedPreferences getStorage() {
         return getContext().getSharedPreferences("vault", Context.MODE_PRIVATE);
     }
 
+    /**
+     * The phone's own key, which is made the first time.
+     */
     private SecretKey getKey() throws GeneralSecurityException, IOException {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
@@ -53,6 +59,9 @@ public class VaultPlugin extends Plugin {
         return generator.generateKey();
     }
 
+    /**
+     * @return the key to the account, or null if this phone isn't connected
+     */
     private String readToken() throws GeneralSecurityException, IOException {
         String saved = getStorage().getString("token", null);
         if (saved == null) {
@@ -64,6 +73,9 @@ public class VaultPlugin extends Plugin {
         return new String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), StandardCharsets.UTF_8);
     }
 
+    /**
+     * Gives the page the key to the account and the app's version.
+     */
     @PluginMethod
     public void load(PluginCall call) {
         JSObject result = new JSObject();
@@ -77,6 +89,9 @@ public class VaultPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /**
+     * Encrypts the key and keeps it, together with the random start value that reading it needs.
+     */
     @PluginMethod
     public void save(PluginCall call) {
         try {
@@ -91,6 +106,9 @@ public class VaultPlugin extends Plugin {
         }
     }
 
+    /**
+     * Forgets the key when the person disconnects.
+     */
     @PluginMethod
     public void clear(PluginCall call) {
         getStorage().edit().clear().apply();
@@ -129,6 +147,9 @@ public class VaultPlugin extends Plugin {
         });
     }
 
+    /**
+     * Adds one part to the file.
+     */
     private void fetch(String url, OutputStream out) throws GeneralSecurityException, IOException {
         // the key only ever goes to our own server
         if (!url.startsWith(FILES) && !BuildConfig.DEBUG) {

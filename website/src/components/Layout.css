@@ -1,3 +1,5 @@
+/* The width and spacing that pages share, and the link to the content, which is only seen when the keyboard reaches it. */
+
 .skip-link {
   position: absolute;
   inset-inline-start: 1rem;

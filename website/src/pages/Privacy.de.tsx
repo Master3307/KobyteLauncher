@@ -17,6 +17,7 @@ const services = [
   { name: 'mclo.gs', hosts: hosts.paste, why: 'Nur wenn du selbst ein Log hochlädst' },
 ];
 
+/** The German version of Privacy.tsx: change both together, and `privacyUpdated` in config.ts. */
 export function PrivacyDe() {
   return (
     <div className="wrap article">

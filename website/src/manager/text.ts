@@ -1,3 +1,5 @@
+// The manager's texts, apart from the website's, because the Android app has them too. Both languages have the same
+// entries.
 const en = {
   ways: {
     signIn: { title: 'Sign in', help: '', action: 'Sign in', other: 'Sign in with your name' },

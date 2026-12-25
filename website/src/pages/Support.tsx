@@ -2,6 +2,7 @@ import { contactEmail, issuesUrl } from '../config';
 
 const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
 
+/** Where to get help. Support.de.tsx says the same in German. */
 export function Support() {
   return (
     <div className="wrap article">

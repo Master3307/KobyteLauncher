@@ -1,3 +1,4 @@
+// The manager's connection to the server in the Android app. website/src/manager/web.ts does the same for the website.
 import { CapacitorHttp, registerPlugin } from '@capacitor/core';
 import type { Answer } from '../../website/src/manager/api';
 
@@ -14,11 +15,12 @@ const vault = registerPlugin<{
 let token: string | undefined;
 let version = '';
 
+/** Has to be done before anything is sent. */
 export async function start() {
   ({ token, version } = await vault.load());
 }
 
-// Sent by the app and not by the page, so the server does not have to allow other pages.
+/** Sent by the app and not by the page, so the server does not have to allow other pages. */
 export async function call(method: string, path: string, body?: object): Promise<Answer> {
   const { status, data } = await CapacitorHttp.request({
     url: server + path,
@@ -38,8 +40,10 @@ export async function picture(path: string) {
   return `data:image/png;base64,${data}`;
 }
 
+/** The name in the list of connected devices. */
 export const deviceName = 'Android app';
 
+/** Saves the key of this phone for the next start. */
 export async function connected(newToken?: string) {
   if (!newToken) return;
   token = newToken;
@@ -50,8 +54,10 @@ export async function disconnected() {
   await vault.clear();
 }
 
+/** Saves a file, whose parts are at these addresses, into Downloads. */
 export const download = (paths: string[], name: string) => vault.download({ urls: paths.map((path) => server + path), name });
 
+/** "0.1.2.0" as numbers. */
 const parts = (value: string) => value.split('.').map(Number);
 
 /** The app is not in a store, so it looks for new versions itself. */

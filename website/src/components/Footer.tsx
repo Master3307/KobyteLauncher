@@ -3,6 +3,7 @@ import { type Lang, localPath, texts } from '../text';
 import { Disclaimer } from './Disclaimer';
 import { navLinks } from './Header';
 
+/** Every page's end: the disclaimer and links to all other pages. */
 export function Footer({ lang, path }: { lang: Lang; path: string }) {
   const text = texts[lang];
   const links = [

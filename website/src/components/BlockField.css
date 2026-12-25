@@ -1,3 +1,5 @@
+/* The colours of the ground around the logo. BlockField.tsx draws it. */
+
 .block-field {
   overflow: visible;
 

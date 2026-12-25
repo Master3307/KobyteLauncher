@@ -1,3 +1,4 @@
+// The Android app: the website's manager with a bar of its own.
 import './lang';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,8 +10,10 @@ import { findUpdate, start } from './android';
 import '../style.css';
 
 const lang = document.documentElement.lang as Lang;
+/** A page of the website in this language. */
 const site = (path: string) => siteUrl + localPath(lang, path);
 
+/** The page around the manager. Its links open the website. */
 function Phone() {
   const [update, setUpdate] = useState(false);
   useEffect(() => void findUpdate().then(setUpdate, () => {}), []);

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { defineConfig, type Plugin } from 'vite';
 
 // Serves the same HTML in `pnpm dev` that prerender.js writes for the build.
+/** Without this, `pnpm dev` would only show the empty template. */
 const devPages: Plugin = {
   name: 'dev-pages',
   apply: 'serve',

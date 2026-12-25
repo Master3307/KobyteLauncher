@@ -1,14 +1,17 @@
+// Small parts that the manager, the Android app and the dashboard share.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 const locale = document.documentElement.lang === 'de' ? 'de-DE' : 'en-GB';
 export const showDate = (time: number) => new Date(time).toLocaleDateString(locale, { dateStyle: 'medium' });
 export const showTime = (time: number) => new Date(time).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+/** "1.2 GB", in steps of 1000, like disks are sold. */
 export function showSize(bytes: number) {
   const units = ['B', 'kB', 'MB', 'GB', 'TB'];
   const step = bytes < 1000 ? 0 : Math.min(Math.floor(Math.log10(bytes) / 3), 4);
   return `${(bytes / 1000 ** step).toLocaleString(locale, { maximumFractionDigits: 1 })} ${units[step]}`;
 }
 
+/** How full something is. From 90 % on, it has a warning colour. */
 export function Meter({ used, all, label }: { used: number; all: number; label: string }) {
   return (
     <div className="space">

@@ -7,9 +7,12 @@ import { BlockMark } from '../components/BlockMark';
 import { t } from './text';
 import { Ask, Meter, showDate, showSize } from './ui';
 
+/** An error in the person's language. */
 const explain = (error: unknown) => new Error((error instanceof ApiError && t.errors[error.code]) || t.failed);
+/** Waits for the work, and turns its error into one the person can read. */
 const orExplain = (work: Promise<unknown>) => work.then(() => {}, (error) => Promise.reject(explain(error)));
 
+/** A field with its label. Everything else goes to the <input>. */
 function Field({ name, label, help, ...input }: { name: string; label: string; help?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label>
@@ -26,6 +29,7 @@ const NameField = ({ value, help }: { value?: string; help?: string }) => (
   <Field name="name" label={t.name} help={help} defaultValue={value} autoComplete="username" minLength={3} maxLength={20} pattern="[A-Za-z0-9_\-]+" />
 );
 
+/** What each way to connect asks for. */
 const fields: Record<Way, ReactNode> = {
   signIn: (
     <>
@@ -48,6 +52,10 @@ const fields: Record<Way, ReactNode> = {
   code: <Field name="code" label={t.code} autoComplete="off" autoCapitalize="characters" maxLength={20} />,
 };
 
+/**
+ * Signing in and the other ways to connect. A new recovery key is shown before it goes on, because there is no second
+ * time.
+ */
 function Connect({ onDone }: { onDone: () => void }) {
   const [way, setWay] = useState<Way>('signIn');
   const [error, setError] = useState('');
@@ -115,6 +123,7 @@ function Connect({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** The profile picture, or the first letter of the name. */
 function Picture({ account }: { account: Account }) {
   const [address, setAddress] = useState('');
   useEffect(() => {
@@ -129,9 +138,11 @@ function Picture({ account }: { account: Account }) {
   );
 }
 
+/** What Ask shows before something is changed. */
 type Question = { title: string; text: string; action: string; fields?: ReactNode; run: (form: FormData) => Promise<unknown> };
 type AskFor = (question: Question) => void;
 
+/** A world, folder or picture, with buttons to download and delete it. */
 function Entry({ item, title, label, ask }: { item: Item; title: string; label: string; ask: AskFor }) {
   const [state, setState] = useState<{ busy?: boolean; done?: string; error?: string }>({});
   const file = item.kind === 'worlds' || item.names.at(-1) === 'config' ? `${item.names.at(-1)}.zip` : item.names.at(-1)!;
@@ -231,6 +242,7 @@ function PackCard({ folder, items, ask }: { folder: string; items: Item[]; ask: 
   );
 }
 
+/** Everything of an account that is signed in. */
 function Synced({ account, items, onChange }: { account: Account; items: Item[]; onChange: () => void }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const folders = [...new Set(items.filter(({ names }) => names.length).map(({ names }) => names[0]!))].toSorted();
@@ -367,7 +379,6 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
   );
 }
 
-/** What an account has synced, on the website and in the Android app. */
 /** The launcher asks to use this account. */
 function Allow({ request, account, onChange }: { request: LauncherRequest; account: Account; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -410,6 +421,7 @@ function Allow({ request, account, onChange }: { request: LauncherRequest; accou
   );
 }
 
+/** What an account has synced, on the website and in the Android app. Decides what is shown: signing in, allowing or the files. */
 export function Manager() {
   const [data, setData] = useState<{ account: Account; items: Item[] } | 'signed-out' | null>(null);
   const [request, setRequest] = useState(() => readRequest(location.hash));

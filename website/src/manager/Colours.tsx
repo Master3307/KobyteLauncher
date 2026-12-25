@@ -3,8 +3,10 @@ import { BlockMark } from '../components/BlockMark';
 import { basics, themes } from '../colours';
 import { type Lang, texts } from '../text';
 
+/** Empty cubes stay grey. */
 type Own = { block: string; cubes: string };
 const kobyte: Own = { block: '#f57900', cubes: '' };
+/** A colour the page has right now, set by public/theme.js. */
 const own = (name: string) => document.documentElement.style.getPropertyValue(name);
 
 /** Saves the website's colours in this browser. public/theme.js does the work, as it also shows them on every page. */

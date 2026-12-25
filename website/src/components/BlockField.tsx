@@ -17,6 +17,7 @@ type Face = (typeof FACES)[number];
 /** A number from 0 to 1 that looks random, but is always the same for the same place. */
 const random = (a: number, b: number) => Math.abs(Math.sin(a * 12.9 + b * 78.2) * 43758.5) % 1;
 
+/** Starts and ends slowly. */
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
@@ -46,6 +47,7 @@ const height = (a: number, b: number) => {
 };
 
 const columns = Array.from({ length: TO - FROM }, (): Face[] => []);
+/** Fills a part of a column with a face. It covers what was there. */
 const paint = (column: number, from: number, to: number, face: Face) => {
   for (let y = from; y < to; y++) if (columns[column - FROM]) columns[column - FROM]![y + 100] = face;
 };

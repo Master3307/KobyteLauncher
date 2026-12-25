@@ -1,3 +1,5 @@
+// The documentation's first steps: installing, signing in and playing. English and German are next to each other:
+// change both together. Bold words are the launcher's own labels.
 import { siteName } from '../config';
 import type { Doc } from './types';
 

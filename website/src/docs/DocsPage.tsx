@@ -5,6 +5,7 @@ import type { Doc } from './types';
 
 const groups = ['start', 'guides'] as const;
 
+/** One page of the documentation, or the overview with a list of them all. */
 export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
   const t = texts[lang].docs;
   const { title, description, sections } = doc[lang];

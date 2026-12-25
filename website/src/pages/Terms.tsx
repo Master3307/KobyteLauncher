@@ -4,6 +4,7 @@ import type { Lang } from '../text';
 const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
 const eula = 'https://www.minecraft.net/en-us/eula';
 
+/** The terms in both languages. Change them together, and `termsUpdated` in config.ts. */
 export function Terms({ lang }: { lang: Lang }) {
   return (
     <div className="wrap article">

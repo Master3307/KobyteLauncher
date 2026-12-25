@@ -19,6 +19,7 @@ import { type Lang, localPath, texts } from './text';
 
 const SitemapPage = ({ lang }: { lang: Lang }): ReactElement => <Sitemap lang={lang} pages={pages} />;
 
+/** Every page except the documentation. `meta` is its entry in text.ts. */
 const contents = [
   { path: '/', meta: 'home', en: Home, de: Home },
   { path: '/download', meta: 'download', en: Download, de: Download },
@@ -31,6 +32,7 @@ const contents = [
   { path: '/404', meta: 'notFound', en: NotFound, de: NotFound },
 ] as const;
 
+/** Every page in both languages. `basePath` is the same in both, `path` has the language in it. */
 export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
   ...contents.map(({ path, meta, [lang]: Content }) => ({
     lang,
@@ -53,6 +55,7 @@ export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
 
 type Page = (typeof pages)[number];
 
+/** The page at an address, with or without a slash at the end. */
 export const findPage = (path: string) =>
   pages.find((page) => page.path === (path.replace(/\/$/, '') || '/'));
 
@@ -62,9 +65,11 @@ const address = (lang: Lang, path: string) => siteUrl + localPath(lang, path);
 const languages = (path: string) =>
   [['en', address('en', path)], ['de', address('de', path)], ['x-default', address('en', path)]] as const;
 
+/** Facts about a page that search engines can read. A < is written differently, so that a text can't end the script. */
 const jsonLd = (data: object) =>
   `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', '\\u003c')}</script>`;
 
+/** What search engines get to know about a page. */
 function searchTags({ lang, basePath, path, description }: Page) {
   if (basePath === '/404') return '<meta name="robots" content="noindex" />';
   const tags = [
@@ -152,6 +157,7 @@ ${pages
 </urlset>
 `;
 
+/** The whole HTML of a page. `template` is index.html, whose <!--marks--> are filled in here. */
 export function renderPage(page: Page, template: string) {
   const { lang, basePath, path, title, description, Content } = page;
   const body = renderToStaticMarkup(

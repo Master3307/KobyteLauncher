@@ -13,6 +13,7 @@ const root = join(import.meta.dirname, '..');
 const out = join(root, 'website/public/brand');
 const temporary = mkdtempSync(join(tmpdir(), 'kobyte-brand-'));
 const exec = promisify(execFile);
+/** With the lowest priority, so the computer stays usable. */
 const run = (program, ...args) => exec('nice', ['-n', '19', program, ...args.map(String)], { maxBuffer: 1e8 });
 const round = (value, digits = 2) => Number(value.toFixed(digits));
 
@@ -27,10 +28,12 @@ const LOOKS = {
 };
 const rgb = (colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
 const hex = (parts) => `#${parts.map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`;
+/** The colour between two others: 0 is the first, 1 the second. */
 const mix = (a, b, t) => hex(rgb(a).map((part, index) => part + (rgb(b)[index] - part) * t));
 
 /** Block, lines and links are orange, or in the colour of the text for the versions in one colour. */
 const inOrange = (look) => ({ ...look, accent: ORANGE[1], block: ORANGE, hot: [['#f57900', '#ffd9a8'], ['#a85400', '#ffb566'], ['#7a2e00', '#e07a1a']] });
+/** Shades of a single colour. The sides of the block are weaker instead of darker. */
 function inOneColour(look) {
   const block = [1, 0.7, 0.4].map((strength) => mix(look.page, look.ink, strength));
   return { ...look, onlyOne: true, accent: look.ink, link: look.ink, block, hot: block.map((shade) => [shade, shade]) };
@@ -51,6 +54,7 @@ const symbolBlock = (ink) => symbolFaces.map((d, face) => `<path fill="${ink}" o
 const solidBlock = (shades) => symbolFaces.map((d, face) => `<path fill="${shades[face]}" d="${d}"/>`).join('');
 const letters = [...logo.matchAll(/<path transform="translate\(([\d.]+)\)" d="([^"]+)"\/>/g)].map(([, x, d]) => ({ x: Number(x), d }));
 
+/** A part of the name as shapes, taken from the logo. "from" and "to" count its letters. */
 function words(from, to, { x, y, size, ink, centred }) {
   const some = letters.slice(from, to);
   const xs = some.flatMap((letter) => [...letter.d.matchAll(/[ML] (-?[\d.]+) /g)].map(([, value]) => letter.x + Number(value)));
@@ -69,6 +73,7 @@ for (const font of ['Oswald-Regular', 'OpenSans-Regular']) {
   rmSync(join(fonts, `${font}.woff2`));
 }
 writeFileSync(join(fonts, 'fonts.conf'), `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>${fonts}</dir><cachedir>${fonts}/cache</cachedir></fontconfig>`);
+/** Any other text as shapes, in a font of the website. */
 async function write(text, { x, y, size, font = 'Oswald', fill, centred }) {
   const input = join(fonts, 'text.svg');
   writeFileSync(input, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4000 4000"><text x="${x}" y="${y}" font-family="${font}" font-size="${size}"${centred ? ' text-anchor="middle"' : ''}>${text}</text></svg>`);
@@ -82,6 +87,7 @@ const TAGLINES = {
 };
 
 const DX = 34.64;
+/** The three sides of a block around cx, cy: top, left, right. "down" makes it a column. */
 const facePaths = (cx, cy, s = 40, down = s) => {
   const [dx, dy] = [s * 0.866, s * 0.5];
   const path = (...pairs) => `M${pairs.map(([x, y]) => `${round(x)} ${round(y)}`).join('L')}z`;
@@ -143,6 +149,7 @@ function frames(list, time) {
 
 const FLOAT = 4.8;
 const FLOAT_HEIGHT = 3;
+/** How far the block is below its highest place. */
 const floating = (time) => (FLOAT_HEIGHT * (1 - Math.cos((2 * Math.PI * time) / FLOAT))) / 2;
 
 // The same movements as on the home page (website/src/components/BlockShow.css), as one loop: the block floats, its light fails,
@@ -156,11 +163,13 @@ const WHOLE = { start: DROP - 0.16, long: BUILD, lift: 22 };
 /** For pictures where the ground stays: starts with the block switched off in its hole. */
 const inHole = (lift) => ({ start: DROP + 0.55, long: round(BUILD - DROP - 0.55 + OFF + 1.9), lift, alone: true });
 const fall = curve(0.45, 0, 0.8, 0.7);
+/** How a block falls into its place, from 0 to 1. */
 const drop = (t) => ({
   y: frames([[0, -80, fall], [0.75, 0, easeOut], [0.87, -1.5, easeIn], [1, 0]], t),
   opacity: frames([[0, 0, fall], [0.25, 1]], t),
 });
 
+/** Where everything is at one moment of the loop, and in which colour. Times are in seconds. */
 function build(played, look, { start, lift, alone }) {
   const time = (played + start) % BUILD;
   const blocks = Array.from({ length: 8 }, (_, index) => {
@@ -285,6 +294,7 @@ const cube = (look, ink = look.plain) =>
   look.onlyOne
     ? { still: `<path fill="${ink}" fill-rule="evenodd" d="${ring}"/>`, moves: symbolBlock(ink), solid: solidBlock(look.block), symbol: ink }
     : { still: greyBlocks(look), moves: orangeBlock };
+/** For pictures whose other blocks are part of the ground. */
 const onlyBlock = (look) => ({ still: '', moves: look.onlyOne ? paintFaces(facePaths(0, -22), look.block) : orangeBlock });
 /** The block floats at the same height above its hole in every picture. */
 const aboveHole = (look, y, s, soft) => ({ y: y - 0.9 * s, k: s / 40, ...onlyBlock(look), hole: { y, lift: 58, soft } });
@@ -296,6 +306,7 @@ const blur = (content, s, id = 'blur') => `<defs><filter id="${id}" x="-30%" y="
 /** The styles that SteamGridDB knows: alternate, blurred, no logo and minimal. Its "white logo" is the one colour. */
 const STYLES = ['normal', 'blurred', 'nologo', 'minimal'];
 
+/** A Steam cover. "land" is the ground, "logo" the cube on it and "fadeAt" where the ground runs out below the name. */
 function capsule(look, style, { w, h, land, logo, text, gap, fadeAt, block, minimal }) {
   if (style === 'minimal') return { w, h, page: true, back: '', x: w / 2, y: h / 2 + 5 * minimal, k: minimal, ...cube(look, look.ink) };
   if (style === 'nologo') {
@@ -366,6 +377,7 @@ const ITEMS = {
 
 const svg = ([x, y, w, h], content, width) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[x, y, w, h].map((part) => round(part, 3)).join(' ')}"${width ? ` width="${width}"` : ''}>${content}</svg>`;
 let files = 0;
+/** Draws an SVG with this many pixels across. */
 async function png(source, file, width) {
   const input = join(temporary, `${files++}.svg`);
   writeFileSync(input, source);

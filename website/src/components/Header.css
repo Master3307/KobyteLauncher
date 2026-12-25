@@ -1,3 +1,5 @@
+/* The bar at the top of every page, with the switch between light and dark. */
+
 .site-header {
   background: var(--sunken);
 

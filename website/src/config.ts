@@ -1,6 +1,8 @@
+// Names, addresses and switches of the website. Texts are in text.ts.
 import { bugs } from '../package.json';
 
 export const siteName = 'Kobyte Launcher';
+/** Without a slash at the end. */
 export const siteUrl = 'https://kobyte.master3307.org';
 
 /** The only place the address is defined is "bugs.email" in package.json. */
