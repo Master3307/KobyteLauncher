@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { crc32, deflateRawSync, gzipSync } from 'node:zlib';
-import { appCode, createAdmin } from './admin.mjs';
+import { createAdmin } from './admin.mjs';
 import { scrub } from './crashes.mjs';
+import { appCode } from './shared.mjs';
 import { createSync } from './sync.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'kobyte-admin-'));

@@ -3,7 +3,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { appCode, createAdmin } from './admin.mjs';
+import { createAdmin } from './admin.mjs';
+import { appCode } from './shared.mjs';
 import { createSync } from './sync.mjs';
 
 const folder = join(import.meta.dirname, '../testServer');

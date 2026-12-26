@@ -7,7 +7,7 @@ import { hash as getHash, readSkins, type Skin, writeSkins } from './skins';
 export type Answer = { status: number; text: string };
 export type Device = { id: string; name: string; added: number; seen: number; current: boolean };
 /** A quota of null means that there is no limit. */
-export type Account = { id: string; name: string | null; picture: string | null; paidUntil: number | null; quota: number | null; used: number; files: number; devices: Device[] };
+export type Account = { id: string; name: string | null; picture: string | null; twoStep: boolean; admin: boolean; paidUntil: number | null; quota: number | null; used: number; files: number; devices: Device[] };
 type File = { path: string; size: number; changed: number };
 
 /** Something the launcher synced. On the server it is one or more files called "kind/names/hash-part-parts". */
@@ -156,6 +156,15 @@ export async function answerLauncher({ port, challenge }: LauncherRequest, allow
 
 export const setName = (name: string) => call('POST', '/sync/name', { name });
 export const setPassword = (password: string, newPassword: string) => call('POST', '/sync/password', { password, newPassword });
+/** Makes the old recovery key useless and returns the new one, which is shown only once. */
+export const renewKey = async (fields: object) => (await call<{ recoveryKey: string }>('POST', '/sync/recovery-key', fields)).recoveryKey;
+/** Two-step sign-in. `key` is what the authenticator app makes the codes from, `totp` its first code. */
+export const turnOnTwoStep = (fields: { key: string; password: string; totp: string }) => call('POST', '/sync/two-step', fields);
+export const turnOffTwoStep = (totp: string) => call('POST', '/sync/two-step/off', { totp });
+/** A new key for an authenticator app, in the letters they all use. */
+export const newAppKey = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[byte & 31]).join('');
+/** What the QR code says. On a phone, the link opens the authenticator app. */
+export const appAddress = (name: string, key: string) => `otpauth://totp/Kobyte:${name}?secret=${key}&issuer=Kobyte`;
 /** `picture` changes with the picture, so the browser never shows an old one. */
 export const loadPicture = (picture: string) => platform.picture(`/sync/picture?${picture}`);
 /** Only the middle of the picture is sent, small and drawn anew, so the place a photo was taken at is not in it. */

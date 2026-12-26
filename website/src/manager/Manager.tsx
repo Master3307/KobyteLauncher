@@ -1,8 +1,10 @@
 import { type ComponentProps, type FormEvent, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  type Account, ApiError, connect, deleteEverything, type Device, downloadItem, type Item, loadAccount, loadItems, loadPack,
-  answerLauncher, type LauncherRequest, loadPicture, type Pack, readRequest, removeDevice, removeItem, setName, setPassword, setPicture, type Way,
+  type Account, answerLauncher, ApiError, appAddress, connect, deleteEverything, type Device, downloadItem, type Item,
+  type LauncherRequest, loadAccount, loadItems, loadPack, loadPicture, newAppKey, type Pack, readRequest, removeDevice, removeItem,
+  renewKey, setName, setPassword, setPicture, turnOffTwoStep, turnOnTwoStep, type Way,
 } from './api';
+import { qrCode } from './qr';
 import { BlockMark } from '../components/BlockMark';
 import { t } from './text';
 import { Skins } from './Skins';
@@ -52,12 +54,65 @@ const fields: Record<Way, ReactNode> = {
   ),
   key: (
     <>
-      <Field name="recoveryKey" label={t.key} autoComplete="off" autoCapitalize="characters" maxLength={60} />
+      {/* not "off", or browsers save this key as the name */}
+      <Field name="recoveryKey" label={t.key} autoComplete="one-time-code" autoCapitalize="characters" maxLength={60} />
       <NewPassword name="password" label={t.newPassword} />
     </>
   ),
   code: <Field name="code" label={t.code} autoComplete="off" autoCapitalize="characters" maxLength={20} />,
 };
+
+/** A new recovery key, until the person says that it is saved. */
+function NewKey({ value, onDone }: { value: string; onDone: () => void }) {
+  return (
+    <div className="card small">
+      <h2>{t.keyTitle}</h2>
+      <p>{t.keyText}</p>
+      <pre className="key">{value}</pre>
+      <div className="actions">
+        <Copy text={value} />
+        <button type="button" className="button" onClick={onDone}>
+          {t.saved}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Copy({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button type="button" className="quiet" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+      {copied ? t.copied : t.copy}
+    </button>
+  );
+}
+
+/** Tells password managers which account a password in the same form belongs to. */
+const AccountName = ({ account }: { account: Account }) => <input name="username" autoComplete="username" defaultValue={account.name ?? ''} readOnly hidden />;
+const OldPassword = () => <Field name="password" label={t.oldPassword} type="password" autoComplete="current-password" maxLength={200} />;
+
+/** Everything needed to turn two-step sign-in on. The key is only here and in the app until the server has seen a code. */
+function TwoStepFields({ account, appKey }: { account: Account; appKey: string }) {
+  const address = appAddress(account.name ?? account.id, appKey);
+  // one path for all squares, with the empty edge that scanners need
+  const path = qrCode(address).flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x + 4} ${y + 4}h1v1h-1z`] : []))).join('');
+  return (
+    <>
+      <svg className="qr" viewBox="0 0 45 45" role="img" aria-label={t.qrCode}>
+        <path d={path} />
+      </svg>
+      <p>
+        <a href={address}>{t.openApp}</a> {t.orType}
+      </p>
+      <pre className="key">{appKey.match(/.{4}/g)!.join(' ')}</pre>
+      <Copy text={appKey} />
+      <AccountName account={account} />
+      <OldPassword />
+      <AppCode />
+    </>
+  );
+}
 
 /**
  * Signing in and the other ways to connect. A new recovery key is shown before it goes on, because there is no second
@@ -70,7 +125,6 @@ function Connect({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
   const [newKey, setNewKey] = useState('');
-  const [copied, setCopied] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
@@ -88,21 +142,7 @@ function Connect({ onDone }: { onDone: () => void }) {
     }
   };
   if (newKey)
-    return (
-      <div className="card small">
-        <h2>{t.keyTitle}</h2>
-        <p>{t.keyText}</p>
-        <pre className="key">{newKey}</pre>
-        <div className="actions">
-          <button type="button" className="quiet" onClick={() => navigator.clipboard.writeText(newKey).then(() => setCopied(true))}>
-            {copied ? t.copied : t.copy}
-          </button>
-          <button type="button" className="button" onClick={onDone}>
-            {t.saved}
-          </button>
-        </div>
-      </div>
-    );
+    return <NewKey value={newKey} onDone={onDone} />;
   return (
     <div className="card small">
       <form key={way} onSubmit={submit}>
@@ -264,10 +304,22 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
   const settings = items.find(({ kind }) => kind === 'settings');
   const skins = items.find(({ kind }) => kind === 'skins');
   const picker = useRef<HTMLInputElement>(null);
+  const [newKey, setNewKey] = useState('');
   const [error, setError] = useState('');
   const changePicture = (file: File | null) => {
     setError('');
     setPicture(file).then(onChange, (problem) => setError(explain(problem).message));
+  };
+  const askTwoStep = () => {
+    if (account.twoStep) return setQuestion({ title: t.twoStepOff, text: t.twoStepOffText, action: t.turnOff, fields: <AppCode />, run: (form) => turnOffTwoStep(String(form.get('totp'))) });
+    const key = newAppKey();
+    return setQuestion({
+      title: t.twoStepOn,
+      text: t.twoStepText,
+      action: t.turnOn,
+      fields: <TwoStepFields account={account} appKey={key} />,
+      run: (form) => turnOnTwoStep({ key, password: String(form.get('password')), totp: String(form.get('totp')) }),
+    });
   };
   const askDevice = (device: Device) =>
     setQuestion({
@@ -276,6 +328,7 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
       action: device.current ? t.signOut : t.remove,
       run: () => removeDevice(device.current ? 'this' : device.id),
     });
+  if (newKey) return <NewKey value={newKey} onDone={() => setNewKey('')} />;
   return (
     <div className="columns">
       <div>
@@ -315,7 +368,8 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
                   action: t.save,
                   fields: (
                     <>
-                      <Field name="password" label={t.oldPassword} type="password" autoComplete="current-password" maxLength={200} />
+                      <AccountName account={account} />
+                      <OldPassword />
                       <NewPassword name="newPassword" label={t.newPassword} />
                     </>
                   ),
@@ -324,6 +378,33 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
               }
             >
               {t.editPassword}
+            </button>
+            {/* an admin gets the codes on the server */}
+            {!account.admin && (
+              <button type="button" className="plain" onClick={askTwoStep}>
+                {account.twoStep ? t.twoStepOff : t.twoStepOn}
+              </button>
+            )}
+            <button
+              type="button"
+              className="plain"
+              onClick={() =>
+                setQuestion({
+                  title: t.renewKey,
+                  text: t.renewKeyText,
+                  action: t.renewKey,
+                  fields: (
+                    <>
+                      <AccountName account={account} />
+                      <OldPassword />
+                      {account.twoStep && <AppCode />}
+                    </>
+                  ),
+                  run: async (form) => setNewKey(await renewKey(Object.fromEntries(form))),
+                })
+              }
+            >
+              {t.renewKey}
             </button>
             {account.picture && (
               <button type="button" className="plain" onClick={() => changePicture(null)}>

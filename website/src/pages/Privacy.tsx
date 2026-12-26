@@ -172,6 +172,10 @@ export function Privacy() {
           tell you them if you lose them.
         </li>
         <li>
+          <strong>Two-step sign-in:</strong> only if you turn it on, I store the key your authenticator app makes its codes
+          from. The server needs the key itself to check them. It is deleted when you turn this off.
+        </li>
+        <li>
           <strong>Also stored:</strong> the names and sizes of the files, when they changed, the names of your
           computers, and when each was added and last used. If you sign in through the browser, the name is only your
           operating system, such as “Linux”. While you are signed in, the launcher loads your name and picture when it

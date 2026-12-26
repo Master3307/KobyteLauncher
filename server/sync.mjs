@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createCrashes } from './crashes.mjs';
-import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, derive, hash, isSafePath, listener, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
+import { checkAppCode, checkOrigin, checkPicture, code, cookie, createLimits, DAY, derive, hash, isSafePath, listener, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
 
 const GB = 1_000_000_000;
 /** The limits. Sizes are in bytes. The tests set their own. */
@@ -82,6 +82,10 @@ export function createSync(dataDir, options = {}) {
     CREATE TABLE IF NOT EXISTS files (
       account TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE, path TEXT NOT NULL, blob TEXT NOT NULL,
       size INTEGER NOT NULL, sha256 TEXT NOT NULL, changed INTEGER NOT NULL, PRIMARY KEY (account, path)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS two_step (
+      account TEXT PRIMARY KEY REFERENCES accounts ON DELETE CASCADE, secret TEXT NOT NULL,
+      last_step INTEGER NOT NULL, wrong_codes INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0
     ) STRICT;
   `);
   const columns = new Set(db.prepare('PRAGMA table_info(accounts)').all().map(({ name }) => name));
@@ -157,20 +161,30 @@ export function createSync(dataDir, options = {}) {
     return account;
   }
 
+  const twoStep = (account) => get('SELECT * FROM two_step WHERE account = ?', account.id);
   /**
-   * The second step of signing in, after the password was right. The key for an admin's codes is only on the dashboard's
-   * server, so a hole in this one can't give it away. If that server is down, admins can't sign in here.
+   * The second step of signing in, after the password was right, for accounts that have one. The key for an admin's codes
+   * is only on the dashboard's server, so a hole in this one can't give it away. If that server is down, admins can't sign
+   * in here.
    */
   async function checkCode(account, given) {
-    if (!account.admin) return;
+    const own = twoStep(account);
+    if (!account.admin && !own) return;
     if (!given) throw new Refused(403, 'code-needed', 'This account also needs a code. In the launcher, sign in with the browser');
+    const wrong = new Refused(403, 'wrong-app-code', 'This code is wrong or was used already. Wait for the next one');
+    if (!account.admin) {
+      const { ok, last_step, wrong_codes, locked_until } = checkAppCode(own, given);
+      run('UPDATE two_step SET last_step = ?, wrong_codes = ?, locked_until = ? WHERE account = ?', last_step, wrong_codes, locked_until, account.id);
+      if (!ok) throw wrong;
+      return;
+    }
     const response = await fetch(config.codeServer, {
       method: 'POST',
       body: JSON.stringify({ account: account.id, code: String(given) }),
       signal: AbortSignal.timeout(5000),
     }).catch(() => null);
     if (!response?.ok) throw new Refused(502, 'code-offline', 'The code can not be checked at the moment');
-    if (!(await response.json()).ok) throw new Refused(403, 'wrong-app-code', 'This code is wrong or was used already. Wait for the next one');
+    if (!(await response.json()).ok) throw wrong;
   }
 
   /** Whoever knew the old password or key is signed out everywhere. */
@@ -330,10 +344,12 @@ export function createSync(dataDir, options = {}) {
       const account = get('SELECT id, name, admin FROM accounts WHERE recovery = ?', old);
       if (!account) throw new Refused(403, 'wrong-key', 'This recovery key is not right');
       checkPassword(password, account.name);
-      await checkCode(account, totp);
+      // For everyone else this key is the way back in when the phone with the codes is gone. Admins get new codes on the server.
+      if (account.admin) await checkCode(account, totp);
       const newKey = code(32);
       if (!run('UPDATE accounts SET recovery = ? WHERE recovery = ?', hash(newKey), old).changes)
         throw new Refused(403, 'wrong-key', 'This recovery key is not right');
+      run('DELETE FROM two_step WHERE account = ?', account.id);
       await setPassword(account.id, password);
       return connected(request, response, account.id, addDevice(account.id, device), newKey);
     }
@@ -359,6 +375,8 @@ export function createSync(dataDir, options = {}) {
         // changes with the picture, so that nobody sees an old one
         picture: account.picture && hash(account.picture).slice(0, 12),
         created: account.created,
+        twoStep: Boolean(account.admin || twoStep(account)),
+        admin: Boolean(account.admin),
         paidUntil: account.paid_until > Date.now() ? account.paid_until : null,
         // null in the answer when there is no limit
         quota: quotaOf(account),
@@ -382,6 +400,34 @@ export function createSync(dataDir, options = {}) {
       const { password, newPassword } = await readJson(request);
       await checkSignIn(account.name, password);
       await setPassword(account.id, checkPassword(newPassword, account.name), device.id);
+      return { ok: true };
+    }
+    if (action === 'POST /sync/recovery-key') {
+      limit(request, 'sign-in', 10, 10);
+      const { password, totp } = await readJson(request);
+      await checkSignIn(account.name, password);
+      await checkCode(account, totp);
+      const recoveryKey = code(32);
+      run('UPDATE accounts SET recovery = ? WHERE id = ?', hash(recoveryKey), account.id);
+      return { recoveryKey: readable(recoveryKey) };
+    }
+    if (action === 'POST /sync/two-step') {
+      // The page made the key. A first code shows that the app has it, or nobody could sign in any more.
+      limit(request, 'sign-in', 10, 10);
+      const { password, key, totp } = await readJson(request);
+      if (!/^[A-Z2-7]{32}$/.test(key)) throw new Refused(400, 'bad-request', 'This key is not valid');
+      await checkSignIn(account.name, password);
+      if (account.admin || twoStep(account)) throw new Refused(409, 'two-step-on', 'Two-step sign-in is on already');
+      const { ok, last_step } = checkAppCode({ secret: key, last_step: 0, wrong_codes: 0, locked_until: 0 }, totp);
+      if (!ok) throw new Refused(403, 'wrong-app-code', 'This code is wrong. Wait for the next one');
+      run('INSERT INTO two_step (account, secret, last_step) VALUES (?, ?, ?)', account.id, key, last_step);
+      return { ok: true };
+    }
+    if (action === 'POST /sync/two-step/off') {
+      limit(request, 'sign-in', 10, 10);
+      if (account.admin) throw new Refused(403, 'admin', 'An admin always needs the code');
+      await checkCode(account, (await readJson(request)).totp);
+      run('DELETE FROM two_step WHERE account = ?', account.id);
       return { ok: true };
     }
     if (action === 'POST /sync/picture') {
@@ -496,6 +542,8 @@ export function createSync(dataDir, options = {}) {
     if (action === 'POST accounts ID admin') {
       // accounts without a limit are never deleted for being unused, and without the account nobody could sign in
       if (!run('UPDATE accounts SET admin = 1, unlimited = 1 WHERE id = ?', id).changes) throw new Refused(404, 'not-found', `No account ${id}`);
+      // from now on the dashboard's server has the key
+      run('DELETE FROM two_step WHERE account = ?', id);
       return { ok: true };
     }
     if (action === 'DELETE accounts ID') {

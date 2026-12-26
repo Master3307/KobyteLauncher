@@ -1,7 +1,7 @@
 // Kobyte admin: sign-in and dashboard for the person who runs the server, and the packs in the launcher's Kobyte tab.
 // Its own process and system user, so a hole in the public server can't change what players install. An admin is a normal
 // Kobyte account: the sync server checks the password, but the key for the app's codes is only here.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { createSocket } from 'node:dgram';
 import { createServer, request as httpRequest } from 'node:http';
@@ -11,7 +11,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { checkPack } from './mrpack.mjs';
-import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, hash, listener, readBytes, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
+import { appCode, checkAppCode, checkOrigin, checkPicture, code, cookie, createLimits, DAY, hash, listener, newSecret, readBytes, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
 
 const COOKIE = '__Host-kobyte-admin';
 const MINUTE = 60_000;
@@ -24,22 +24,6 @@ export const defaults = {
   maxPack: 95_000_000,
   keepFree: 100_000_000_000,
 };
-
-const base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-/** The key an authenticator app is set up with. */
-const newSecret = () => Array.from(randomBytes(32), (byte) => base32[byte & 31]).join('');
-/** The bytes behind such a key. */
-function fromBase32(text) {
-  const bits = [...text].map((letter) => base32.indexOf(letter).toString(2).padStart(5, '0')).join('');
-  return Buffer.from(bits.match(/.{8}/g).map((byte) => Number.parseInt(byte, 2)));
-}
-/** The six digits an authenticator app shows in this half minute (RFC 6238). */
-export function appCode(secret, step = Math.floor(Date.now() / 30_000)) {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(step));
-  const mac = createHmac('sha1', fromBase32(secret)).update(counter).digest();
-  return String((mac.readUInt32BE(mac.at(-1) & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
 
 /**
  * The dashboard's server. `dataDir` is private and has the database and drafts, `publicDir` is what the launcher can
@@ -86,23 +70,13 @@ export function createAdmin(dataDir, publicDir, options = {}) {
 
   // --- sign-in ---
 
-  /** Each code works once. Whoever knows the password but not the code is stopped after a few tries. */
+  /** Checks a code of this admin and remembers it, see checkAppCode(). */
   function useCode(name, given) {
-    const admin = get('SELECT * FROM admins WHERE name = ?', name);
-    if (admin.locked_until > Date.now()) return false;
-    const now = Math.floor(Date.now() / 30_000);
-    const step = [now - 1, now, now + 1].find(
-      (candidate) => candidate > admin.last_step && /^\d{6}$/.test(given ?? '') && timingSafeEqual(Buffer.from(appCode(admin.secret, candidate)), Buffer.from(String(given))),
-    );
-    if (step) {
-      run('UPDATE admins SET last_step = ?, wrong_codes = 0 WHERE name = ?', step, name);
-      return true;
-    }
-    const wrong = admin.wrong_codes + 1;
-    const wait = wrong % 5 === 0 ? Math.min(15 * 2 ** (wrong / 5 - 1), 24 * 60) * MINUTE : 0;
-    run('UPDATE admins SET wrong_codes = ?, locked_until = ? WHERE name = ?', wrong, wait ? Date.now() + wait : 0, name);
-    if (wait) log(admin.name, 'Codes blocked', `${wrong} wrong codes with the right password`);
-    return false;
+    const before = get('SELECT * FROM admins WHERE name = ?', name);
+    const { ok, last_step, wrong_codes, locked_until } = checkAppCode(before, given);
+    run('UPDATE admins SET last_step = ?, wrong_codes = ?, locked_until = ? WHERE name = ?', last_step, wrong_codes, locked_until, name);
+    if (locked_until > before.locked_until) log(name, 'Codes blocked', `${wrong_codes} wrong codes with the right password`);
+    return ok;
   }
 
   /** Asks for a fresh code when signing in, and before something that players notice or that can't be undone. */

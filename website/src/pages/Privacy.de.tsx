@@ -177,6 +177,11 @@ export function PrivacyDe() {
           ich sie nicht, und sagen kann ich sie dir auch nicht, wenn du sie verlierst.
         </li>
         <li>
+          <strong>Anmeldung in zwei Schritten:</strong> Nur wenn du sie einschaltest, speichere ich den Schlüssel, aus dem
+          deine Authenticator-App die Codes macht. Der Server braucht ihn, um sie zu prüfen. Beim Ausschalten wird er
+          gelöscht.
+        </li>
+        <li>
           <strong>Außerdem gespeichert:</strong> Namen und Größen der Dateien, wann sie geändert wurden, die Namen
           deiner Computer, und wann jeder hinzugefügt und zuletzt benutzt wurde. Meldest du dich über den Browser an, ist
           der Name nur dein Betriebssystem, zum Beispiel „Linux“. Solange du angemeldet bist, lädt der Launcher beim

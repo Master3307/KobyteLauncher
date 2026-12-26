@@ -64,6 +64,7 @@ Crash reports are closed to visitors in `deploy/nginx.conf`, by two lines (`allo
 
 -   An account has a name, a password and maybe a picture, but no email address. A forgotten password can only be reset with
     the recovery key, which is shown once. Without it and without a connected device, nobody can get back in, me included.
+-   Everyone can turn on two-step sign-in in My Kobyte. The recovery key turns it off, except for admins.
 -   Passwords are stored with Argon2id, keys and device tokens as hashes. IP addresses stay in memory for the limits and are
     never saved.
 -   Files are not end-to-end encrypted: whoever runs the server could read them.
@@ -79,7 +80,8 @@ a local socket. An admin is a normal Kobyte account that also has a code from an
 name and password, the dashboard checks the code, also when an admin signs in to My Kobyte. Publishing and deleting a pack ask for a new code.
 
 Make an account at <https://kobyte.master3307.org/app>, then make it an admin, or give an admin a new code, on the Proxmox
-host. It asks for the account's password, and takes away the account's limit so that it is never deleted for being unused:
+host. The account gets a new code then, because an admin's key is only in the dashboard's database. It asks for the
+account's password, and takes away the account's limit so that it is never deleted for being unused:
 
 ```sh
 pct exec 107 -- runuser -u kobyte-admin -G kobyte -- env ADMIN_DATA=/srv/kobyte/admin PACKS_FOLDER=/srv/kobyte/files/packs SYNC_SOCKET=/run/kobyte/admin.sock /opt/node/bin/node /opt/kobyte/admin.mjs set-admin NAME

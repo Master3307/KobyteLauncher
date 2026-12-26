@@ -429,6 +429,14 @@
     padding: 0;
     list-style: none;
   }
+  /* Always dark on white, because many scanners can't read the opposite. */
+  .qr {
+    display: block;
+    inline-size: min(14rem, 100%);
+    margin-inline: auto;
+    background: #fff;
+    fill: #000;
+  }
   .key {
     font-size: 1.0625rem;
     white-space: pre-wrap;

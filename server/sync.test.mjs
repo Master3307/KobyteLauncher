@@ -5,6 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { appCode, newSecret } from './shared.mjs';
 import { checkPath, createSync } from './sync.mjs';
 
 const folders = [];
@@ -180,6 +181,38 @@ test('the recovery key sets a new password once and is replaced', async () => {
   assert.equal((await s.call('GET', '/account', { token })).status, 401, 'old devices are signed out');
   assert.equal((await recover(recoveryKey, 'a new password')).status, 403);
   assert.equal((await recover(next, 'a new password')).status, 200);
+  s.close();
+});
+
+test('two-step sign-in asks for a code, and the recovery key gets around a lost phone', async () => {
+  const s = await start();
+  const { token, recoveryKey } = await s.join('192.0.2.1', 'Robin');
+  let ip = 10;
+  const post = (path, body) => s.call('POST', path, { token, body, ip: `192.0.2.${ip++}` });
+  const signIn = (totp, given = password) => post('/sign-in', { name: 'Robin', password: given, totp });
+  const key = newSecret();
+  const now = Math.floor(Date.now() / 30_000);
+  assert.equal((await post('/two-step', { password, key, totp: '000000' })).error, 'wrong-app-code', 'the app has to know the key');
+  assert.equal((await post('/two-step', { password: 'wrong password', key, totp: appCode(key, now - 1) })).error, 'wrong-password');
+  assert.equal((await post('/two-step', { password, key: 'short', totp: appCode(key, now - 1) })).status, 400);
+  assert.equal((await signIn()).status, 200, 'still off');
+  assert.equal((await post('/two-step', { password, key, totp: appCode(key, now - 1) })).status, 200);
+  assert.equal((await s.call('GET', '/account', { token })).twoStep, true);
+
+  assert.equal((await signIn(undefined, 'wrong password')).error, 'wrong-password', 'nobody else learns that there is a code');
+  assert.equal((await signIn()).error, 'code-needed');
+  assert.equal((await signIn(appCode(key, now - 1))).error, 'wrong-app-code', 'each code works once');
+  assert.equal((await signIn(appCode(key, now))).status, 200);
+  assert.equal((await post('/recovery-key', { password })).error, 'code-needed', 'or the key would be a way around the code');
+  for (let i = 0; i < 4; i++) assert.equal((await post('/two-step/off', { totp: '000000' })).status, 403);
+  await signIn('000000');
+  assert.equal((await signIn(appCode(key, now + 1))).status, 403, 'nobody can try all codes');
+
+  assert.equal((await post('/recover', { recoveryKey, password: 'a new password' })).status, 200);
+  const laptop = await signIn(undefined, 'a new password');
+  assert.equal((await s.call('GET', '/account', { token: laptop.token })).twoStep, false);
+  const fresh = await s.call('POST', '/recovery-key', { token: laptop.token, body: { password: 'a new password' } });
+  assert.equal((await post('/recover', { recoveryKey: fresh.recoveryKey, password })).status, 200);
   s.close();
 });
 

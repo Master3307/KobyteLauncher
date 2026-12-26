@@ -334,6 +334,8 @@ public final class SyncApi implements SyncStorage {
                 return GetText.tr("This recovery key is wrong.");
             case "wrong-code":
                 return GetText.tr("This code is wrong or too old.");
+            case "code-needed":
+                return GetText.tr("This account also needs a code. Please use \"Sign In With The Browser\".");
             case "too-many":
                 return GetText.tr("Too many tries. Please wait a while.");
             case "full":

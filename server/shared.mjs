@@ -1,5 +1,5 @@
 // What the public and the admin server have in common.
-import { argon2, createHash, randomInt } from 'node:crypto';
+import { argon2, createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 /** In milliseconds, like all times on the servers. */
@@ -15,6 +15,41 @@ const argon = promisify(argon2);
 /** Passwords are only kept like this. OWASP recommends at least 19 MiB and 2 passes. */
 export const derive = (password, salt) =>
   argon('argon2id', { message: Buffer.from(password.normalize()), nonce: salt, parallelism: 1, tagLength: 32, memory: 19_456, passes: 2 });
+
+const base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+/** The key an authenticator app is set up with. */
+export const newSecret = () => Array.from(randomBytes(32), (byte) => base32[byte & 31]).join('');
+/** The bytes behind such a key. */
+function fromBase32(text) {
+  const bits = [...text].map((letter) => base32.indexOf(letter).toString(2).padStart(5, '0')).join('');
+  return Buffer.from(bits.match(/.{8}/g).map((byte) => Number.parseInt(byte, 2)));
+}
+/** The six digits an authenticator app shows in this half minute (RFC 6238). */
+export function appCode(secret, step = Math.floor(Date.now() / 30_000)) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const mac = createHmac('sha1', fromBase32(secret)).update(counter).digest();
+  return String((mac.readUInt32BE(mac.at(-1) & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+/**
+ * Checks a code of an authenticator app. Each works once, and whoever knows the password but not the code is stopped
+ * after a few tries.
+ *
+ * @param state a row with secret, last_step, wrong_codes and locked_until
+ * @returns if the code is right (`ok`), and the last three as they have to be saved
+ */
+export function checkAppCode({ secret, last_step, wrong_codes, locked_until }, given) {
+  if (locked_until > Date.now()) return { ok: false, last_step, wrong_codes, locked_until };
+  const now = Math.floor(Date.now() / 30_000);
+  const step = [now - 1, now, now + 1].find(
+    (candidate) => candidate > last_step && /^\d{6}$/.test(given ?? '') && timingSafeEqual(Buffer.from(appCode(secret, candidate)), Buffer.from(String(given))),
+  );
+  if (step) return { ok: true, last_step: step, wrong_codes: 0, locked_until: 0 };
+  const wrong = wrong_codes + 1;
+  const wait = wrong % 5 === 0 ? Math.min(15 * 2 ** (wrong / 5 - 1), 24 * 60) * 60_000 : 0;
+  return { ok: false, last_step, wrong_codes: wrong, locked_until: wait && Date.now() + wait };
+}
 
 /** An answer for the person, unlike other errors, which are only written to the server's log. */
 export class Refused extends Error {

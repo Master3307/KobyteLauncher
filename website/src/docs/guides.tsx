@@ -676,12 +676,24 @@ export const guides: Doc[] = [
           ),
         },
         {
+          id: 'two-step',
+          title: 'Protect your account with a code',
+          body: (
+            <p>
+              In <a href="/app">My Kobyte</a>, choose “Turn on two-step sign-in” and scan the QR code with an authenticator
+              app or a password manager. Signing in then also needs a code from it, after your name and password. In the
+              launcher, use <strong>Sign In With The Browser</strong>. If you lose the app, your recovery key turns it off
+              again. If you don’t have that key any more, get a new one there first.
+            </p>
+          ),
+        },
+        {
           id: 'password',
           title: 'If you forgot your password',
           body: (
             <p>
               Choose <strong>I Forgot My Password</strong> and enter your recovery key and a new password. All devices are
-              signed out, and you get a new recovery key. Without the key and without a connected device, nobody can get
+              signed out, two-step sign-in is turned off, and you get a new recovery key. Without the key and without a connected device, nobody can get
               back in.
             </p>
           ),
@@ -777,12 +789,25 @@ export const guides: Doc[] = [
           ),
         },
         {
+          id: 'two-step',
+          title: 'Dein Konto mit einem Code schützen',
+          body: (
+            <p>
+              Wähle in <a href="/de/app">Mein Kobyte</a> „Anmeldung in zwei Schritten einschalten“ und scann den QR-Code mit
+              einer Authenticator-App oder einem Passwortmanager. Zum Anmelden brauchst du dann nach Name und Passwort auch
+              einen Code daraus. Nutze im Launcher <strong>Sign In With The Browser</strong>. Wenn du die App verlierst,
+              schaltet dein Wiederherstellungsschlüssel das wieder aus. Hast du ihn nicht mehr, hol dir dort zuerst einen
+              neuen.
+            </p>
+          ),
+        },
+        {
           id: 'password',
           title: 'Wenn du dein Passwort vergessen hast',
           body: (
             <p>
               Wähle <strong>I Forgot My Password</strong> und gib deinen Wiederherstellungsschlüssel und ein neues Passwort
-              ein. Alle Geräte werden abgemeldet, und du bekommst einen neuen Schlüssel. Ohne Schlüssel und ohne
+              ein. Alle Geräte werden abgemeldet, die Anmeldung in zwei Schritten geht aus, und du bekommst einen neuen Schlüssel. Ohne Schlüssel und ohne
               verbundenes Gerät kommt niemand mehr hinein.
             </p>
           ),
