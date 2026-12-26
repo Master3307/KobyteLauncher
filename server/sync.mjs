@@ -139,11 +139,14 @@ export function createSync(dataDir, options = {}) {
 
   const noSalt = randomBytes(16);
   const noPassword = randomBytes(32);
-  /** The same work and the same answer, whether the name or the password is wrong. */
-  async function checkSignIn(name, password) {
+  /**
+   * The same work and the same answer, whether the name or the password is wrong. The dashboard's tries are counted on
+   * their own, so nobody can lock the admin out by guessing here.
+   */
+  async function checkSignIn(name, password, counted = 'password') {
     if (typeof name !== 'string' || typeof password !== 'string' || password.length > 200) throw new Refused(400, 'missing', 'Something is missing');
     // guessing from many addresses at once. The recovery key and connected devices still work then.
-    count(`password ${hash(name.toLowerCase())}`, 50, 60);
+    count(`${counted} ${hash(name.toLowerCase())}`, 50, 60);
     const account = get('SELECT * FROM accounts WHERE name = ?', name);
     const derived = await derive(password, account?.salt ?? noSalt);
     // the second check: it was not changed while this one was calculated
@@ -449,6 +452,11 @@ export function createSync(dataDir, options = {}) {
     const [, kind, id, part] = new URL(request.url, 'http://sync').pathname.split('/');
     const action = [request.method, kind, id && 'ID', part].filter(Boolean).join(' ');
     if (action === 'GET overview') return overview();
+    if (action === 'POST sign-in') {
+      const { name, password } = await readJson(request);
+      const account = await checkSignIn(name, password, 'dashboard');
+      return { id: account.id, name: account.name };
+    }
     if (action === 'GET accounts')
       return all(`SELECT id, name, picture IS NOT NULL AS picture, created, seen, paid_until AS paidUntil, unlimited,
         (SELECT coalesce(sum(size), 0) FROM files WHERE account = accounts.id) AS used,

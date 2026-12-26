@@ -45,7 +45,8 @@ server/deploy/deploy.sh files   # launcher versions, and files for old Minecraft
 ## Try it on your computer
 
 ```sh
-node server/dev.mjs          # both servers with made-up accounts; the sign-ins are in testServer/sign-in.json
+node server/dev.mjs          # both servers with made-up accounts; the sign-ins are in testServer/sign-in.json.
+                             # Delete testServer/ to start over.
 node server/dev.mjs code     # the code for the dashboard
 node --test server/*.test.mjs
 ```
@@ -75,13 +76,18 @@ remove when it should open.
 ## Dashboard
 
 `admin.mjs` runs as its own user. It can't open synced files; it asks the sync server for the list of accounts and crashes over
-a local socket. Signing in needs a password and a code from an authenticator app. Publishing and deleting a pack ask for a new
-code. Make yourself an admin, or set a new password and code, on the Proxmox host:
+a local socket. An admin is a normal Kobyte account that also has a code from an authenticator app: the sync server checks the
+name and password, the dashboard checks the code. Publishing and deleting a pack ask for a new code.
+
+Make an account at <https://kobyte.master3307.org/app>, then make it an admin, or give an admin a new code, on the Proxmox
+host. It asks for the account's password, and takes away the account's limit so that it is never deleted for being unused:
 
 ```sh
-pct enter 107
-runuser -u kobyte-admin -- env ADMIN_DATA=/srv/kobyte/admin PACKS_FOLDER=/srv/kobyte/files/packs /opt/node/bin/node /opt/kobyte/admin.mjs set-admin NAME
+pct exec 107 -- runuser -u kobyte-admin -G kobyte -- env ADMIN_DATA=/srv/kobyte/admin PACKS_FOLDER=/srv/kobyte/files/packs SYNC_SOCKET=/run/kobyte/admin.sock /opt/node/bin/node /opt/kobyte/admin.mjs set-admin NAME
 ```
+
+A new password for the account counts for the dashboard too. Browsers that are signed in there stay so for up to 12 hours,
+or until you sign them out under Security.
 
 Downloads of our packs are counted without knowing whose they are: nginx sends the dashboard only the name of the file.
 

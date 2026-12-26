@@ -79,6 +79,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
   return (
     <main className="manager sign-in">
       <h1>Kobyte admin</h1>
+      <p>Sign in with your Kobyte account and the code from your authenticator app.</p>
       <form className="card" onSubmit={submit}>
         <label>
           Name

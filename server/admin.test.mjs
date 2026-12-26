@@ -18,8 +18,22 @@ let number = 0;
 async function start(options) {
   const base = join(folder, String(number++));
   const files = join(base, 'public');
-  const admin = createAdmin(join(base, 'admin'), files, { origin, keepFree: 0, syncSocket: join(base, 'sync.sock'), ...options });
-  const secret = await admin.setAdmin('boss', password);
+  const socket = join(base, 'sync.sock');
+  const admin = createAdmin(join(base, 'admin'), files, { origin, keepFree: 0, syncSocket: socket, ...options });
+  const sync = createSync(join(base, 'sync'), { origin, keepFree: 0 });
+  sync.adminServer.listen(socket);
+  sync.server.listen(0, '127.0.0.1');
+  await Promise.all([once(sync.server, 'listening'), once(sync.adminServer, 'listening')]);
+  sync.server.unref();
+  sync.adminServer.unref();
+  const address = `http://127.0.0.1:${sync.server.address().port}`;
+  /** Sends something to the public server. */
+  const visit = async (path, body, token) => {
+    const response = await fetch(`${address}/sync/${path}`, { method: 'POST', body: JSON.stringify(body), headers: token && { Authorization: `Bearer ${token}` } });
+    return { status: response.status, data: await response.json() };
+  };
+  const { data: boss } = await visit('account', { name: 'boss', password });
+  const secret = await admin.setAdmin(await admin.checkAccount('boss', password));
   admin.server.listen(0, '127.0.0.1');
   await once(admin.server, 'listening');
   // a test that fails doesn't close it, and would keep the others waiting forever
@@ -44,7 +58,7 @@ async function start(options) {
     assert.equal(status, 200);
     return setCookie.split(';')[0];
   };
-  return { admin, base, files, secret, call, nextCode, signIn };
+  return { admin, sync, address, visit, boss, base, files, secret, call, nextCode, signIn };
 }
 
 function zip(files) {
@@ -107,6 +121,24 @@ test('signing in needs the name, the password and a code that was not used befor
   assert.equal((await s.call('POST', 'session', { body: good })).status, 429, 'guessing gets slower');
   const file = readFileSync(join(s.base, 'admin/admin.db'));
   assert.ok(!file.includes(setCookie.slice(22, 60)) && !file.includes(password));
+  s.admin.close();
+});
+
+test('an admin is a Kobyte account, whatever its name is', async () => {
+  const s = await start();
+  await s.visit('account', { name: 'Steve', password });
+  assert.equal((await s.call('POST', 'session', { body: { name: 'Steve', password, code: s.nextCode() } })).status, 403, 'other accounts stay out');
+  await assert.rejects(s.admin.checkAccount('boss', 'wrong password'));
+
+  const newPassword = 'another one for this test';
+  assert.equal((await s.visit('name', { name: 'chief' }, s.boss.token)).status, 200);
+  assert.equal((await s.visit('password', { password, newPassword }, s.boss.token)).status, 200);
+  await s.visit('account', { name: 'boss', password });
+  const code = s.nextCode();
+  assert.equal((await s.call('POST', 'session', { body: { name: 'boss', password, code } })).status, 403, 'the old name belongs to somebody else');
+  assert.equal((await s.call('POST', 'session', { body: { name: 'chief', password: newPassword, code } })).status, 200);
+  assert.equal((await s.call('GET', 'overview')).status, 401);
+  s.sync.close();
   s.admin.close();
 });
 
@@ -196,11 +228,7 @@ test('dangerous packs and pictures are refused and leave nothing behind', async 
 
 test('the dashboard sees accounts and crashes, but no files', async () => {
   const s = await start();
-  const sync = createSync(join(s.base, 'sync'), { origin, keepFree: 0 });
-  sync.adminServer.listen(join(s.base, 'sync.sock'));
-  sync.server.listen(0, '127.0.0.1');
-  await once(sync.server, 'listening');
-  const address = `http://127.0.0.1:${sync.server.address().port}`;
+  const { sync, address } = s;
   const account = await (await fetch(`${address}/sync/account`, { method: 'POST', body: '{"name":"Steve","password":"a long password","device":"My PC"}' })).json();
   await fetch(`${address}/sync/files/worlds/secret`, { method: 'PUT', body: 'x', headers: { Authorization: `Bearer ${account.token}` } });
 
@@ -217,7 +245,7 @@ test('the dashboard sees accounts and crashes, but no files', async () => {
   assert.equal((await fetch(`${address}/crash/api/1/envelope/`, { method: 'POST', body: 'x\n{broken\n' })).status, 400);
 
   const cookie = await s.signIn();
-  const { data: accounts } = await s.call('GET', 'accounts', { cookie });
+  const accounts = (await s.call('GET', 'accounts', { cookie })).data.filter(({ name }) => name !== 'boss');
   assert.deepEqual([accounts.length, accounts[0].id, accounts[0].name, accounts[0].used], [1, account.id, 'Steve', 1]);
   const { data: crashes } = await s.call('GET', 'crashes', { cookie });
   assert.deepEqual([crashes.length, crashes[0].count], [1, 2], 'the same crash is one entry');
@@ -233,7 +261,7 @@ test('the dashboard sees accounts and crashes, but no files', async () => {
   assert.equal((await fetch(`${address}/overview`)).status, 401, 'the public side does not answer this');
   assert.equal((await s.call('DELETE', `accounts/${account.id}`, { cookie, body: { code: '000000' } })).status, 403);
   assert.equal((await s.call('DELETE', `accounts/${account.id}`, { cookie, body: { code: s.nextCode() } })).status, 200);
-  assert.equal((await s.call('GET', 'overview', { cookie })).data.sync.accounts, 0);
+  assert.equal((await s.call('GET', 'overview', { cookie })).data.sync.accounts, 1);
   sync.close();
   assert.equal((await s.call('GET', 'overview', { cookie })).data.sync, null, 'the dashboard works without the other server');
   s.admin.close();

@@ -1,5 +1,6 @@
 // Kobyte admin: sign-in and dashboard for the person who runs the server, and the packs in the launcher's Kobyte tab.
-// Its own process and system user, so a hole in the public server can't change what players install.
+// Its own process and system user, so a hole in the public server can't change what players install. An admin is a normal
+// Kobyte account: the sync server checks the password, but the key for the app's codes is only here.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmodSync, copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { createSocket } from 'node:dgram';
@@ -10,7 +11,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { checkPack } from './mrpack.mjs';
-import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, derive, hash, listener, readBytes, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
+import { checkOrigin, checkPicture, code, cookie, createLimits, DAY, hash, listener, readBytes, readCookie, readJson, Refused, sendPicture } from './shared.mjs';
 
 const COOKIE = '__Host-kobyte-admin';
 const MINUTE = 60_000;
@@ -74,6 +75,8 @@ export function createAdmin(dataDir, publicDir, options = {}) {
       added INTEGER NOT NULL, downloads INTEGER NOT NULL DEFAULT 0
     ) STRICT;
   `);
+  // Older versions had a password of their own in this table. Admins from then have no account and can't sign in.
+  if (db.prepare('PRAGMA table_info(admins)').all().every(({ name }) => name !== 'account')) db.exec('ALTER TABLE admins ADD COLUMN account TEXT');
   const get = (sql, ...values) => db.prepare(sql).get(...values);
   const all = (sql, ...values) => db.prepare(sql).all(...values);
   const run = (sql, ...values) => db.prepare(sql).run(...values);
@@ -107,7 +110,6 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     if (!useCode(session.admin, given)) throw new Refused(403, 'wrong-code', 'This code is wrong or was used already. Wait for the next one');
   }
 
-  const noSalt = randomBytes(16);
   /** Name, password and code at once, so nobody learns which of them was right. */
   async function signIn(request, response) {
     limit(request, 'sign-in', 5, 15);
@@ -115,11 +117,13 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     count('sign-in from anywhere', 100, 60);
     const { name, password, code: given } = await readJson(request);
     if (![name, password, given].every((text) => typeof text === 'string' && text.length <= 200)) throw new Refused(400, 'missing', 'Something is missing');
-    const admin = get('SELECT * FROM admins WHERE name = ?', name);
-    // The same work and the same answer, whatever was wrong.
-    const derived = await derive(password, admin?.salt ?? noSalt);
-    if (!admin || !timingSafeEqual(derived, admin.password) || !useCode(admin.name, given))
-      throw new Refused(403, 'wrong', 'Name, password or code is wrong');
+    const wrong = new Refused(403, 'wrong', 'Name, password or code is wrong');
+    const account = await checkAccount(name, password).catch((error) => {
+      throw error.error === 'wrong-password' ? wrong : error;
+    });
+    // the id, because people can change their name and somebody else can take the old one
+    const admin = get('SELECT * FROM admins WHERE account = ?', account.id);
+    if (!admin || !useCode(admin.name, given)) throw wrong;
     const token = randomBytes(32).toString('base64url');
     const browser = String(request.headers['user-agent'] ?? '').replace(/\p{Cc}/gu, '').slice(0, 200);
     run('INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)', code(10), hash(token), admin.name, browser, Date.now(), Date.now());
@@ -316,6 +320,9 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     });
   }
 
+  /** The id and name of a Kobyte account, if the password is right. */
+  const checkAccount = (name, password) => askSync('POST', '/sign-in', { name, password });
+
   /** Every other address of the dashboard. Only signing in works without a session. */
   async function answer(request, response) {
     const [kind, id, part, version] = decodeURIComponent(new URL(request.url, 'http://admin').pathname).replace(/^\/admin\/api\//, '').split('/');
@@ -391,15 +398,15 @@ export function createAdmin(dataDir, publicDir, options = {}) {
       cleanLimits();
       run('DELETE FROM log WHERE time < ?', Date.now() - 365 * DAY);
     },
-    /** Makes an admin, or gives an existing one a new password and code and ends all sessions. */
-    async setAdmin(name, password, secret = newSecret()) {
-      if (!/^[\w.-]{1,40}$/.test(name)) throw new Error('The name can have letters, numbers, dots and dashes');
-      if (password.length < 14 || password.length > 200) throw new Error('The password needs at least 14 characters');
-      const salt = randomBytes(16);
-      const derived = await derive(password, salt);
-      run('DELETE FROM admins WHERE name = ?', name);
-      run('INSERT INTO admins (name, salt, password, secret) VALUES (?, ?, ?, ?)', name, salt, derived, secret);
-      log(name, 'Password and code set on the server');
+    checkAccount,
+    /** Makes the account of checkAccount() an admin, or gives an admin a new code and ends all sessions. */
+    async setAdmin({ id, name }, secret = newSecret()) {
+      // accounts without a limit are never deleted for being unused, and without the account nobody could sign in
+      await askSync('POST', `/accounts/${id}/plan`, { until: 0, unlimited: true });
+      run('DELETE FROM admins WHERE name = ? OR account = ?', name, id);
+      // The two columns for a password can't be removed or empty, see above. No password fits to random ones.
+      run('INSERT INTO admins (name, account, salt, password, secret) VALUES (?, ?, ?, ?, ?)', name, id, randomBytes(16), randomBytes(32), secret);
+      log(name, 'Made an admin on the server');
       return secret;
     },
     close() {
@@ -427,9 +434,13 @@ if (import.meta.main) {
   const admin = createAdmin(ADMIN_DATA, PACKS_FOLDER, { syncSocket: SYNC_SOCKET, ...(ORIGIN && { origin: ORIGIN }) });
   const [command, name] = process.argv.slice(2);
   if (command === 'set-admin' && name) {
+    // only the sentence, not where in the code it happened
+    process.on('uncaughtException', (error) => {
+      console.error(error.message);
+      process.exit(1);
+    });
     if (!process.stdin.isTTY) throw new Error('Run this in a terminal');
-    const password = await askPassword('New password, at least 14 characters: ');
-    if ((await askPassword('Once more: ')) !== password) throw new Error('The two passwords are different');
+    const account = await admin.checkAccount(name, await askPassword(`The password of the Kobyte account ${name}: `));
     const secret = newSecret();
     console.log(`\nAdd this key to your authenticator app (time based, 6 digits):\n\n  ${secret.match(/.{4}/g).join(' ')}\n`);
     const input = createInterface({ input: process.stdin, output: process.stdout });
@@ -437,11 +448,11 @@ if (import.meta.main) {
     input.close();
     const now = Math.floor(Date.now() / 30_000);
     if (![now - 1, now, now + 1].some((step) => appCode(secret, step) === given.replace(/\s/g, ''))) throw new Error('This code is wrong. Nothing was changed');
-    await admin.setAdmin(name, password, secret);
-    console.log(`${name} can sign in now. The key is not shown again.`);
+    await admin.setAdmin(account, secret);
+    console.log(`${account.name} can sign in to the dashboard now. The key is not shown again.`);
     admin.close();
   } else if (command) {
-    console.log('Usage: admin.mjs set-admin NAME    makes an admin, or sets a new password and code');
+    console.log('Usage: admin.mjs set-admin NAME    makes a Kobyte account an admin, or sets a new code');
     admin.close();
   } else {
     admin.clean();

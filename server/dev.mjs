@@ -22,8 +22,6 @@ sync.adminServer.listen(socket);
 admin.server.listen(4401, '127.0.0.1');
 sync.server.listen(4400, '127.0.0.1', async () => {
   if (existsSync(saved)) return console.log('Running with the data in testServer/');
-  const password = randomBytes(15).toString('base64url');
-  const secret = await admin.setAdmin('admin', password);
   const call = async (method, path, body, token) => {
     const response = await fetch(`http://127.0.0.1:4400${path}`, { method, body, headers: token && { Authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error(`${path}: ${await response.text()}`);
@@ -31,6 +29,9 @@ sync.server.listen(4400, '127.0.0.1', async () => {
   };
   const put = (key, content, token) =>
     call('PUT', `/sync/files/${key}/${createHash('sha256').update(content).digest('hex')}-1-1`, content, token);
+  const password = randomBytes(15).toString('base64url');
+  await call('POST', '/sync/account', JSON.stringify({ name: 'admin', password, device: 'Test computer' }));
+  const secret = await admin.setAdmin(await admin.checkAccount('admin', password));
   const userPassword = randomBytes(15).toString('base64url');
   const user = await call('POST', '/sync/account', JSON.stringify({ name: 'player', password: userPassword, device: 'Test computer' }));
   const pack = (name, minecraft, mods, summary) =>
