@@ -56,8 +56,7 @@ for <http://localhost:5174/admin/>.
 
 ## Opening it
 
-Crash reports and the dashboard are closed to visitors in `deploy/nginx.conf`. Each has two lines (`allow`, `deny`) to
-remove when it should open.
+Crash reports are closed to visitors in `deploy/nginx.conf`, by two lines (`allow`, `deny`) to remove when they should open.
 
 ## Sync
 
@@ -77,7 +76,7 @@ remove when it should open.
 
 `admin.mjs` runs as its own user. It can't open synced files; it asks the sync server for the list of accounts and crashes over
 a local socket. An admin is a normal Kobyte account that also has a code from an authenticator app: the sync server checks the
-name and password, the dashboard checks the code. Publishing and deleting a pack ask for a new code.
+name and password, the dashboard checks the code, also when an admin signs in to My Kobyte. Publishing and deleting a pack ask for a new code.
 
 Make an account at <https://kobyte.master3307.org/app>, then make it an admin, or give an admin a new code, on the Proxmox
 host. It asks for the account's password, and takes away the account's limit so that it is never deleted for being unused:

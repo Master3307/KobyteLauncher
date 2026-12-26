@@ -26,6 +26,8 @@ export const defaults = {
   emptyDays: 7,
   linkMinutes: 10,
   origin: 'https://kobyte.master3307.org',
+  // where the dashboard's server checks the codes of admins
+  codeServer: 'http://127.0.0.1:4404',
 };
 
 const COOKIE = '__Host-kobyte';
@@ -83,7 +85,7 @@ export function createSync(dataDir, options = {}) {
     ) STRICT;
   `);
   const columns = new Set(db.prepare('PRAGMA table_info(accounts)').all().map(({ name }) => name));
-  const added = { unlimited: 'INTEGER NOT NULL DEFAULT 0', name: 'TEXT COLLATE NOCASE', salt: 'BLOB', password: 'BLOB', picture: 'BLOB' };
+  const added = { unlimited: 'INTEGER NOT NULL DEFAULT 0', admin: 'INTEGER NOT NULL DEFAULT 0', name: 'TEXT COLLATE NOCASE', salt: 'BLOB', password: 'BLOB', picture: 'BLOB' };
   for (const [name, type] of Object.entries(added)) if (!columns.has(name)) db.exec(`ALTER TABLE accounts ADD COLUMN ${name} ${type}`);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS account_names ON accounts (name)');
   if (db.prepare('PRAGMA table_info(links)').all().every(({ name }) => name !== 'challenge')) db.exec('ALTER TABLE links ADD COLUMN challenge TEXT');
@@ -153,6 +155,22 @@ export function createSync(dataDir, options = {}) {
     if (!timingSafeEqual(derived, account?.password ?? noPassword) || !get('SELECT 1 FROM accounts WHERE id = ? AND password = ?', account.id, derived))
       throw new Refused(403, 'wrong-password', 'The name or password is wrong');
     return account;
+  }
+
+  /**
+   * The second step of signing in, after the password was right. The key for an admin's codes is only on the dashboard's
+   * server, so a hole in this one can't give it away. If that server is down, admins can't sign in here.
+   */
+  async function checkCode(account, given) {
+    if (!account.admin) return;
+    if (!given) throw new Refused(403, 'code-needed', 'This account also needs a code. In the launcher, sign in with the browser');
+    const response = await fetch(config.codeServer, {
+      method: 'POST',
+      body: JSON.stringify({ account: account.id, code: String(given) }),
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => null);
+    if (!response?.ok) throw new Refused(502, 'code-offline', 'The code can not be checked at the moment');
+    if (!(await response.json()).ok) throw new Refused(403, 'wrong-app-code', 'This code is wrong or was used already. Wait for the next one');
   }
 
   /** Whoever knew the old password or key is signed out everywhere. */
@@ -300,17 +318,19 @@ export function createSync(dataDir, options = {}) {
     }
     if (action === 'POST /sync/sign-in') {
       limit(request, 'sign-in', 10, 10);
-      const { name, password, device } = await readJson(request);
-      const { id } = await checkSignIn(name, password);
-      return connected(request, response, id, addDevice(id, device));
+      const { name, password, totp, device } = await readJson(request);
+      const account = await checkSignIn(name, password);
+      await checkCode(account, totp);
+      return connected(request, response, account.id, addDevice(account.id, device));
     }
     if (action === 'POST /sync/recover') {
       limit(request, 'sign-in', 10, 10);
-      const { recoveryKey, password, device } = await readJson(request);
+      const { recoveryKey, password, totp, device } = await readJson(request);
       const old = hash(normal(recoveryKey));
-      const account = get('SELECT id, name FROM accounts WHERE recovery = ?', old);
+      const account = get('SELECT id, name, admin FROM accounts WHERE recovery = ?', old);
       if (!account) throw new Refused(403, 'wrong-key', 'This recovery key is not right');
       checkPassword(password, account.name);
+      await checkCode(account, totp);
       const newKey = code(32);
       if (!run('UPDATE accounts SET recovery = ? WHERE recovery = ?', hash(newKey), old).changes)
         throw new Refused(403, 'wrong-key', 'This recovery key is not right');
@@ -471,6 +491,11 @@ export function createSync(dataDir, options = {}) {
       if (!Number.isSafeInteger(until) || until < 0) throw new Refused(400, 'bad-date', 'This date is not valid');
       setPaidUntil(id, until);
       run('UPDATE accounts SET unlimited = ? WHERE id = ?', unlimited === true ? 1 : 0, id);
+      return { ok: true };
+    }
+    if (action === 'POST accounts ID admin') {
+      // accounts without a limit are never deleted for being unused, and without the account nobody could sign in
+      if (!run('UPDATE accounts SET admin = 1, unlimited = 1 WHERE id = ?', id).changes) throw new Refused(404, 'not-found', `No account ${id}`);
       return { ok: true };
     }
     if (action === 'DELETE accounts ID') {

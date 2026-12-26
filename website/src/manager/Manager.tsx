@@ -1,4 +1,4 @@
-import { type FormEvent, type InputHTMLAttributes, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentProps, type FormEvent, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import {
   type Account, ApiError, connect, deleteEverything, type Device, downloadItem, type Item, loadAccount, loadItems, loadPack,
   answerLauncher, type LauncherRequest, loadPicture, type Pack, readRequest, removeDevice, removeItem, setName, setPassword, setPicture, type Way,
@@ -14,7 +14,7 @@ const explain = (error: unknown) => new Error((error instanceof ApiError && t.er
 const orExplain = (work: Promise<unknown>) => work.then(() => {}, (error) => Promise.reject(explain(error)));
 
 /** A field with its label. Everything else goes to the <input>. */
-function Field({ name, label, help, ...input }: { name: string; label: string; help?: string } & InputHTMLAttributes<HTMLInputElement>) {
+function Field({ name, label, help, ...input }: { name: string; label: string; help?: string } & ComponentProps<'input'>) {
   return (
     <label>
       {label}
@@ -28,6 +28,12 @@ const NewPassword = ({ name, label }: { name: string; label: string }) => (
 );
 const NameField = ({ value, help }: { value?: string; help?: string }) => (
   <Field name="name" label={t.name} help={help} defaultValue={value} autoComplete="username" minLength={3} maxLength={20} pattern="[A-Za-z0-9_\-]+" />
+);
+
+/** For a field that appears after a click, and is the only thing to do next. */
+const focus = (input: HTMLInputElement | null) => input?.focus();
+const AppCode = ({ ref }: { ref?: Ref<HTMLInputElement> }) => (
+  <Field ref={ref} name="totp" label={t.appCode} inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />
 );
 
 /** What each way to connect asks for. */
@@ -55,12 +61,14 @@ const fields: Record<Way, ReactNode> = {
 
 /**
  * Signing in and the other ways to connect. A new recovery key is shown before it goes on, because there is no second
- * time.
+ * time. Accounts with two-step sign-in are asked for the code after that. What was typed before stays in the form, hidden,
+ * so that password managers see all of it when it is sent.
  */
 function Connect({ onDone }: { onDone: () => void }) {
   const [way, setWay] = useState<Way>('signIn');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
   const [newKey, setNewKey] = useState('');
   const [copied, setCopied] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -73,7 +81,9 @@ function Connect({ onDone }: { onDone: () => void }) {
       if (key) setNewKey(key);
       else onDone();
     } catch (problem) {
-      setError(explain(problem).message);
+      const asksForCode = problem instanceof ApiError && problem.code === 'code-needed';
+      setNeedsCode(needsCode || asksForCode);
+      setError(asksForCode ? '' : explain(problem).message);
       setBusy(false);
     }
   };
@@ -97,8 +107,11 @@ function Connect({ onDone }: { onDone: () => void }) {
     <div className="card small">
       <form key={way} onSubmit={submit}>
         <h2>{t.ways[way].title}</h2>
-        {t.ways[way].help && <p>{t.ways[way].help}</p>}
-        {fields[way]}
+        <div hidden={needsCode}>
+          {t.ways[way].help && <p>{t.ways[way].help}</p>}
+          {fields[way]}
+        </div>
+        {needsCode && <AppCode ref={focus} />}
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="button" disabled={busy}>
           {t.ways[way].action}
@@ -112,6 +125,7 @@ function Connect({ onDone }: { onDone: () => void }) {
               className="plain"
               onClick={() => {
                 setWay(other);
+                setNeedsCode(false);
                 setError('');
               }}
             >

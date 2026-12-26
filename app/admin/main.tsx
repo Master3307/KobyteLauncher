@@ -1,6 +1,6 @@
 // The dashboard, for the person who runs the server. server/admin.mjs answers it and checks everything again. The
 // address after # is the page that is open.
-import { type FormEvent, StrictMode, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, type Ref, StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BlockMark } from '../../website/src/components/BlockMark';
 import { Ask, Meter, showDate, showSize, showTime } from '../../website/src/manager/ui';
@@ -37,7 +37,8 @@ async function call<T>(method: string, path: string, body?: object | Blob): Prom
     throw new Error(`The server answered ${response.status}`);
   });
   if (response.status === 401) onSignedOut();
-  if (!response.ok) throw new Error(data.message);
+  // the cause is the server's short name for the error
+  if (!response.ok) throw new Error(data.message, { cause: data.error });
   return data;
 }
 
@@ -53,16 +54,24 @@ function useData<T>(path: string) {
   return { data, error, setError, load, state: error ? <p role="alert">{error}</p> : data ? null : <p>Loading…</p> };
 }
 
+/** For a field that appears after a click, and is the only thing to do next. */
+const focus = (input: HTMLInputElement | null) => input?.focus();
+
 /** The six digits that signing in and dangerous actions need. */
-const CodeField = () => (
+const CodeField = ({ ref }: { ref?: Ref<HTMLInputElement> }) => (
   <label>
     Code from your authenticator app
-    <input name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />
+    <input ref={ref} name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />
   </label>
 );
 
+/**
+ * The code is asked after the password was right. Name and password stay in the form, hidden, so that password managers
+ * see all of it when it is sent.
+ */
 function SignIn({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,24 +81,28 @@ function SignIn({ onDone }: { onDone: () => void }) {
       await call('POST', 'session', form);
       onDone();
     } catch (problem) {
-      setError((problem as Error).message);
+      const { message, cause } = problem as Error;
+      setNeedsCode(needsCode || cause === 'code-needed');
+      setError(cause === 'code-needed' ? '' : message);
       setBusy(false);
     }
   };
   return (
     <main className="manager sign-in">
       <h1>Kobyte admin</h1>
-      <p>Sign in with your Kobyte account and the code from your authenticator app.</p>
+      <p>Sign in with your Kobyte account.</p>
       <form className="card" onSubmit={submit}>
-        <label>
-          Name
-          <input name="name" required autoComplete="username" autoCapitalize="none" spellCheck={false} />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" required autoComplete="current-password" />
-        </label>
-        <CodeField />
+        <div hidden={needsCode}>
+          <label>
+            Name
+            <input name="name" required autoComplete="username" autoCapitalize="none" spellCheck={false} />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" required autoComplete="current-password" />
+          </label>
+        </div>
+        {needsCode && <CodeField ref={focus} />}
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="button" disabled={busy}>
           Sign in

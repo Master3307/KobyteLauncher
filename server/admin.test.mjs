@@ -20,7 +20,10 @@ async function start(options) {
   const files = join(base, 'public');
   const socket = join(base, 'sync.sock');
   const admin = createAdmin(join(base, 'admin'), files, { origin, keepFree: 0, syncSocket: socket, ...options });
-  const sync = createSync(join(base, 'sync'), { origin, keepFree: 0 });
+  admin.codeServer.listen(0, '127.0.0.1');
+  await once(admin.codeServer, 'listening');
+  admin.codeServer.unref();
+  const sync = createSync(join(base, 'sync'), { origin, keepFree: 0, codeServer: `http://127.0.0.1:${admin.codeServer.address().port}` });
   sync.adminServer.listen(socket);
   sync.server.listen(0, '127.0.0.1');
   await Promise.all([once(sync.server, 'listening'), once(sync.adminServer, 'listening')]);
@@ -107,17 +110,20 @@ test('the codes are those of every authenticator app (RFC 6238)', () => {
   assert.equal(appCode('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', Math.floor(2000000000 / 30)), '279037');
 });
 
-test('signing in needs the name, the password and a code that was not used before', async () => {
+test('signing in needs the name, the password and then a code that was not used before', async () => {
   const s = await start();
   const good = { name: 'boss', password, code: s.nextCode() };
-  const answers = [];
-  for (const change of [{ name: 'nobody' }, { password: 'wrong' }, { code: '000000' }]) answers.push(await s.call('POST', 'session', { body: { ...good, ...change } }));
-  assert.deepEqual(new Set(answers.map(({ status, data }) => status + data.message)).size, 1, 'nobody learns what was wrong');
+  const refused = async (change) => (await s.call('POST', 'session', { body: { ...good, ...change } })).data.error;
+  assert.deepEqual([await refused({ name: 'nobody' }), await refused({ password: 'wrong' })], ['wrong-password', 'wrong-password'], 'does not tell which names exist');
+  assert.equal(await refused({ password: 'wrong', code: undefined }), 'wrong-password', 'the code is only asked after the right password');
+  assert.equal(await refused({ code: undefined }), 'code-needed');
+  assert.equal(await refused({ code: '000000' }), 'wrong-code');
   const { status, setCookie } = await s.call('POST', 'session', { body: good });
   assert.equal(status, 200);
   assert.match(setCookie, /^__Host-.*; Path=\/; .*Secure; HttpOnly; SameSite=Strict$/);
   assert.equal((await s.call('POST', 'session', { body: good, ip: '192.0.2.2' })).status, 403, 'the code is used up');
   assert.equal((await s.call('POST', 'session', { body: good })).status, 403);
+  for (let i = 0; i < 3; i++) await s.call('POST', 'session', { body: good });
   assert.equal((await s.call('POST', 'session', { body: good })).status, 429, 'guessing gets slower');
   const file = readFileSync(join(s.base, 'admin/admin.db'));
   assert.ok(!file.includes(setCookie.slice(22, 60)) && !file.includes(password));
@@ -138,6 +144,26 @@ test('an admin is a Kobyte account, whatever its name is', async () => {
   assert.equal((await s.call('POST', 'session', { body: { name: 'boss', password, code } })).status, 403, 'the old name belongs to somebody else');
   assert.equal((await s.call('POST', 'session', { body: { name: 'chief', password: newPassword, code } })).status, 200);
   assert.equal((await s.call('GET', 'overview')).status, 401);
+  s.sync.close();
+  s.admin.close();
+});
+
+test('an admin also needs the code on the public server, with the password and with the recovery key', async () => {
+  const s = await start();
+  const signIn = (totp) => s.visit('sign-in', { name: 'boss', password, totp });
+  assert.equal((await signIn()).data.error, 'code-needed');
+  assert.equal((await signIn('000000')).data.error, 'wrong-app-code');
+  const code = s.nextCode();
+  assert.equal((await signIn(code)).status, 200);
+  assert.equal((await signIn(code)).status, 403, 'each code works once');
+  assert.equal((await s.call('POST', 'session', { body: { name: 'boss', password, code } })).status, 403, 'on both servers');
+  const recover = (totp) => s.visit('recover', { recoveryKey: s.boss.recoveryKey, password: 'a new password', totp });
+  assert.equal((await recover()).data.error, 'code-needed');
+  assert.equal((await signIn(s.nextCode())).status, 200, 'the old password still works');
+  assert.equal((await recover(s.nextCode())).status, 200);
+  s.admin.codeServer.close();
+  s.admin.codeServer.closeAllConnections();
+  assert.equal((await s.visit('sign-in', { name: 'boss', password: 'a new password', totp: '123456' })).data.error, 'code-offline');
   s.sync.close();
   s.admin.close();
 });

@@ -20,6 +20,7 @@ const sync = createSync(join(folder, 'sync'), { origin: 'http://localhost:5173',
 const admin = createAdmin(join(folder, 'admin'), join(folder, 'files/packs'), { origin: 'http://localhost:5174', keepFree: 0, syncSocket: socket });
 sync.adminServer.listen(socket);
 admin.server.listen(4401, '127.0.0.1');
+admin.codeServer.listen(4404, '127.0.0.1');
 sync.server.listen(4400, '127.0.0.1', async () => {
   if (existsSync(saved)) return console.log('Running with the data in testServer/');
   const call = async (method, path, body, token) => {

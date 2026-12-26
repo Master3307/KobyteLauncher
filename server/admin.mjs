@@ -92,7 +92,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     if (admin.locked_until > Date.now()) return false;
     const now = Math.floor(Date.now() / 30_000);
     const step = [now - 1, now, now + 1].find(
-      (candidate) => candidate > admin.last_step && /^\d{6}$/.test(given ?? '') && timingSafeEqual(Buffer.from(appCode(admin.secret, candidate)), Buffer.from(given)),
+      (candidate) => candidate > admin.last_step && /^\d{6}$/.test(given ?? '') && timingSafeEqual(Buffer.from(appCode(admin.secret, candidate)), Buffer.from(String(given))),
     );
     if (step) {
       run('UPDATE admins SET last_step = ?, wrong_codes = 0 WHERE name = ?', step, name);
@@ -105,25 +105,23 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     return false;
   }
 
-  /** Asks for a fresh code before something that players notice or that can't be undone. */
+  /** Asks for a fresh code when signing in, and before something that players notice or that can't be undone. */
   function confirm(session, given) {
     if (!useCode(session.admin, given)) throw new Refused(403, 'wrong-code', 'This code is wrong or was used already. Wait for the next one');
   }
 
-  /** Name, password and code at once, so nobody learns which of them was right. */
+  /** First name and password, then the same again with the code. */
   async function signIn(request, response) {
-    limit(request, 'sign-in', 5, 15);
+    limit(request, 'sign-in', 10, 15);
     // guessing from many addresses at once
     count('sign-in from anywhere', 100, 60);
     const { name, password, code: given } = await readJson(request);
-    if (![name, password, given].every((text) => typeof text === 'string' && text.length <= 200)) throw new Refused(400, 'missing', 'Something is missing');
-    const wrong = new Refused(403, 'wrong', 'Name, password or code is wrong');
-    const account = await checkAccount(name, password).catch((error) => {
-      throw error.error === 'wrong-password' ? wrong : error;
-    });
+    const account = await checkAccount(name, password);
     // the id, because people can change their name and somebody else can take the old one
     const admin = get('SELECT * FROM admins WHERE account = ?', account.id);
-    if (!admin || !useCode(admin.name, given)) throw wrong;
+    if (!admin) throw new Refused(403, 'not-admin', 'This account is not an admin');
+    if (!given) throw new Refused(403, 'code-needed', 'Enter the code from your authenticator app');
+    confirm({ admin: admin.name }, given);
     const token = randomBytes(32).toString('base64url');
     const browser = String(request.headers['user-agent'] ?? '').replace(/\p{Cc}/gu, '').slice(0, 200);
     run('INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)', code(10), hash(token), admin.name, browser, Date.now(), Date.now());
@@ -382,6 +380,13 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     throw new Refused(404, 'not-found', 'There is nothing here');
   }
 
+  /** The sync server asks this when an admin signs in there. Only reachable inside the container. */
+  async function answerCode(request) {
+    const { account, code: given } = await readJson(request);
+    const admin = get('SELECT name FROM admins WHERE account = ?', String(account));
+    return { ok: Boolean(admin) && useCode(admin.name, given) };
+  }
+
   /** nginx sends the name of each pack file that was downloaded, and nothing else. The number is all that is kept. */
   function countDownload(message) {
     const id = /\/files\/packs\/[\w.-]+-([A-Z0-9]{12})\.mrpack$/.exec(message)?.[1];
@@ -392,6 +397,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
 
   return {
     server: createServer(listener(answer)),
+    codeServer: createServer(listener(answerCode)),
     countDownload,
     clean() {
       cleanSessions();
@@ -401,8 +407,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     checkAccount,
     /** Makes the account of checkAccount() an admin, or gives an admin a new code and ends all sessions. */
     async setAdmin({ id, name }, secret = newSecret()) {
-      // accounts without a limit are never deleted for being unused, and without the account nobody could sign in
-      await askSync('POST', `/accounts/${id}/plan`, { until: 0, unlimited: true });
+      await askSync('POST', `/accounts/${id}/admin`, {});
       run('DELETE FROM admins WHERE name = ? OR account = ?', name, id);
       // The two columns for a password can't be removed or empty, see above. No password fits to random ones.
       run('INSERT INTO admins (name, account, salt, password, secret) VALUES (?, ?, ?, ?, ?)', name, id, randomBytes(16), randomBytes(32), secret);
@@ -411,6 +416,7 @@ export function createAdmin(dataDir, publicDir, options = {}) {
     },
     close() {
       this.server.close();
+      this.codeServer.close();
       db.close();
     },
   };
@@ -458,6 +464,7 @@ if (import.meta.main) {
     admin.clean();
     setInterval(() => admin.clean(), DAY);
     admin.server.listen(Number(PORT ?? 4401), '127.0.0.1', () => console.log('Kobyte admin is running'));
+    admin.codeServer.listen(4404, '127.0.0.1');
     createSocket('udp4', (message) => admin.countDownload(message.toString().trim())).bind(Number(DOWNLOADS_PORT ?? 4402), '127.0.0.1');
   }
 }
