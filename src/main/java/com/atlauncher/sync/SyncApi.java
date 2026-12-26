@@ -206,7 +206,7 @@ public final class SyncApi implements SyncStorage {
     }
 
     @Override
-    public void put(String path, Path file, long offset, long size) throws IOException {
+    public void put(String path, Path file, long offset, long size, Sent sent) throws IOException {
         RequestBody body = new RequestBody() {
             @Override
             public MediaType contentType() {
@@ -221,13 +221,14 @@ public final class SyncApi implements SyncStorage {
             @Override
             public void writeTo(BufferedSink sink) throws IOException {
                 try (FileChannel channel = FileChannel.open(file)) {
-                    long sent = 0;
-                    while (sent < size) {
-                        long now = channel.transferTo(offset + sent, Math.min(size - sent, 1 << 20), sink);
+                    long done = 0;
+                    while (done < size) {
+                        long now = channel.transferTo(offset + done, Math.min(size - done, 1 << 18), sink);
                         if (now <= 0) {
                             throw new IOException(file + " got smaller while it was uploaded");
                         }
-                        sent += now;
+                        done += now;
+                        sent.accept(done);
                     }
                 }
             }

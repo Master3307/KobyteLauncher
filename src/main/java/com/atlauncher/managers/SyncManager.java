@@ -37,6 +37,7 @@ import com.atlauncher.sync.SettingsItem;
 import com.atlauncher.sync.SkinsItem;
 import com.atlauncher.sync.SyncApi;
 import com.atlauncher.sync.SyncItem;
+import com.atlauncher.sync.SyncProgress;
 import com.atlauncher.sync.SyncRun;
 import com.atlauncher.sync.SyncState;
 
@@ -133,14 +134,18 @@ public final class SyncManager {
     }
 
     /**
-     * Syncs everything the user chose. Takes long, so never call it on Swing's thread.
+     * Syncs everything the user chose. Takes long, so never call it on Swing's thread, and never twice at once. It isn't
+     * synchronized, because then the window would freeze as soon as it needs {@link #getState()}.
      *
+     * @param progress shows how far it is, and can stop it
      * @return what was copied, and what wasn't
      */
-    public static synchronized SyncRun sync() throws IOException {
-        SyncRun run = new SyncRun(getApi(), getState(), FileSystem.TEMP);
+    public static SyncRun sync(SyncProgress progress) throws IOException {
+        SyncRun run = new SyncRun(getApi(), getState(), FileSystem.TEMP, progress);
         run.run(getItems(), SyncManager::createItem);
-        getState().lastSync = System.currentTimeMillis();
+        if (!progress.isCancelled()) {
+            getState().lastSync = System.currentTimeMillis();
+        }
         getState().save();
         return run;
     }
@@ -182,7 +187,7 @@ public final class SyncManager {
      * Copies something from the server into a file, without installing it.
      */
     public static void download(SyncRun.Remote remote, Path target) throws IOException {
-        new SyncRun(getApi(), getState(), FileSystem.TEMP).fetch(remote, target);
+        new SyncRun(getApi(), getState(), FileSystem.TEMP, new SyncProgress()).fetch(remote, target);
     }
 
     /**

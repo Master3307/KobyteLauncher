@@ -14,6 +14,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 - A theme that looks like ATLauncher
 - The launcher looks for updates when it starts, and only installs those signed by us
 - Sync is open: keep settings, pack lists, skins and worlds the same on all your computers
+- Sync shows what it copies, how much is done and how long it takes, and can be stopped at any time
 - Your own date format, with a link to how it is written
 - A button for Ko-fi at the bottom
 
@@ -23,7 +24,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 - Clicking the arrow of an open menu closes it
 - Another pack service can be chosen while one is still loading
 - Waiting bars and the 3D skin move smoothly on Linux when the mouse is still
-- Check marks that can't be changed are visible in every theme
+- Check marks that can't be changed and the text in progress bars are visible in every theme
 - The licence on the About page is readable in small windows, and links to ours
 
 ### Misc

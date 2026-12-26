@@ -17,6 +17,7 @@
  */
 package com.atlauncher.sync;
 
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -96,10 +98,15 @@ public final class SyncRun {
          * When its last part was uploaded, in milliseconds.
          */
         long changed;
+        long size;
 
         Version(String hash) {
             this.hash = hash;
         }
+    }
+
+    private enum Action {
+        NOTHING, UPLOAD, DOWNLOAD
     }
 
     /**
@@ -122,19 +129,21 @@ public final class SyncRun {
      * Where contents are kept while they are copied.
      */
     private final Path temp;
+    private final SyncProgress progress;
     private final long partSize;
 
-    public SyncRun(SyncStorage storage, SyncState state, Path temp) {
-        this(storage, state, temp, PART_SIZE);
+    public SyncRun(SyncStorage storage, SyncState state, Path temp, SyncProgress progress) {
+        this(storage, state, temp, progress, PART_SIZE);
     }
 
     /**
      * Only for tests, which use small parts.
      */
-    SyncRun(SyncStorage storage, SyncState state, Path temp, long partSize) {
+    SyncRun(SyncStorage storage, SyncState state, Path temp, SyncProgress progress, long partSize) {
         this.storage = storage;
         this.state = state;
         this.temp = temp;
+        this.progress = progress;
         this.partSize = partSize;
     }
 
@@ -160,6 +169,7 @@ public final class SyncRun {
             Version version = versions.computeIfAbsent(id, i -> new Version(matcher.group(2)));
             version.parts.put(Integer.parseInt(matcher.group(3)), file.path);
             version.changed = Math.max(version.changed, file.changed);
+            version.size += file.size;
             partCounts.put(id, Integer.parseInt(matcher.group(4)));
             if (version.parts.size() == partCounts.get(id)) {
                 remote.versions.add(version);
@@ -172,6 +182,8 @@ public final class SyncRun {
     }
 
     /**
+     * Copies until everything is the same or the user stops it, see {@link SyncProgress#cancel()}.
+     *
      * @param items what is on this computer, of the kinds the user chose
      * @param create makes the item for something that is only on the server, or null if it has no place here
      */
@@ -196,11 +208,34 @@ public final class SyncRun {
             }
         }
 
-        Files.createDirectories(temp);
+        // looks at everything first, so that the user sees how much there is to do
+        Map<SyncItem, Long> sizes = new LinkedHashMap<>();
         for (SyncItem item : all.values()) {
+            Remote remote = remotes.getOrDefault(item.key, new Remote(item.key));
+            try {
+                Action action = decide(item, remote, item.exists() ? item.getFingerprint() : null);
+                if (action != Action.NOTHING) {
+                    sizes.put(item, action == Action.DOWNLOAD ? remote.getNewest().size : item.getSize());
+                }
+            } catch (IOException | RuntimeException e) {
+                // fails again below, which tells the user
+                sizes.put(item, 0L);
+            }
+        }
+        progress.plan(sizes.size(), sizes.values().stream().mapToLong(size -> size).sum());
+
+        Files.createDirectories(temp);
+        for (SyncItem item : sizes.keySet()) {
+            if (progress.isCancelled()) {
+                return;
+            }
+            progress.next(item.key, sizes.get(item));
             try {
                 sync(item, remotes.getOrDefault(item.key, new Remote(item.key)));
             } catch (IOException | RuntimeException e) {
+                if (progress.isCancelled()) {
+                    return;
+                }
                 if (e instanceof SyncApi.SyncException && !((SyncApi.SyncException) e).isAboutOneFile()) {
                     throw e;
                 }
@@ -215,30 +250,45 @@ public final class SyncRun {
     /**
      * Decides what happens to one item. Whether a side changed is told by what both had in common last time, so clocks
      * that are wrong don't matter.
+     *
+     * @param fingerprint of the item on this computer, or null if it isn't here
      */
-    private void sync(SyncItem item, Remote remote) throws IOException {
+    private Action decide(SyncItem item, Remote remote, String fingerprint) {
         Version newest = remote.getNewest();
-
-        if (!item.exists()) {
-            if (newest != null) {
-                download(item, newest);
-            }
-            return;
+        if (fingerprint == null) {
+            return newest == null ? Action.NOTHING : Action.DOWNLOAD;
         }
 
         SyncState.Known known = state.known.get(item.key);
-        String fingerprint = item.getFingerprint();
         boolean changedHere = known == null || !known.fingerprint.equals(fingerprint);
-        boolean changedThere = newest != null && (known == null || !known.version.equals(newest.hash));
+        boolean changedThere = isChangedThere(item, newest);
 
         if (!changedHere && newest != null && !changedThere) {
-            return;
+            return Action.NOTHING;
         }
 
         // its own version is still there next to a newer one, so the other computer didn't know about it
         boolean uploadedAtOnce = changedThere && known != null && remote.has(known.version);
-        if (changedThere && !changedHere && !uploadedAtOnce) {
+        return changedThere && !changedHere && !uploadedAtOnce ? Action.DOWNLOAD : Action.UPLOAD;
+    }
+
+    private boolean isChangedThere(SyncItem item, Version newest) {
+        SyncState.Known known = state.known.get(item.key);
+        return newest != null && (known == null || !known.version.equals(newest.hash));
+    }
+
+    /**
+     * Copies one item. It decides again, because the item can have changed since the sync started.
+     */
+    private void sync(SyncItem item, Remote remote) throws IOException {
+        Version newest = remote.getNewest();
+        String fingerprint = item.exists() ? item.getFingerprint() : null;
+        Action action = decide(item, remote, fingerprint);
+
+        if (action == Action.DOWNLOAD) {
             download(item, newest);
+        }
+        if (action != Action.UPLOAD) {
             return;
         }
 
@@ -247,8 +297,13 @@ public final class SyncRun {
         try {
             item.write(content);
             String hash = Hashing.sha256(content).toString();
+            long size = Files.size(content);
+            long fetched = 0;
+            progress.setSize(size);
 
-            if (changedThere && !hash.equals(newest.hash)) {
+            if (isChangedThere(item, newest) && !hash.equals(newest.hash)) {
+                fetched = newest.size;
+                progress.setSize(fetched + size);
                 fetch(newest, other);
                 boolean keepsOurs = item.keepBoth(other);
                 conflicts.add(item.key);
@@ -258,7 +313,7 @@ public final class SyncRun {
                 }
             }
 
-            upload(item.key, content, hash, remote);
+            upload(item.key, content, hash, remote, fetched);
             state.known.put(item.key, new SyncState.Known(hash, fingerprint));
         } finally {
             Files.deleteIfExists(content);
@@ -269,8 +324,11 @@ public final class SyncRun {
     /**
      * Sends the parts the server doesn't have yet, then deletes everything older. In this order, there is always a
      * complete version.
+     *
+     * @param fetched how much was downloaded for this item before, for the progress
      */
-    private void upload(String key, Path content, String hash, Remote remote) throws IOException {
+    private void upload(String key, Path content, String hash, Remote remote, long fetched) throws IOException {
+        progress.setStep(SyncProgress.Step.UPLOADING);
         long size = Files.size(content);
         long parts = Math.max(1, (size + partSize - 1) / partSize);
         List<String> names = new ArrayList<>();
@@ -279,9 +337,11 @@ public final class SyncRun {
         for (long part = 1; part <= parts; part++) {
             String name = key + "/" + hash + "-" + part + "-" + parts;
             names.add(name);
+            long offset = (part - 1) * partSize;
+            progress.setMoved(fetched + offset);
             if (!remote.paths.contains(name)) {
-                long offset = (part - 1) * partSize;
-                storage.put(name, content, offset, Math.min(partSize, size - offset));
+                storage.put(name, content, offset, Math.min(partSize, size - offset),
+                    sent -> progress.setMoved(fetched + offset + sent));
                 isNew = true;
             }
         }
@@ -323,7 +383,17 @@ public final class SyncRun {
      * Puts the parts together and checks that the result is what was uploaded.
      */
     private void fetch(Version version, Path target) throws IOException {
-        try (OutputStream out = Files.newOutputStream(target)) {
+        progress.setStep(SyncProgress.Step.DOWNLOADING);
+        try (OutputStream out = new FilterOutputStream(Files.newOutputStream(target)) {
+            private long received = 0;
+
+            @Override
+            public void write(byte[] bytes, int offset, int length) throws IOException {
+                out.write(bytes, offset, length);
+                received += length;
+                progress.setMoved(received);
+            }
+        }) {
             for (String part : version.parts.values()) {
                 storage.get(part, out);
             }

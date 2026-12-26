@@ -57,6 +57,13 @@ public abstract class SyncItem {
     public abstract String getFingerprint() throws IOException;
 
     /**
+     * @return about how many bytes will be uploaded, or 0 if that is too little to matter
+     */
+    public long getSize() throws IOException {
+        return 0;
+    }
+
+    /**
      * Writes the content to a file that can be uploaded.
      */
     public abstract void write(Path file) throws IOException;

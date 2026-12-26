@@ -22,6 +22,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.event.WindowListener;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +53,7 @@ import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.Timer;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -71,6 +75,7 @@ import com.atlauncher.sync.BrowserSignIn;
 import com.atlauncher.sync.PackItem;
 import com.atlauncher.sync.SyncApi;
 import com.atlauncher.sync.SyncItem;
+import com.atlauncher.sync.SyncProgress;
 import com.atlauncher.sync.SyncRun;
 import com.atlauncher.utils.ImportPackUtils;
 import com.atlauncher.utils.OS;
@@ -421,8 +426,12 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
             return;
         }
 
-        work(GetText.tr("Syncing"), SyncManager::sync, run -> {
+        SyncProgress progress = new SyncProgress();
+        work(GetText.tr("Syncing"), progress, () -> SyncManager.sync(progress), run -> {
             String text = GetText.tr("Uploaded: {0}, downloaded: {1}", run.uploaded, run.downloaded);
+            if (progress.isCancelled()) {
+                text = GetText.tr("Stopped. The next sync goes on from here.") + "<br/><br/>" + text;
+            }
             if (!run.conflicts.isEmpty()) {
                 text += "<br/><br/>" + GetText.tr("Changed on two computers, so both are kept:") + "<br/>"
                     + describe(run.conflicts);
@@ -574,7 +583,16 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
      * Does something slow while a dialog is shown.
      */
     private <T> void work(String title, Callable<T> task, Consumer<T> onSuccess) {
-        ProgressDialog<T> dialog = new ProgressDialog<>(title, 0, title, title + " was cancelled");
+        work(title, null, task, onSuccess);
+    }
+
+    /**
+     * @param progress what the task tells about itself, or null if it doesn't. With it, closing the dialog lets the task
+     *            stop at a good point, otherwise its thread is interrupted.
+     */
+    private <T> void work(String title, SyncProgress progress, Callable<T> task, Consumer<T> onSuccess) {
+        ProgressDialog<T> dialog = new ProgressDialog<>(title, 0, title, title + " was cancelled", progress == null);
+        Timer timer = progress == null ? null : follow(dialog, progress);
         Exception[] problem = { null };
         dialog.addThread(new Thread(() -> {
             try {
@@ -585,6 +603,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
             dialog.close();
         }));
         dialog.start();
+        if (timer != null) {
+            timer.stop();
+        }
 
         if (problem[0] instanceof SyncApi.SyncException && ((SyncApi.SyncException) problem[0]).isSignedOut()) {
             showError(getMessage(problem[0]));
@@ -595,6 +616,83 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         } else if (dialog.getReturnValue() != null) {
             onSuccess.accept(dialog.getReturnValue());
         }
+    }
+
+    /**
+     * Shows in the dialog what a sync does, until the timer is stopped.
+     */
+    private static Timer follow(ProgressDialog<?> dialog, SyncProgress progress) {
+        // the dialog would close at once, while the sync still finishes what it has started
+        for (WindowListener listener : dialog.getWindowListeners()) {
+            dialog.removeWindowListener(listener);
+        }
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                progress.cancel();
+                dialog.setLabel(GetText.tr("Stopping..."));
+            }
+        });
+        dialog.setSize(440, 120);
+        dialog.setLocationRelativeTo(dialog.getParent());
+
+        dialog.setLabel(GetText.tr("Looking for changes..."));
+        dialog.setIndeterminate();
+        // the item that was prepared at the last look, and since how many looks
+        int[] preparing = { 0, 0 };
+        Timer timer = new Timer(200, e -> {
+            if (progress.isCancelled() || progress.getStep() == SyncProgress.Step.LOOKING
+                || progress.getKey() == null) {
+                return;
+            }
+
+            dialog.setLabel(describe(progress));
+            // packing a large world copies nothing for a while, and a bar that stands still looks stuck
+            boolean same = progress.getStep() == SyncProgress.Step.PREPARING && preparing[0] == progress.getNumber();
+            preparing[0] = progress.getNumber();
+            preparing[1] = same ? preparing[1] + 1 : 0;
+            if (progress.getTotal() == 0 || preparing[1] > 5) {
+                dialog.setIndeterminate();
+            } else {
+                dialog.setSubProgress(100.0 * progress.getDone() / progress.getTotal(), describeSize(progress));
+            }
+        });
+        timer.start();
+        return timer;
+    }
+
+    /**
+     * What is copied at the moment, like "Uploading 34 of 83: New World".
+     */
+    private static String describe(SyncProgress progress) {
+        List<String> names = SyncItem.decode(progress.getKey());
+        String name = names.size() == 1 ? getKindName(names.get(0)) : names.get(names.size() - 1);
+        switch (progress.getStep()) {
+            case UPLOADING:
+                // #. {0} and {1} are numbers, {2} is a name, like "Uploading 34 of 83: New World"
+                return GetText.tr("Uploading {0} of {1}: {2}", progress.getNumber(), progress.getCount(), name);
+            case DOWNLOADING:
+                // #. {0} and {1} are numbers, {2} is a name, like "Downloading 34 of 83: New World"
+                return GetText.tr("Downloading {0} of {1}: {2}", progress.getNumber(), progress.getCount(), name);
+            default:
+                // #. {0} and {1} are numbers, {2} is a name, like "Preparing 34 of 83: New World"
+                return GetText.tr("Preparing {0} of {1}: {2}", progress.getNumber(), progress.getCount(), name);
+        }
+    }
+
+    /**
+     * How much is copied and how long the rest takes, like "97.2 MB of 236.8 MB, about 2 minutes left".
+     */
+    private static String describeSize(SyncProgress progress) {
+        // #. {0} and {1} are sizes, like "97.2 MB of 236.8 MB"
+        String size = GetText.tr("{0} of {1}", formatSize(progress.getDone()), formatSize(progress.getTotal()));
+        long seconds = progress.getSecondsLeft();
+        if (seconds < 0) {
+            return size;
+        }
+        long minutes = (seconds + 59) / 60;
+        return size + ", " + (seconds < 60 ? GetText.tr("less than a minute left")
+            : GetText.trn("about {0} minute left", "about {0} minutes left", (int) minutes, minutes));
     }
 
     /**

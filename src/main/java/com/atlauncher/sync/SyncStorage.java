@@ -33,6 +33,13 @@ public interface SyncStorage {
     }
 
     /**
+     * Follows an upload.
+     */
+    interface Sent {
+        void accept(long bytes) throws IOException;
+    }
+
+    /**
      * Every file of the account, in any order.
      */
     List<StoredFile> list() throws IOException;
@@ -42,8 +49,9 @@ public interface SyncStorage {
      *
      * @param offset where the part starts, in bytes
      * @param size how long the part is, in bytes
+     * @param sent hears how much of the part was sent so far, and can stop it with an exception
      */
-    void put(String path, Path file, long offset, long size) throws IOException;
+    void put(String path, Path file, long offset, long size, Sent sent) throws IOException;
 
     /**
      * Writes a stored file to the stream, which stays open.

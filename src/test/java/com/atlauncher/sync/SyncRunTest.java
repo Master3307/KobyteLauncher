@@ -55,6 +55,11 @@ public class SyncRunTest {
         final Map<String, byte[]> files = new TreeMap<>();
         final Map<String, Long> changed = new TreeMap<>();
         long time = 0;
+        /**
+         * Looks at the progress during an upload.
+         */
+        Runnable during = () -> {
+        };
 
         @Override
         public List<StoredFile> list() {
@@ -70,7 +75,10 @@ public class SyncRunTest {
         }
 
         @Override
-        public void put(String path, Path file, long offset, long size) throws IOException {
+        public void put(String path, Path file, long offset, long size, Sent sent) throws IOException {
+            sent.accept(size / 2);
+            during.run();
+            sent.accept(size);
             files.put(path, Arrays.copyOfRange(Files.readAllBytes(file), (int) offset, (int) (offset + size)));
             changed.put(path, ++time);
         }
@@ -96,13 +104,17 @@ public class SyncRunTest {
         }
 
         SyncRun sync() throws IOException {
+            return sync(new SyncProgress());
+        }
+
+        SyncRun sync(SyncProgress progress) throws IOException {
             List<SyncItem> items = new ArrayList<>();
             for (String world : saves.toFile().list()) {
                 items.add(world(world));
             }
 
             // loaded again each time, like after a restart
-            SyncRun run = new SyncRun(server, SyncState.load(stateFile), folder.resolve("temp"), 100);
+            SyncRun run = new SyncRun(server, SyncState.load(stateFile), folder.resolve("temp"), progress, 100);
             run.run(items, key -> world(SyncItem.decode(key).get(1)));
             assertTrue(run.failed.isEmpty());
             return run;
@@ -219,12 +231,74 @@ public class SyncRunTest {
     }
 
     @Test
+    public void testProgressOnlyGoesForwardAndReachesTheEnd() throws IOException {
+        one.write("A", "start");
+        one.write("B", "start");
+        SyncProgress up = new SyncProgress();
+        List<Long> done = new ArrayList<>();
+        server.during = () -> {
+            assertEquals(SyncProgress.Step.UPLOADING, up.getStep());
+            assertEquals(2, up.getCount());
+            done.add(up.getDone());
+        };
+        one.sync(up);
+        assertTrue(done.size() > 2);
+        assertEquals(done.stream().sorted().collect(Collectors.toList()), done);
+        assertEquals("worlds/B", up.getKey());
+        assertEquals(2, up.getNumber());
+        long stored = server.files.values().stream().mapToLong(file -> file.length).sum();
+        assertEquals(stored, up.getTotal());
+        assertEquals(stored, up.getDone());
+
+        SyncProgress down = new SyncProgress();
+        two.sync(down);
+        assertEquals(SyncProgress.Step.DOWNLOADING, down.getStep());
+        assertEquals(stored, down.getTotal());
+        assertEquals(stored, down.getDone());
+
+        SyncProgress nothing = new SyncProgress();
+        one.sync(nothing);
+        assertEquals(0, nothing.getCount());
+
+        // the other version is downloaded first, then ours is uploaded
+        one.write("A", "changed by one");
+        two.write("A", "changed by two!");
+        server.during = () -> {
+        };
+        one.sync();
+        SyncProgress both = new SyncProgress();
+        two.sync(both);
+        assertEquals(both.getTotal(), both.getDone());
+    }
+
+    @Test
+    public void testStoppedSyncGoesOnNextTime() throws IOException {
+        one.write("A", "start");
+        one.write("B", "start");
+        SyncProgress progress = new SyncProgress();
+        server.during = () -> {
+            if ("worlds/B".equals(progress.getKey())) {
+                progress.cancel();
+            }
+        };
+        assertEquals(1, one.sync(progress).uploaded);
+        assertTrue(server.files.keySet().stream().allMatch(path -> path.startsWith("worlds/A/")));
+
+        server.during = () -> {
+        };
+        assertEquals(1, one.sync().uploaded);
+        assertEquals(2, two.sync().downloaded);
+        assertEquals("start", two.read("B"));
+    }
+
+    @Test
     public void testImpossibleNameDoesNotStopTheOthers() throws IOException {
         one.write("A", "start");
         one.write("What", "start");
         one.sync();
 
-        SyncRun run = new SyncRun(server, SyncState.load(two.stateFile), folder.resolve("temp"), 100);
+        SyncRun run = new SyncRun(server, SyncState.load(two.stateFile), folder.resolve("temp"), new SyncProgress(),
+            100);
         run.run(new ArrayList<>(), key -> {
             if (key.equals("worlds/A")) {
                 throw new InvalidPathException("A?", "Illegal char");

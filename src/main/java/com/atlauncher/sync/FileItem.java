@@ -69,6 +69,15 @@ public final class FileItem extends SyncItem {
     }
 
     @Override
+    public long getSize() throws IOException {
+        long size = 0;
+        for (Path file : getFiles()) {
+            size += Files.size(file);
+        }
+        return size;
+    }
+
+    @Override
     public void write(Path file) throws IOException {
         if (!folder) {
             Files.copy(path, file, StandardCopyOption.REPLACE_EXISTING);
