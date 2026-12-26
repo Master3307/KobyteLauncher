@@ -159,8 +159,7 @@ export function PrivacyDe() {
 
       <h2 id="sync">Sync</h2>
       <p>
-        Sync ist freiwillig und aus, bis du es einschaltest. Es ist noch nicht offen: Mein Server lehnt es vorerst ab.
-        So wird es funktionieren.
+        Sync ist freiwillig und aus, bis du es einschaltest.
       </p>
       <p>
         Du wählst, was synchronisiert wird: Einstellungen, die Listen deiner Modpacks, deine Skins, Welten,
@@ -241,7 +240,7 @@ export function PrivacyDe() {
         . Ein Konto brauchst du nicht.
       </p>
       <p>
-        Der Launcher sucht noch nicht nach Updates. Wenn er es später tut, lädt er von meinem eigenen Server die Liste der Versionen, ohne
+        Beim Start sucht der Launcher nach Updates. Dafür lädt er von meinem eigenen Server die Liste der Versionen, ohne
         eine ID oder andere Angaben über dich.
       </p>
       <p>

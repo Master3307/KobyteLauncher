@@ -55,7 +55,7 @@ for <http://localhost:5174/admin/>.
 
 ## Opening it
 
-Sync, crash reports and the dashboard are closed to visitors in `deploy/nginx.conf`. Each has two lines (`allow`, `deny`) to
+Crash reports and the dashboard are closed to visitors in `deploy/nginx.conf`. Each has two lines (`allow`, `deny`) to
 remove when it should open.
 
 ## Sync

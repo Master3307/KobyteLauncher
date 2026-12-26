@@ -154,8 +154,7 @@ export function Privacy() {
 
       <h2 id="sync">Sync</h2>
       <p>
-        Sync is optional and off until you turn it on. It is not open yet: my server refuses it for now. This is how it
-        will work.
+        Sync is optional and off until you turn it on.
       </p>
       <p>
         You choose what is synced: settings, the lists of your packs, your skins, worlds, configs with your
@@ -233,8 +232,8 @@ export function Privacy() {
         . No account is needed.
       </p>
       <p>
-        The launcher does not check for updates yet. Once it does, it will load the list of versions from my own server, without
-        an ID or anything else about you.
+        When it starts, the launcher checks for updates. For that it loads the list of versions from my own server, without an
+        ID or anything else about you.
       </p>
       <p>
         For our own packs, I count how often each version was downloaded. Only that number is saved, nothing about who

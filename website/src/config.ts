@@ -36,4 +36,4 @@ export const responsible = 'Korbinian Hirmer';
 export const termsUpdated = '2026-12-25';
 
 /** Update whenever the privacy pages change. */
-export const privacyUpdated = '2026-12-25';
+export const privacyUpdated = '2026-12-26';
