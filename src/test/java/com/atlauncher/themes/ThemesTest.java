@@ -24,6 +24,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
@@ -99,6 +100,11 @@ public class ThemesTest {
             double contrast = ATLauncherLaf.contrast(defaults.getColor(part + ".selectionForeground"),
                 defaults.getColor(part + ".selectionBackground"));
             assertTrue(contrast >= 3, "Selected " + part + " text has a contrast of only " + contrast);
+        }
+        for (String part : new String[] { "Foreground", "Background" }) {
+            double contrast = ATLauncherLaf.contrast(defaults.getColor("ProgressBar.selection" + part),
+                defaults.getColor("ProgressBar." + part.toLowerCase(Locale.ROOT)));
+            assertTrue(contrast >= 4.5, "Text in progress bars has a contrast of only " + contrast);
         }
         for (String key : ATLauncherLaf.SAME_BACKGROUND_AS_PANELS) {
             assertEquals(defaults.getColor("Panel.background"), defaults.getColor(key), key);

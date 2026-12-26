@@ -210,6 +210,10 @@ public class ATLauncherLaf extends FlatLaf {
                 defaults.getColor("Panel.foreground"), box, 0.75f)));
         }
 
+        // The small text in a progress bar, first on its filled part and then on the empty one.
+        makeReadable(defaults, "ProgressBar.selectionForeground", "ProgressBar.foreground");
+        makeReadable(defaults, "ProgressBar.selectionBackground", "ProgressBar.background");
+
         return defaults;
     }
 
@@ -217,6 +221,18 @@ public class ATLauncherLaf extends FlatLaf {
         Color panel = defaults.getColor("Panel.background");
         return contrast(defaults.getColor("CheckBox.icon.borderColor"), panel) >= 1.5
             || contrast(defaults.getColor("CheckBox.icon.background"), panel) >= 1.5;
+    }
+
+    /**
+     * Turns a text black or white if the theme's own colour is hard to read on this background.
+     */
+    private static void makeReadable(UIDefaults defaults, String text, String background) {
+        Color behind = defaults.getColor(background);
+        // more than the usual 4.5, because this text is very small
+        if (contrast(defaults.getColor(text), behind) < 7) {
+            defaults.put(text, new ColorUIResource(
+                contrast(Color.BLACK, behind) > contrast(Color.WHITE, behind) ? Color.BLACK : Color.WHITE));
+        }
     }
 
     static double contrast(Color a, Color b) {
