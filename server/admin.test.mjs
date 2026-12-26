@@ -22,6 +22,11 @@ async function start(options) {
   const secret = await admin.setAdmin('boss', password);
   admin.server.listen(0, '127.0.0.1');
   await once(admin.server, 'listening');
+  // a test that fails doesn't close it, and would keep the others waiting forever
+  admin.server.unref();
+  // the oldest valid code must not run out in the middle of a test
+  const left = 30_000 - (Date.now() % 30_000);
+  if (left < 3000) await new Promise((done) => setTimeout(done, left));
   let step = Math.floor(Date.now() / 30_000) - 1;
   const call = async (method, path, { body, cookie, ip = '192.0.2.1', from = origin } = {}) => {
     const response = await fetch(`http://127.0.0.1:${admin.server.address().port}/admin/api/${path}`, {
