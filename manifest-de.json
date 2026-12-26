@@ -1,0 +1,89 @@
+{
+  "id": "/",
+  "name": "Kobyte Web",
+  "short_name": "Kobyte Web",
+  "description": "Die Website von Kobyte Launcher als App: Downloads, Anleitung und Mein Kobyte.",
+  "lang": "de",
+  "start_url": "/de",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "minimal-ui"
+  ],
+  "background_color": "#2e2e2e",
+  "theme_color": "#f57900",
+  "categories": [
+    "games",
+    "utilities"
+  ],
+  "keywords": ["Minecraft", "Kobyte Launcher", "Modpacks", "Mods", "Java Edition", "Downloads", "Anleitung", "Hilfe"],
+  "icons": [
+    {
+      "src": "/hotlink-ok/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/hotlink-ok/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/hotlink-ok/app-icon-round.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/hotlink-ok/app-wide-de.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Startseite"
+    },
+    {
+      "src": "/hotlink-ok/app-narrow-de.png",
+      "sizes": "780x1560",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Startseite"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mein Kobyte",
+      "url": "/de/app",
+      "icons": [
+        {
+          "src": "/hotlink-ok/app-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Herunterladen",
+      "url": "/de/download",
+      "icons": [
+        {
+          "src": "/hotlink-ok/app-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Anleitung",
+      "url": "/de/docs",
+      "icons": [
+        {
+          "src": "/hotlink-ok/app-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
