@@ -484,6 +484,11 @@
   .links {
     gap: 0 0.5rem;
     margin-inline: -0.5rem;
+
+    /* long ones take two lines on a narrow page */
+    button {
+      text-align: start;
+    }
   }
   .warn {
     padding: 0.75rem 1rem;
