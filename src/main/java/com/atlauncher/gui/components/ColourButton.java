@@ -29,7 +29,6 @@ import javax.swing.JButton;
 import javax.swing.JColorChooser;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
-import javax.swing.SwingUtilities;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -64,11 +63,7 @@ public final class ColourButton extends JButton {
             }
         });
 
-        addActionListener(e -> {
-            // it isn't part of the window until it opens, so a new theme doesn't reach it
-            SwingUtilities.updateComponentTreeUI(menu);
-            menu.show(this, 0, getHeight());
-        });
+        addActionListener(e -> MenuToggle.toggle(this, menu));
     }
 
     private static void add(JPopupMenu menu, String text, Icon icon, ActionListener onClick) {

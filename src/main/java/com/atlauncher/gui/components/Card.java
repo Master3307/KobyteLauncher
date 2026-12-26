@@ -18,6 +18,7 @@
 package com.atlauncher.gui.components;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.ComponentAdapter;
@@ -63,6 +64,7 @@ public class Card extends JPanel {
      * @param buttons made with {@link #buttons}
      */
     protected void fill(JComponent title, JComponent picture, JComponent text, JComponent buttons) {
+        removeAll();
         this.picture = picture;
         picture.setPreferredSize(new Dimension(picture.getPreferredSize().width, PICTURE_HEIGHT));
 
@@ -90,6 +92,20 @@ public class Card extends JPanel {
     }
 
     /**
+     * Writes where it is from into the line of the name, for lists of several sources
+     */
+    public void setSource(String source) {
+        Component title = ((BorderLayout) right.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+        JLabel label = new JLabel(source);
+        label.setEnabled(false);
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+        row.add(title, BorderLayout.CENTER);
+        row.add(label, BorderLayout.EAST);
+        right.add(row, BorderLayout.NORTH);
+    }
+
+    /**
      * Shows only the name, or everything again
      */
     protected void setFolded(boolean isFolded) {
@@ -108,7 +124,21 @@ public class Card extends JPanel {
      * A row of buttons that starts at the left. It gets a second line where the window is too narrow.
      */
     protected static JPanel buttons(JComponent... buttons) {
-        JPanel row = new JPanel(new WrapLayout(FlowLayout.LEADING, 6, 4));
+        return buttons(FlowLayout.LEADING, buttons);
+    }
+
+    /**
+     * Between two buttons, starts a new line: a part that is wider than any window and has no height
+     */
+    protected static JComponent lineBreak() {
+        return (JComponent) Box.createRigidArea(new Dimension(10000, 0));
+    }
+
+    /**
+     * @param align one of the constants in {@link FlowLayout}
+     */
+    protected static JPanel buttons(int align, JComponent... buttons) {
+        JPanel row = new JPanel(new WrapLayout(align, 6, 4));
         // this layout also puts its gaps around the buttons
         row.setBorder(BorderFactory.createEmptyBorder(-4, -6, -4, -6));
         row.setOpaque(false);

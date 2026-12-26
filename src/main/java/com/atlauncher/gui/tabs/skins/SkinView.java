@@ -23,6 +23,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyAdapter;
@@ -191,6 +192,8 @@ public class SkinView extends JComponent {
         if (skin == null) {
             return;
         }
+        // Linux keeps finished pictures back until something else happens, like a move of the mouse
+        Toolkit.getDefaultToolkit().sync();
         long now = System.currentTimeMillis() - start;
         BufferedImage frame = getFrame(now % BLINK_EVERY);
         if (frame != shown) {

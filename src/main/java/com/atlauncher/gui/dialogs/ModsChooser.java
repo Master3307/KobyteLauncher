@@ -40,6 +40,7 @@ import org.mini2Dx.gettext.GetText;
 import com.atlauncher.App;
 import com.atlauncher.data.json.Mod;
 import com.atlauncher.gui.components.ModsJCheckBox;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
@@ -182,7 +183,7 @@ public class ModsChooser extends JDialog {
         });
         bottomPanel.add(clearAllButton);
 
-        installButton = new JButton(GetText.tr("Install"));
+        installButton = new PrimaryButton(GetText.tr("Install"));
         installButton.addActionListener(e -> dispose());
         bottomPanel.add(installButton);
 

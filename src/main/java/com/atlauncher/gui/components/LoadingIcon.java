@@ -74,7 +74,7 @@ public class LoadingIcon extends ImageIcon {
     }
 
     @Override
-    public void paintIcon(Component component, Graphics graphics, int x, int y) {
+    public synchronized void paintIcon(Component component, Graphics graphics, int x, int y) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);

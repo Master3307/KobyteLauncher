@@ -17,7 +17,13 @@
  */
 package com.atlauncher.skins;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import javax.imageio.ImageIO;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -55,6 +61,33 @@ public final class Wardrobe {
             LogManager.logStackTrace("Couldn't keep the skin that was worn before", e);
         }
         return MojangAPIUtils.uploadSkin(account, library.getFile(skin).toFile(), skin.slim ? "slim" : "classic");
+    }
+
+    /**
+     * Saves the skin of an account that was downloaded before, so that the user always finds it in the library
+     *
+     * @param worn may be missing. Minecraft's default skins aren't saved, because the launcher also uses them if it
+     *             doesn't know the real one.
+     */
+    public static void keepWornSkin(Path worn, String player, SkinLibrary library) {
+        if (!Files.exists(worn)) {
+            return;
+        }
+        try {
+            byte[] png = Files.readAllBytes(worn);
+            BufferedImage image = SkinImage.read(png);
+            String id = SkinImage.hash(image);
+            for (String name : new String[] {"default", "default-alex"}) {
+                try (InputStream file = Wardrobe.class.getResourceAsStream("/assets/image/skins/" + name + ".png")) {
+                    if (id.equals(SkinImage.hash(SkinImage.copy(ImageIO.read(file))))) {
+                        return;
+                    }
+                }
+            }
+            library.add(png, new Skin(player, SkinImage.isSlim(image)));
+        } catch (IOException e) {
+            LogManager.logStackTrace("Couldn't save the worn skin", e);
+        }
     }
 
     private static void keepWornSkin(MicrosoftAccount account, SkinLibrary library) throws IOException {

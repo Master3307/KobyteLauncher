@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -109,8 +110,8 @@ public final class KeyBinds {
             String last = action.substring(action.lastIndexOf('.') + 1).replaceAll("[_-]+", " ")
                 .replaceAll("(?<=[a-z])(?=[A-Z])", " ").trim();
             // Essential writes them like "COSMETIC_STUDIO"
-            last = last.equals(last.toUpperCase()) ? last.toLowerCase() : last;
-            this.name = last.isEmpty() ? action : last.substring(0, 1).toUpperCase() + last.substring(1);
+            last = last.equals(last.toUpperCase(Locale.ROOT)) ? last.toLowerCase(Locale.ROOT) : last;
+            this.name = last.isEmpty() ? action : last.substring(0, 1).toUpperCase(Locale.ROOT) + last.substring(1);
             this.mod = isMinecraft() ? "Minecraft" : action.startsWith("keybind.name.") ? "Essential" : "";
         }
 
@@ -139,7 +140,7 @@ public final class KeyBinds {
          * What to press, like "CONTROL + R"
          */
         public String describeKey() {
-            return (modifier == null ? "" : modifier.charAt(0) + modifier.substring(1).toLowerCase() + " + ")
+            return (modifier == null ? "" : modifier.charAt(0) + modifier.substring(1).toLowerCase(Locale.ROOT) + " + ")
                 + Key.describe(key);
         }
 

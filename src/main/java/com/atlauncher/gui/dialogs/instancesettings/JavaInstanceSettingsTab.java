@@ -18,9 +18,7 @@
 package com.atlauncher.gui.dialogs.instancesettings;
 
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.event.ItemEvent;
 import java.io.File;
 import java.util.List;
@@ -66,7 +64,10 @@ import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.javafinder.JavaInfo;
 import com.formdev.flatlaf.ui.FlatScrollPaneBorder;
 
-public class JavaInstanceSettingsTab extends JPanel {
+/**
+ * Java and the memory of this instance, instead of those from the settings of the launcher
+ */
+public class JavaInstanceSettingsTab extends InstanceSettingsTab {
     private final Instance instance;
 
     private JSpinner maximumMemory;
@@ -97,7 +98,7 @@ public class JavaInstanceSettingsTab extends JPanel {
 
     private void setupComponents() {
         int systemRam = OS.getSystemRam();
-        setLayout(new GridBagLayout());
+        section(GetText.tr("Memory"));
 
         // Maximum Memory Settings
         gbc.gridx = 0;
@@ -109,12 +110,6 @@ public class JavaInstanceSettingsTab extends JPanel {
                         GetText.tr("The maximum amount of memory/ram to allocate when starting Minecraft."), 80,
                         "<br/>") + "</html>");
         add(maximumMemoryLabel, gbc);
-
-        JPanel maximumMemoryPanel = new JPanel();
-        maximumMemoryPanel.setLayout(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        maximumMemoryPanel.add(maximumMemoryLabel);
-
-        add(maximumMemoryPanel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
@@ -166,6 +161,7 @@ public class JavaInstanceSettingsTab extends JPanel {
         add(permGen, gbc);
 
         // Java Path
+        section(GetText.tr("Java"));
         javaPath = new JTextField(32);
 
         gbc.gridx = 0;
@@ -246,7 +242,7 @@ public class JavaInstanceSettingsTab extends JPanel {
 
             if (javaInfo.rootPath
                     .equalsIgnoreCase(getIfNotNull(this.instance.launcher.javaPath, App.settings.javaPath))) {
-                selectedIndex = installedJavasComboBox.getItemCount() - 2;
+                selectedIndex = installedJavasComboBox.getItemCount() - 1;
             }
         }
 
@@ -461,6 +457,7 @@ public class JavaInstanceSettingsTab extends JPanel {
         add(useJavaProvidedByMinecraft, gbc);
 
         // Disable Java4Shell Arguments
+        section(GetText.tr("Advanced"));
         gbc.gridx = 0;
         gbc.gridy++;
         gbc.insets = UIConstants.LABEL_INSETS;

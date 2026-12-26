@@ -28,6 +28,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -46,6 +48,8 @@ import com.atlauncher.data.multimc.MultiMCManifest;
 public class PacksTest {
     @TempDir
     Path folder;
+    @TempDir
+    Path elsewhere;
 
     private void write(String file, String text) throws IOException {
         Path path = folder.resolve(file);
@@ -104,6 +108,64 @@ public class PacksTest {
         check(name, "1.21.1", "neoforge", "21.1.90");
         write("logs/latest.log", "[FML]: Forge Mod Loader version 14.23.5.2860 for Minecraft 1.12.2 loading\n");
         check(name, "1.12.2", "forge", "14.23.5.2860");
+    }
+
+    @Test
+    public void readsGDLauncher() throws IOException {
+        write("instance.json", "{\"_version\":\"1\",\"name\":\"Mine\",\"game_configuration\":{\"version\":"
+            + "{\"release\":\"1.20.1\",\"modloaders\":[{\"type\":\"Forge\",\"version\":\"1.20.1-47.2.0\"}]}}}");
+        check("Mine", "1.20.1", "forge", "47.2.0");
+        write("instance.json", "{\"name\":\"Mine\",\"game_configuration\":{\"version\":{\"release\":\"1.20.1\"}}}");
+        check("Mine", "1.20.1", null, null);
+        Files.delete(folder.resolve("instance.json"));
+        write("config.json", "{\"loader\":{\"loaderType\":\"fabric\",\"loaderVersion\":\"0.14.9\","
+            + "\"mcVersion\":\"1.19.2\"}}");
+        check(folder.getFileName().toString(), "1.19.2", "fabric", "0.14.9");
+    }
+
+    @Test
+    public void readsXMCLAndFTBAndTechnicAndModrinth() throws IOException {
+        write("instance.json", "{\"name\":\"Mine\",\"runtime\":{\"minecraft\":\"1.21.1\",\"forge\":\"\","
+            + "\"neoForged\":\"21.1.90\"}}");
+        check("Mine", "1.21.1", "neoforge", "21.1.90");
+        write("instance.json", "{\"name\":\"Mine\",\"mcVersion\":\"1.20.1\",\"modLoader\":\"1.20.1-forge-47.2.0\"}");
+        check("Mine", "1.20.1", "forge", "47.2.0");
+        Files.delete(folder.resolve("instance.json"));
+        write("bin/version.json", "{\"id\":\"1.7.10-Forge10.13.4.1614-1.7.10\",\"inheritsFrom\":\"1.7.10\"}");
+        check(folder.getFileName().toString(), "1.7.10", "forge", "10.13.4.1614");
+        write("profile.json", "{\"metadata\":{\"name\":\"Mine\",\"game_version\":\"1.20.1\",\"loader\":\"quilt\","
+            + "\"loader_version\":{\"id\":\"0.20.0-beta.1\"}}}");
+        check("Mine", "1.20.1", "quilt", "0.20.0-beta.1");
+    }
+
+    @Test
+    public void readsMinecraftsOwnLauncher() throws IOException {
+        write("launcher_profiles.json", "{\"profiles\":{\"a\":{\"name\":\"\",\"lastVersionId\":\"latest-release\"},"
+            + "\"b\":{\"name\":\"Modded\",\"lastVersionId\":\"quilt-loader-0.20.0-beta.1-1.20.1\"},"
+            + "\"c\":{\"name\":\"Never played\",\"lastVersionId\":\"1.20.1\",\"gameDir\":\"elsewhere\"}}}");
+        write("versions/version_manifest_v2.json", "{\"latest\":{\"release\":\"26.1\",\"snapshot\":\"26w1a\"}}");
+        write("versions/quilt-loader-0.20.0-beta.1-1.20.1/quilt-loader-0.20.0-beta.1-1.20.1.json",
+            "{\"id\":\"quilt-loader-0.20.0-beta.1-1.20.1\",\"inheritsFrom\":\"1.20.1\"}");
+        write("versions/HMCL pack/HMCL pack.json", "{\"id\":\"HMCL pack\",\"patches\":[{\"id\":\"game\","
+            + "\"version\":\"1.21.1\"},{\"id\":\"neoforge\",\"version\":\"21.1.90\"}]}");
+        write("versions/HMCL pack/saves/world/level.dat", "");
+        write("saves/world/level.dat", "");
+        write("options.txt", "");
+        write("launcher_accounts.json", "secret");
+        write("libraries/a.jar", "");
+
+        assertEquals("[Latest Release 26.1 null null, Modded 1.20.1 quilt 0.20.0-beta.1, "
+            + "HMCL pack 1.21.1 neoforge 21.1.90]", FoundPack.readMinecraft(folder).stream()
+            .map(pack -> pack.name + " " + pack.minecraft + " " + pack.loader + " " + pack.loaderVersion)
+            .collect(Collectors.toList()).toString());
+
+        Path target = Files.createDirectories(elsewhere.resolve("target"));
+        FoundPack.readMinecraft(folder).get(0).toManifest().copyGame(folder, target);
+        try (Stream<Path> copied = Files.list(target)) {
+            assertEquals("[options.txt, saves]",
+                copied.map(path -> path.getFileName().toString()).sorted()
+                    .collect(Collectors.toList()).toString());
+        }
     }
 
     @Test

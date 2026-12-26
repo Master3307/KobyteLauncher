@@ -111,7 +111,7 @@ public class GeneralSettingsViewModel implements SettingsListener {
         _keepLauncherOpen.onNext(App.settings.keepLauncherOpen);
         _enableConsole.onNext(App.settings.enableConsole);
         _enableTrayMenu.onNext(App.settings.enableTrayMenu);
-        trayIconColour.onNext(App.settings.trayIconColour.ordinal());
+        trayIconColour.onNext(Arrays.asList(TrayIconColour.values()).indexOf(App.settings.trayIconColour));
         _enableFeralGameMode.onNext(App.settings.enableFeralGamemode);
         _disableCustomFonts.onNext(App.settings.disableCustomFonts);
         _rememberWindowSizePosition.onNext(App.settings.rememberWindowSizePosition);
@@ -171,6 +171,7 @@ public class GeneralSettingsViewModel implements SettingsListener {
             themes = Arrays.asList(
                     new LauncherTheme("com.atlauncher.themes.Dark", "Kobyte Dark (default)"),
                     new LauncherTheme("com.atlauncher.themes.Light", "Kobyte Light"),
+                    new LauncherTheme("com.atlauncher.themes.ATLauncher", "ATLauncher"),
                     new LauncherTheme("com.atlauncher.themes.MonokaiPro", "Monokai Pro"),
                     new LauncherTheme("com.atlauncher.themes.DraculaContrast", "Dracula Contrast"),
                     new LauncherTheme("com.atlauncher.themes.HiberbeeDark", "Hiberbee Dark"),

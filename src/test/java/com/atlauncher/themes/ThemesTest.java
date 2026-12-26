@@ -42,7 +42,7 @@ import com.formdev.flatlaf.FlatLaf;
 public class ThemesTest {
     @TestFactory
     public Stream<DynamicTest> coloursAreDefinedAndFitTogether() {
-        return Stream.of(new Dark(), new Light(), new ArcOrange(), new CatppuccinFrappe(), new CatppuccinLatte(),
+        return Stream.of(new Dark(), new Light(), new ATLauncher(), new ArcOrange(), new CatppuccinFrappe(), new CatppuccinLatte(),
             new CatppuccinMacchiato(), new CatppuccinMocha(), new CyanLight(), new DraculaContrast(),
             new HiberbeeDark(), new HighTechDarkness(), new MaterialPalenightContrast(), new MonokaiPro(),
             new OneDark(), new Tokyonight(), new Vuesion())
@@ -92,6 +92,9 @@ public class ThemesTest {
         double check = ATLauncherLaf.contrast(defaults.getColor("CheckBox.icon.checkmarkColor"),
             defaults.getColor("CheckBox.icon.selectedBackground"));
         assertTrue(check >= 3, "The check mark has a contrast of only " + check);
+        double lockedCheck = ATLauncherLaf.contrast(defaults.getColor("CheckBox.icon.disabledCheckmarkColor"),
+            defaults.getColor("CheckBox.icon.disabledBackground"));
+        assertTrue(lockedCheck >= 3, "The check mark that can't be changed has a contrast of only " + lockedCheck);
         for (String part : new String[] { "List", "Table", "MenuItem", "ComboBox" }) {
             double contrast = ATLauncherLaf.contrast(defaults.getColor(part + ".selectionForeground"),
                 defaults.getColor(part + ".selectionBackground"));

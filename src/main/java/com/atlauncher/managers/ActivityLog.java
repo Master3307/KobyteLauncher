@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collection;
@@ -65,7 +66,7 @@ public enum ActivityLog {
     public synchronized void write(String title, Collection<String> details) {
         Path file = getFile();
         String text = details.stream().map(detail -> "    " + oneLine(detail) + "\n")
-            .collect(Collectors.joining("", LocalDateTime.now().format(TIME) + "  " + oneLine(title) + "\n", ""));
+            .collect(Collectors.joining("", LocalDateTime.now(ZoneId.systemDefault()).format(TIME) + "  " + oneLine(title) + "\n", ""));
 
         try {
             Files.createDirectories(FOLDER);

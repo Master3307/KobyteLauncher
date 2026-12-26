@@ -20,7 +20,6 @@ package com.atlauncher.gui.dialogs;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.EventQueue;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -46,8 +45,9 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListSelectionModel;
+import javax.swing.InputMap;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -64,7 +64,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 
 import org.mini2Dx.gettext.GetText;
@@ -79,6 +78,7 @@ import com.atlauncher.data.InstanceExportFormat;
 import com.atlauncher.data.ModManagement;
 import com.atlauncher.data.Server;
 import com.atlauncher.gui.AddMods;
+import com.atlauncher.gui.components.CheckTable;
 import com.atlauncher.gui.components.LineIcon;
 import com.atlauncher.gui.components.ModsJCheckBox;
 import com.atlauncher.gui.components.PrimaryButton;
@@ -103,24 +103,15 @@ public class EditModsDialog extends JDialog {
 
     public final ModManagement instanceOrServer;
 
-    private static final int CHOSEN_COLUMN = 0;
-    private static final int NAME_COLUMN = 1;
     private static final int ENABLED_COLUMN = 5;
 
     private final List<DisableableMod> mods = new ArrayList<>();
     private final ModsTable model = new ModsTable();
     private final TableRowSorter<ModsTable> sorter = new TableRowSorter<>(model);
-    private final JTable table = new JTable(model) {
-        /**
-         * A click adds a mod to the chosen ones or takes it away, the others stay as they are. A click on the last
-         * column isn't about choosing.
-         */
+    private final CheckTable table = new CheckTable(model) {
         @Override
-        public void changeSelection(int row, int column, boolean toggle, boolean extend) {
-            boolean isClick = EventQueue.getCurrentEvent() instanceof MouseEvent;
-            if (!isClick || convertColumnIndexToModel(column) != ENABLED_COLUMN) {
-                super.changeSelection(row, column, toggle || (isClick && !extend), extend);
-            }
+        protected boolean isForChoosing(int column) {
+            return column != ENABLED_COLUMN;
         }
     };
     /**
@@ -128,6 +119,10 @@ public class EditModsDialog extends JDialog {
      */
     private final Set<DisableableMod> chosen = new HashSet<>();
     private boolean isRestoring = false;
+    /**
+     * Where the last click or key was, to go on from there after the rows changed
+     */
+    private DisableableMod current;
     private final JLabel count = new JLabel();
     private JButton checkForUpdatesButton;
     private JButton reinstallButton;
@@ -269,16 +264,13 @@ public class EditModsDialog extends JDialog {
     }
 
     private JScrollPane createList() {
-        sorter.setComparator(NAME_COLUMN, String.CASE_INSENSITIVE_ORDER);
+        sorter.setComparator(CheckTable.NAME_COLUMN, String.CASE_INSENSITIVE_ORDER);
         table.setName("mods");
         table.setRowSorter(sorter);
-        table.setFillsViewportHeight(true);
-        table.setShowGrid(false);
-        table.getTableHeader().setReorderingAllowed(false);
-        ((JLabel) table.getTableHeader().getDefaultRenderer()).setHorizontalAlignment(SwingConstants.LEADING);
         table.setDefaultRenderer(String.class, new ModRenderer());
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (!isRestoring && !e.getValueIsAdjusting()) {
+            // also while the mouse button is still down, or the boxes would be behind
+            if (!isRestoring) {
                 for (int row = 0; row < table.getRowCount(); row++) {
                     DisableableMod mod = mods.get(table.convertRowIndexToModel(row));
                     if (table.isRowSelected(row)) {
@@ -287,6 +279,10 @@ public class EditModsDialog extends JDialog {
                         chosen.remove(mod);
                     }
                 }
+                int lead = table.getSelectionModel().getLeadSelectionIndex();
+                if (lead >= 0 && lead < table.getRowCount()) {
+                    current = mods.get(table.convertRowIndexToModel(lead));
+                }
                 selectionChanged();
             }
         });
@@ -294,23 +290,8 @@ public class EditModsDialog extends JDialog {
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
-        table.getColumnModel().getColumn(CHOSEN_COLUMN).setMaxWidth(widths[CHOSEN_COLUMN]);
-        table.getColumnModel().getColumn(CHOSEN_COLUMN).setHeaderRenderer(new ChooseAllRenderer());
         table.getColumnModel().getColumn(ENABLED_COLUMN).setMaxWidth(widths[ENABLED_COLUMN]);
-        sorter.setSortable(CHOSEN_COLUMN, false);
-        table.getTableHeader().addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (table.columnAtPoint(e.getPoint()) == CHOSEN_COLUMN) {
-                    if (areAllChosen()) {
-                        table.clearSelection();
-                    } else {
-                        table.selectAll();
-                    }
-                }
-            }
-        });
-
+        sorter.setSortable(CheckTable.CHECK_COLUMN, false);
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -328,8 +309,8 @@ public class EditModsDialog extends JDialog {
                 showMenu(e);
             }
         });
-        table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
-            .put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), "remove");
+        InputMap keys = table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        keys.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), "remove");
         table.getActionMap().put("remove", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -417,20 +398,24 @@ public class EditModsDialog extends JDialog {
             .show(table, e.getX(), e.getY());
     }
 
-    private boolean areAllChosen() {
-        return table.getRowCount() > 0 && table.getSelectedRowCount() == table.getRowCount();
-    }
-
     /**
      * Marks the chosen mods again after the rows changed
      */
     private void showChosen() {
         isRestoring = true;
+        DisableableMod last = current;
         table.clearSelection();
         for (int row = 0; row < table.getRowCount(); row++) {
             if (chosen.contains(mods.get(table.convertRowIndexToModel(row)))) {
                 table.addRowSelectionInterval(row, row);
             }
+        }
+        int row = mods.indexOf(last) < 0 ? -1 : table.convertRowIndexToView(mods.indexOf(last));
+        if (row >= 0) {
+            DefaultListSelectionModel rows = (DefaultListSelectionModel) table.getSelectionModel();
+            rows.setAnchorSelectionIndex(row);
+            rows.moveLeadSelectionIndex(row);
+            table.getColumnModel().getSelectionModel().setAnchorSelectionIndex(CheckTable.NAME_COLUMN);
         }
         isRestoring = false;
         selectionChanged();
@@ -642,7 +627,6 @@ public class EditModsDialog extends JDialog {
         count.setText(!selected.isEmpty() ? GetText.tr("{0} of {1} chosen", selected.size(), mods.size())
             : mods.isEmpty() ? GetText.tr("Nothing here yet")
             : GetText.tr("{0} enabled, {1} disabled", mods.size() - disabled, disabled));
-        table.getTableHeader().repaint();
     }
 
     /**
@@ -671,7 +655,7 @@ public class EditModsDialog extends JDialog {
             }));
             progressDialog.start();
 
-            DialogManager.okDialog().setTitle(GetText.tr("Checking For Updates Complete"))
+            DialogManager.okDialog().setParent(this).setTitle(GetText.tr("Checking For Updates Complete"))
                 .setContent(GetText.tr("The selected mods have been checked for updates.")).show();
         }
 
@@ -699,7 +683,7 @@ public class EditModsDialog extends JDialog {
     }
 
     private void removeMods() {
-        int ret = DialogManager.yesNoDialog(false)
+        int ret = DialogManager.yesNoDialog(false).setParent(this)
             .setTitle(GetText.tr("Delete Selected Mods?"))
             .setContent(new HTMLBuilder().center().text(GetText.tr(
                     "This will delete the selected mods from the instance.<br/><br/>Are you sure you want to do this?"))
@@ -720,7 +704,7 @@ public class EditModsDialog extends JDialog {
         List<DisableableMod> modsToRefresh = getSelected();
         final ProgressDialog<Boolean> dialog = new ProgressDialog<>(GetText.tr("Refreshing Metadata"), 0,
             GetText.tr("Refreshing Metadata"),
-            "Aborting refreshing metadata");
+            "Aborting refreshing metadata", this);
         dialog.addThread(new Thread(() -> {
             ModPlatforms.identify(modsToRefresh, instanceOrServer, true);
 
@@ -778,16 +762,16 @@ public class EditModsDialog extends JDialog {
 
         @Override
         public Class<?> getColumnClass(int column) {
-            return column == CHOSEN_COLUMN ? Boolean.class : String.class;
+            return column == CheckTable.CHECK_COLUMN ? Boolean.class : String.class;
         }
 
         @Override
         public Object getValueAt(int row, int column) {
             DisableableMod mod = mods.get(row);
             switch (column) {
-                case CHOSEN_COLUMN:
-                    return chosen.contains(mod);
-                case NAME_COLUMN:
+                case CheckTable.CHECK_COLUMN:
+                    return null; // the table knows
+                case CheckTable.NAME_COLUMN:
                     return mod.getName();
                 case 2:
                     // many mods say this when they don't know it
@@ -827,23 +811,6 @@ public class EditModsDialog extends JDialog {
             setToolTipText(description == null || description.isEmpty() ? null
                 : new HTMLBuilder().text(description).split(100).build());
             return this;
-        }
-    }
-
-    /**
-     * The box in the header, which chooses all mods that are shown
-     */
-    private class ChooseAllRenderer implements TableCellRenderer {
-        private final JCheckBox box = new JCheckBox();
-
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-            boolean hasFocus, int row, int column) {
-            box.updateUI();
-            box.setHorizontalAlignment(SwingConstants.CENTER);
-            box.setBackground(table.getTableHeader().getBackground());
-            box.setSelected(areAllChosen());
-            return box;
         }
     }
 }

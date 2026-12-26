@@ -44,3 +44,6 @@ crowdin.yml
 
 # Data of server/dev.mjs
 testServer/
+
+# Our look before the big restyle, see PLAN.md
+legacy/

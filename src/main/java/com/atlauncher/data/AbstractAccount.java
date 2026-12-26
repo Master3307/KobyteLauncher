@@ -39,6 +39,8 @@ import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Download;
+import com.atlauncher.skins.SkinLibrary;
+import com.atlauncher.skins.Wardrobe;
 import com.atlauncher.utils.SkinUtils;
 import com.atlauncher.utils.Utils;
 
@@ -200,6 +202,7 @@ public abstract class AbstractAccount implements Serializable {
             dialog.close();
         }));
         dialog.start();
+        Wardrobe.keepWornSkin(file.toPath(), this.minecraftUsername, SkinLibrary.OWN);
         if (!Boolean.TRUE.equals(dialog.getReturnValue())) {
             DialogManager.okDialog().setTitle(GetText.tr("Error"))
                 .setContent(GetText.tr("Error downloading skin. Please try again later!"))

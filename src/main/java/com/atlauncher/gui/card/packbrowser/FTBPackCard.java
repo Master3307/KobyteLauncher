@@ -103,7 +103,7 @@ public class FTBPackCard extends Card implements RelocalizationListener {
 
         Font font = App.THEME.getNormalFont();
         String bodyRule = "p { font-family: " + font.getFamily() + "; " +
-                "font-size: " + font.getSize() + "pt; }";
+                "font-size: " + font.getSize() + "pt; margin-top: 0; }";
         ((HTMLDocument) descArea.getDocument()).getStyleSheet().addRule(bodyRule);
         descArea.setEditable(false);
         descArea.setFocusable(false);

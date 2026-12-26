@@ -183,8 +183,6 @@ public class Pack {
     public boolean canInstall() {
         if (this.type == PackType.PRIVATE) {
             return isTester() || (hasVersions() && isAllowedPlayer());
-        } else if (this.type == PackType.SEMIPUBLIC && this.code != null) {
-            return isTester() || hasVersions();
         } else {
             return isTester() || hasVersions();
         }

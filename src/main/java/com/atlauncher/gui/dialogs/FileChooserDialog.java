@@ -49,8 +49,10 @@ import com.atlauncher.App;
 import com.atlauncher.FileSystem;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.dbus.DBusUtils;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
+import com.atlauncher.utils.WindowUtils;
 
 public class FileChooserDialog extends JDialog {
 
@@ -107,7 +109,6 @@ public class FileChooserDialog extends JDialog {
             Boolean directory) {
         super(parent, title, ModalityType.DOCUMENT_MODAL);
         this.directory = directory;
-        setSize(400, 175);
         setMinimumSize(new Dimension(400, 175));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -189,13 +190,14 @@ public class FileChooserDialog extends JDialog {
         // Bottom Panel Stuff
         JPanel bottom = new JPanel();
         bottom.setLayout(new FlowLayout());
-        JButton bottomButton = new JButton(bottomText);
+        JButton bottomButton = new PrimaryButton(bottomText);
         bottomButton.addActionListener(e -> close());
         bottom.add(bottomButton);
 
         add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+        WindowUtils.finishForm(this, bottomButton);
 
         addWindowListener(new WindowAdapter() {
             @Override

@@ -29,6 +29,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,6 +90,24 @@ public class SkinsTest {
         assertEquals(1, loaded.size());
         assertEquals("Somebody", loaded.get(0).author);
         assertTrue(loaded.get(0).slim);
+    }
+
+    @Test
+    public void savesTheWornSkinOnceButNoDefaultOne() throws IOException {
+        Path worn = folder.resolve("worn.png");
+        Wardrobe.keepWornSkin(worn, "Player", library);
+        try (InputStream steve = SkinsTest.class.getResourceAsStream("/assets/image/skins/default.png")) {
+            Files.copy(steve, worn);
+        }
+        Wardrobe.keepWornSkin(worn, "Player", library);
+        assertEquals(0, library.getSkins().size());
+
+        Files.write(worn, png(Color.RED, true));
+        Wardrobe.keepWornSkin(worn, "Player", library);
+        Wardrobe.keepWornSkin(worn, "Player", library);
+        assertEquals(1, library.getSkins().size());
+        assertEquals("Player", library.getSkins().get(0).name);
+        assertTrue(library.getSkins().get(0).slim);
     }
 
     @Test

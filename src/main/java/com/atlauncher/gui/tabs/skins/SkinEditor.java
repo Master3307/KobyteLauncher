@@ -98,14 +98,17 @@ public class SkinEditor extends JDialog {
      * Null until it was saved
      */
     private Skin saved;
+    private final boolean isCopy;
 
     /**
      * @param image of the skin, may be 64x32
+     * @param isCopy of a skin in the library, so something has to be painted before it can be saved
      */
-    public SkinEditor(Window parent, SkinLibrary library, Skin skin, BufferedImage image) {
+    public SkinEditor(Window parent, SkinLibrary library, Skin skin, BufferedImage image, boolean isCopy) {
         super(parent, GetText.tr("Edit Skin"), ModalityType.DOCUMENT_MODAL);
         this.library = library;
         this.skin = skin;
+        this.isCopy = isCopy;
         painting = new SkinPainting(SkinImage.toModern(image), skin.slim);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
@@ -386,6 +389,14 @@ public class SkinEditor extends JDialog {
         skin.slim = slim.isSelected();
         try {
             if (skin.id == null) {
+                String id = SkinImage.hash(painting.getImage());
+                if ((isCopy && !painting.canUndo())
+                    || library.getSkins().stream().anyMatch(s -> s.id.equals(id))) {
+                    DialogManager.okDialog().setParent(this).setTitle(GetText.tr("Same Skin"))
+                        .setContent(GetText.tr("You already have this skin. Paint something on it first."))
+                        .setType(DialogManager.INFO).show();
+                    return;
+                }
                 saved = library.add(SkinImage.write(painting.getImage()), skin);
             } else if (painting.canUndo()) {
                 saved = library.replace(skin, SkinImage.write(painting.getImage()));

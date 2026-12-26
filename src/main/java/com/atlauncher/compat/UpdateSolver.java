@@ -119,7 +119,7 @@ public final class UpdateSolver {
         }
 
         private boolean canStepBack() {
-            return isUpdated() || canBeLeftOut && !isLeftOut();
+            return isUpdated() || (canBeLeftOut && !isLeftOut());
         }
 
         /**

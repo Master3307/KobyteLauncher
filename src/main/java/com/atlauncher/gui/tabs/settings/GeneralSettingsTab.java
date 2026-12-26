@@ -18,7 +18,9 @@
 package com.atlauncher.gui.tabs.settings;
 
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.GridBagConstraints;
+import java.awt.Insets;
 import java.awt.event.ItemEvent;
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -44,6 +46,7 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
+import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.CheckState;
 import com.atlauncher.data.LauncherTheme;
@@ -55,9 +58,11 @@ import com.atlauncher.listener.DelayedSavingKeyListener;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.themes.Cube;
 import com.atlauncher.utils.ComboItem;
+import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.sort.InstanceSortingStrategies;
 import com.atlauncher.viewmodel.impl.settings.GeneralSettingsViewModel;
+import com.formdev.flatlaf.FlatClientProperties;
 
 public class GeneralSettingsTab extends AbstractSettingsTab {
     private final GeneralSettingsViewModel viewModel;
@@ -186,6 +191,13 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         dateFormat.addItem(new ComboItem<>(null, GetText.tr("Own Format")));
 
         JLabel ownDateExample = new JLabel();
+        JButton dateFormatLink = new JButton(GetText.tr("Follows {0}", "SimpleDateFormat"));
+        dateFormatLink.putClientProperty(FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_BORDERLESS);
+        dateFormatLink.putClientProperty(FlatClientProperties.STYLE, "font: small; foreground: $Component.linkColor");
+        dateFormatLink.setMargin(new Insets(2, 0, 0, 0));
+        dateFormatLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        dateFormatLink.setAlignmentX(RIGHT_ALIGNMENT);
+        dateFormatLink.addActionListener(e -> OS.openWebBrowser(Constants.DATE_FORMAT_PAGE));
         JTextField ownDateFormat = new JTextField(10);
         ownDateFormat.setName("ownDateFormat");
         ownDateFormat.getDocument().addDocumentListener(new DocumentListener() {
@@ -220,6 +232,7 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
                 String format = ((ComboItem<String>) itemEvent.getItem()).getValue();
                 ownDateFormat.setVisible(format == null);
                 ownDateExample.setVisible(format == null);
+                dateFormatLink.setVisible(format == null);
                 if (format == null) {
                     ownDateFormat.setText(App.settings.dateFormat);
                 } else {
@@ -229,6 +242,7 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         });
         ownDateFormat.setVisible(false);
         ownDateExample.setVisible(false);
+        dateFormatLink.setVisible(false);
 
         // Each change comes back here. One of the fixed formats can appear while typing, which must not close the field.
         addDisposable(viewModel.getDateFormat().subscribe(index -> {
@@ -244,7 +258,12 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         dateFormatPanel.add(ownDateFormat);
         dateFormatPanel.add(Box.createHorizontalStrut(UIConstants.SPACING_LARGE));
         dateFormatPanel.add(dateFormat);
-        add(dateFormatPanel, gbc);
+        dateFormatPanel.setAlignmentX(RIGHT_ALIGNMENT);
+        JPanel dateFormatFields = new JPanel();
+        dateFormatFields.setLayout(new BoxLayout(dateFormatFields, BoxLayout.PAGE_AXIS));
+        dateFormatFields.add(dateFormatPanel);
+        dateFormatFields.add(dateFormatLink);
+        add(dateFormatFields, gbc);
 
         // Instance Title Format
 

@@ -47,10 +47,7 @@ public final class InstancesListPanel extends HierarchyPanel {
 
     private final NilCard nilCard = new NilCard(
             getNilMessage(),
-            new NilCard.Action[] {
-                    NilCard.Action.createCreatePackAction(),
-                    NilCard.Action.createDownloadPackAction()
-            });
+            new NilCard.Action[] { NilCard.Action.createAddAction() });
 
     public InstancesListPanel(InstancesTab instancesTab, final IInstancesTabViewModel viewModel) {
         super(new GridBagLayout());
@@ -61,7 +58,7 @@ public final class InstancesListPanel extends HierarchyPanel {
 
     private static String getNilMessage() {
         return new HTMLBuilder()
-                .text(GetText.tr("There are no instances to display.<br/><br/>Install one from the Packs tab."))
+                .text(GetText.tr("There are no instances yet."))
                 .build();
     }
 

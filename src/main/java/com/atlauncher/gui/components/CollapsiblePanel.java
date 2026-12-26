@@ -94,7 +94,18 @@ public class CollapsiblePanel extends Card implements ThemeListener, Relocalizat
      */
     protected void fillBody(JComponent picture, JComponent text, JComponent buttons, JButton delete,
         JComponent... icons) {
-        fill(withIcons(arrow, delete, icons), picture, text, buttons);
+        fillBody(withIcons(arrow, delete, icons), picture, text, buttons);
+    }
+
+    /**
+     * The same without icons beside the name
+     */
+    protected void fillBody(JComponent picture, JComponent text, JComponent buttons) {
+        fillBody(arrow, picture, text, buttons);
+    }
+
+    private void fillBody(JComponent title, JComponent picture, JComponent text, JComponent buttons) {
+        fill(title, picture, text, buttons);
 
         MicrosoftAccount selectedAccount = AccountManager.getSelectedAccount();
         setCollapsed(selectedAccount != null && (instance != null
@@ -143,9 +154,17 @@ public class CollapsiblePanel extends Card implements ThemeListener, Relocalizat
         return button;
     }
 
+    /**
+     * Puts everything in its place, which depends on the theme. Calls one of the two fillBody.
+     */
+    protected void arrange() {
+    }
+
     @Override
     public void onThemeChange() {
-        setCollapsed(collapsed);
+        boolean wasCollapsed = collapsed;
+        arrange();
+        setCollapsed(wasCollapsed);
     }
 
     @Override

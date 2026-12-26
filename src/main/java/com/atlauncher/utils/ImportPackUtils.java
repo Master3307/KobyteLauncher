@@ -306,12 +306,21 @@ public class ImportPackUtils {
             return false;
         }
 
-        if (pack.isMultiMC) {
-            return loadMultiMCFormat(folder, isOwn);
+        InstanceInstallerDialog installer = createInstaller(pack, isOwn);
+        if (installer == null) {
+            return false;
         }
-
-        new InstanceInstallerDialog(pack.toManifest(), folder).setVisible(true);
+        installer.setVisible(true);
         return true;
+    }
+
+    /**
+     * @param isOwn see {@link #loadFromFolder}
+     * @return the window that installs it, which isn't open yet, or null if it can't be read
+     */
+    public static InstanceInstallerDialog createInstaller(FoundPack pack, boolean isOwn) {
+        return pack.isMultiMC ? loadMultiMCFormat(pack.folder, isOwn)
+            : new InstanceInstallerDialog(pack.toManifest(), pack.folder);
     }
 
     public static boolean loadCurseForgeFormat(File file, Integer projectId, Integer fileId) {
@@ -419,7 +428,10 @@ public class ImportPackUtils {
         return true;
     }
 
-    public static boolean loadMultiMCFormat(Path extractedPath, boolean isOwn) {
+    /**
+     * @param isOwn if we unpacked the folder ourselves. Another launcher's must stay after the import.
+     */
+    private static InstanceInstallerDialog loadMultiMCFormat(Path extractedPath, boolean isOwn) {
         try (InputStreamReader fileReader = new InputStreamReader(
                 Files.newInputStream(extractedPath.resolve("mmc-pack.json")),
                 StandardCharsets.UTF_8);
@@ -451,16 +463,13 @@ public class ImportPackUtils {
             if (manifest.formatVersion != 1) {
                 LogManager.error("Cannot install as the format is version " + manifest.formatVersion
                         + " which I cannot install");
-                return false;
+                return null;
             }
 
-            InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(manifest, extractedPath);
-            instanceInstallerDialog.setVisible(true);
+            return new InstanceInstallerDialog(manifest, extractedPath);
         } catch (Exception e) {
             LogManager.logStackTrace("Failed to install MultiMC pack", e);
-            return false;
+            return null;
         }
-
-        return true;
     }
 }

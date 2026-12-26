@@ -18,6 +18,7 @@
 package com.atlauncher.themes;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
@@ -112,16 +113,31 @@ public final class Cube {
             Utils.getImage("/assets/image/icon.png").getScaledInstance(size, size, Image.SCALE_SMOOTH));
     }
 
+    /**
+     * The logo in its own colours, made small once. The settings recolour it for every theme when they open, which took
+     * long with the big picture.
+     */
+    private static final class SmallLogo {
+        private static final BufferedImage IMAGE = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB);
+
+        static {
+            Image image = new ImageIcon(App.class.getResource("/assets/image/icon.png")).getImage();
+            Graphics2D graphics = IMAGE.createGraphics();
+            graphics.drawImage(new ImageIcon(image.getScaledInstance(20, 20, Image.SCALE_SMOOTH)).getImage(), 0, 0,
+                null);
+            graphics.dispose();
+        }
+    }
+
     /** The logo as another theme has it, without loading that theme. */
     public static ImageIcon getThemeIcon(String theme) {
         return ICONS.computeIfAbsent(theme, key -> {
             Properties colours = new Properties();
             try (InputStream file = App.class.getResourceAsStream("/" + theme.replace('.', '/') + ".properties")) {
                 colours.load(file);
-                BufferedImage image = ImageIO.read(App.class.getResource("/assets/image/icon.png"));
                 Color block = Color.decode(colours.getProperty("Cube.block", "#f57900"));
                 Color cubes = Color.decode(colours.getProperty("Cube.cubes", "#6a6a6a"));
-                return new ImageIcon(recolour(image, block, cubes).getScaledInstance(20, 20, Image.SCALE_SMOOTH));
+                return new ImageIcon(recolour(SmallLogo.IMAGE, block, cubes));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

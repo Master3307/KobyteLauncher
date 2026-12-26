@@ -57,6 +57,7 @@ import com.atlauncher.data.microsoft.OauthTokenResponse;
 import com.atlauncher.data.microsoft.Profile;
 import com.atlauncher.data.microsoft.XboxLiveAuthErrorResponse;
 import com.atlauncher.data.microsoft.XboxLiveAuthResponse;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.panels.LoadingPanel;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
@@ -104,7 +105,7 @@ public final class LoginWithMicrosoftDialog extends JDialog {
 
         // Browser login at the top
         JPanel topPanel = new JPanel(new FlowLayout());
-        JButton browserLoginButton = new JButton(GetText.tr("Login with Browser"));
+        JButton browserLoginButton = new PrimaryButton(GetText.tr("Login with Browser"));
         browserLoginButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {

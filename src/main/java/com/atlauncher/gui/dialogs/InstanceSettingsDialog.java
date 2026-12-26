@@ -32,9 +32,11 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.data.Instance;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.dialogs.instancesettings.CommandsInstanceSettingsTab;
 import com.atlauncher.gui.dialogs.instancesettings.GeneralInstanceSettingsTab;
 import com.atlauncher.gui.dialogs.instancesettings.JavaInstanceSettingsTab;
+import com.atlauncher.utils.WindowUtils;
 
 public class InstanceSettingsDialog extends JDialog {
     private final Instance instance;
@@ -66,11 +68,10 @@ public class InstanceSettingsDialog extends JDialog {
     }
 
     private void setupComponents() {
-        setSize(800, 450);
-        setMinimumSize(new Dimension(800, 600));
+        setSize(1040, 660);
+        setMinimumSize(new Dimension(1040, 450));
         setLocationRelativeTo(App.launcher.getParent());
         setLayout(new BorderLayout());
-        setResizable(false);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
         // Tabbed Pane
@@ -87,7 +88,7 @@ public class InstanceSettingsDialog extends JDialog {
 
         bottomPanel.setLayout(new FlowLayout());
 
-        JButton saveButton = new JButton(GetText.tr("Save"));
+        JButton saveButton = new PrimaryButton(GetText.tr("Save"));
         saveButton.addActionListener(arg0 -> {
             if (javaInstanceSettingsTab.isValidJavaPath() && javaInstanceSettingsTab.isValidJavaParamaters()
                     && generalInstanceSettingsTab.isValidQuickPlayOptionValue()) {
@@ -103,6 +104,8 @@ public class InstanceSettingsDialog extends JDialog {
         bottomPanel.add(cancelButton);
 
         add(bottomPanel, BorderLayout.SOUTH);
+
+        WindowUtils.closeOnEscape(this);
     }
 
     private void close() {

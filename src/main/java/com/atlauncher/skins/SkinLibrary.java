@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -128,7 +129,7 @@ public class SkinLibrary {
             details.tags = new ArrayList<>();
         }
         if (details.added == null) {
-            details.added = LocalDate.now().toString();
+            details.added = LocalDate.now(ZoneId.systemDefault()).toString();
         }
         Files.createDirectories(folder);
         Files.write(getFile(details), png);

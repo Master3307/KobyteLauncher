@@ -70,7 +70,6 @@ import com.atlauncher.gui.components.Page;
 import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.gui.components.TextLines;
-import com.atlauncher.gui.dialogs.OtherLaunchersDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.listener.StatefulTextKeyAdapter;
 import com.atlauncher.managers.DialogManager;
@@ -171,14 +170,12 @@ public class CreatePackTab extends HierarchyPanel implements Tab {
         JButton folderButton = new JButton(GetText.tr("Choose Folder"));
         folderButton.addActionListener(
             e -> PackImporter.importFiles(this, FilePicker.open(SwingUtilities.getWindowAncestor(this), true)));
-        JButton launcherButton = new JButton(GetText.tr("From Another Launcher"));
-        launcherButton.addActionListener(e -> OtherLaunchersDialog.show(this));
 
         JPanel row = new JPanel();
         row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
         row.setBorder(BorderFactory.createEmptyBorder(8, 5, 6, 0));
         row.add(link);
-        for (JButton button : new JButton[] { importButton, filesButton, folderButton, launcherButton }) {
+        for (JButton button : new JButton[] { importButton, filesButton, folderButton }) {
             row.add(Box.createHorizontalStrut(6));
             row.add(button);
         }

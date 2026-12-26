@@ -65,6 +65,10 @@ public abstract class Installable {
     public boolean changingLoader = false;
     public boolean removingLoader = false;
     public boolean saveMods = false;
+    /**
+     * For several in a row: only the progress is shown, and whoever started it says at the end how it went
+     */
+    public boolean isQuiet = false;
     public Instance instance;
 
     public Window parent = App.launcher.getParent();
@@ -283,20 +287,20 @@ public abstract class Installable {
                 }
 
                 if (this.curseForgeExtractedPath != null) {
-                    FileUtils.deleteDirectory(this.curseForgeExtractedPath);
+                    FileUtils.deleteUnpacked(this.curseForgeExtractedPath);
                 }
 
                 if (this.multiMCExtractedPath != null) {
-                    FileUtils.deleteDirectory(this.multiMCExtractedPath);
+                    FileUtils.deleteUnpacked(this.multiMCExtractedPath);
                 }
 
                 if (this.technicModpackExtractedPath != null) {
-                    FileUtils.deleteDirectory(this.technicModpackExtractedPath);
+                    FileUtils.deleteUnpacked(this.technicModpackExtractedPath);
                 }
 
                 dialog.dispose();
 
-                if (!addingLoader && !changingLoader && !removingLoader) {
+                if (!isQuiet && !addingLoader && !changingLoader && !removingLoader) {
                     DialogManager.okDialog().setTitle(title).setContent(new HTMLBuilder().center().text(text).build())
                             .setType(type).show();
                 }

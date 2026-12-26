@@ -171,8 +171,8 @@ public class ScanDialog extends JDialog {
     }
 
     private void update() {
-        scan.setEnabled(useLibrary.isSelected() || useLink.isSelected() && !link.getText().trim().isEmpty()
-            || useFiles.isSelected() && !chosen.isEmpty());
+        scan.setEnabled(useLibrary.isSelected() || (useLink.isSelected() && !link.getText().trim().isEmpty())
+            || (useFiles.isSelected() && !chosen.isEmpty()));
     }
 
     private void choose(boolean isFolder) {

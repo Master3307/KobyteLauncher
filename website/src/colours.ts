@@ -3,6 +3,7 @@ export const basics = ['#e02b2b', '#f57900', '#f2b600', '#1f9d45', '#0fa796', '#
 
 /** The launcher's themes with the colours of their logo, the block's first. They come from the .properties files of the themes. */
 export const themes: [name: string, file: string, block: string, cubes: string][] = [
+  ['ATLauncher', 'ATLauncher', '#89c236', '#767676'],
   ['Arc Orange', 'ArcOrange', '#f57900', '#f0f0f0'],
   ['Monokai Pro', 'MonokaiPro', '#ffd866', '#727072'],
   ['Dracula', 'DraculaContrast', '#ff79c5', '#6272a4'],

@@ -18,6 +18,7 @@
 package com.atlauncher.gui.card;
 
 import java.awt.Cursor;
+import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.nio.file.Path;
@@ -30,6 +31,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.UIManager;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -205,17 +207,30 @@ public class InstanceCard extends CollapsiblePanel {
             this.updateButton.setVisible(false);
         }
 
+        arrange();
+
+        this.addActionListeners();
+        this.addMouseListeners();
+    }
+
+    @Override
+    protected void arrange() {
+        setIcons();
         JScrollPane text = new JScrollPane(this.descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        if (UIManager.getBoolean("Launcher.originalLayout")) {
+            fillBody(this.image, text,
+                    buttons(FlowLayout.CENTER, this.playButton, this.updateButton, this.getHelpButton,
+                            this.editInstanceButton, this.backupButton, this.settingsButton, lineBreak(),
+                            this.deleteButton, this.exportButton, this.addButton, this.editButton, this.checkButton,
+                            this.openWebsite, this.openButton));
+            return;
+        }
         fillBody(this.image, text,
                 buttons(this.playButton, this.updateButton, this.editButton, this.addButton, this.editInstanceButton,
                         this.backupButton, this.exportButton),
                 this.deleteButton, this.getHelpButton, this.openWebsite, this.openButton, this.checkButton,
                 this.settingsButton);
-        setIcons();
-
-        this.addActionListeners();
-        this.addMouseListeners();
     }
 
     private void setIcons() {

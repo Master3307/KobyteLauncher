@@ -26,6 +26,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.Window;
@@ -89,14 +90,15 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.FileSystem;
+import com.atlauncher.Gsons;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.MicrosoftAccount;
 import com.atlauncher.data.microsoft.Cape;
 import com.atlauncher.data.microsoft.Profile;
 import com.atlauncher.gui.components.DropDownButton;
+import com.atlauncher.gui.components.LineIcon;
 import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.dialogs.ProgressDialog;
-import com.atlauncher.gui.layouts.WrapLayout;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.Tab;
 import com.atlauncher.managers.AccountManager;
@@ -115,14 +117,16 @@ import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.FilePicker;
 import com.atlauncher.utils.MicrosoftAuthAPI;
 import com.atlauncher.utils.OS;
+import com.formdev.flatlaf.FlatClientProperties;
 
 /**
  * The user's skins: a list of all, and the chosen one in 3D beside it.
  */
 public class SkinsTab extends HierarchyPanel implements Tab {
-    private static final int TILE_WIDTH = 116;
-    private static final int PICTURE_WIDTH = 80;
-    private static final int PICTURE_HEIGHT = 128;
+    private static final int TILE_WIDTH = 152;
+    private static final int GAP = 10;
+    private static final int PICTURE_WIDTH = 100;
+    private static final int PICTURE_HEIGHT = 160;
 
     private final SkinLibrary library = SkinLibrary.OWN;
 
@@ -143,13 +147,21 @@ public class SkinsTab extends HierarchyPanel implements Tab {
     private JLabel subtitle;
     private JComboBox<ComboItem<Object>> cape;
     private JTextField player;
+    private JLabel playerLabel;
     private JLabel capeInfo;
     private JButton wearCape;
     private JButton wear;
     private JButton edit;
+    private JButton duplicate;
     private JButton share;
     private JButton savePicture;
     private JButton delete;
+    private JPanel buttons;
+
+    /**
+     * The hash of the skin the account wears, or null if that isn't known
+     */
+    private String wornId;
 
     /**
      * The account to dress, if it's not the one in use
@@ -175,24 +187,54 @@ public class SkinsTab extends HierarchyPanel implements Tab {
 
     @Override
     protected void onShow() {
-        drawer = Executors.newSingleThreadExecutor(task -> {
-            Thread thread = new Thread(task, "skin-pictures");
+        drawer = createDrawer("skin-pictures");
+
+        add(createPreview(), BorderLayout.WEST);
+        JPanel right = new JPanel(new BorderLayout(0, 12));
+        right.setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 16));
+        right.add(createTopRow(), BorderLayout.NORTH);
+        right.add(createList(), BorderLayout.CENTER);
+        add(right, BorderLayout.CENTER);
+        setTransferHandler(new Drop());
+
+        // those from before the launcher saved them by itself
+        AccountManager.getAccounts().forEach(account -> Wardrobe.keepWornSkin(
+            FileSystem.SKINS.resolve(account.getUUIDNoDashes() + ".png"), account.minecraftUsername, library));
+        wornId = findWornId();
+        showSkins(library.getSkins().stream().filter(skin -> skin.id.equals(wornId)).collect(Collectors.toList()));
+        loadOwnCapes();
+    }
+
+    /**
+     * Draws one picture after the other, and lets the rest of the launcher go first
+     */
+    @SuppressWarnings("ThreadPriorityCheck") // only a wish, nothing depends on it
+    static ExecutorService createDrawer(String name) {
+        return Executors.newSingleThreadExecutor(task -> {
+            Thread thread = new Thread(task, name);
             thread.setDaemon(true);
             thread.setPriority(Thread.MIN_PRIORITY);
             return thread;
         });
+    }
 
-        add(createPreview(), BorderLayout.WEST);
-        JPanel right = new JPanel(new BorderLayout(0, 10));
-        right.setBorder(BorderFactory.createEmptyBorder(16, 0, 12, 16));
-        right.add(createTopRow(), BorderLayout.NORTH);
-        right.add(createList(), BorderLayout.CENTER);
-        right.add(createButtons(), BorderLayout.SOUTH);
-        add(right, BorderLayout.CENTER);
-        setTransferHandler(new Drop());
+    private String findWornId() {
+        Path worn = getWornFile();
+        try {
+            return worn == null ? null : SkinImage.hash(SkinImage.read(Files.readAllBytes(worn)));
+        } catch (IOException e) {
+            LogManager.logStackTrace("Couldn't read the skin of the account", e);
+            return null;
+        }
+    }
 
-        showSkins(null);
-        loadOwnCapes();
+    /**
+     * @return null without an account, or if its skin wasn't downloaded yet
+     */
+    private Path getWornFile() {
+        MicrosoftAccount account = getAccount();
+        Path worn = account == null ? null : FileSystem.SKINS.resolve(account.getUUIDNoDashes() + ".png");
+        return worn == null || !Files.exists(worn) ? null : worn;
     }
 
     private MicrosoftAccount getAccount() {
@@ -233,9 +275,11 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         player = new JTextField(getAccount() == null ? "" : getAccount().minecraftUsername);
         player.putClientProperty("JTextField.placeholderText", GetText.tr("Player's name"));
         player.addActionListener(e -> showCape(true));
-        addOption(options, 2, GetText.tr("Cape of"), player);
+        playerLabel = addOption(options, 2, GetText.tr("Cape of"), player);
+        showPlayerField();
 
-        capeInfo = new JLabel(" ", SwingConstants.CENTER);
+        capeInfo = new JLabel("", SwingConstants.CENTER);
+        capeInfo.setVisible(false);
         capeInfo.setForeground(UIManager.getColor("Label.disabledForeground"));
         wearCape = new JButton(GetText.tr("Wear Cape"));
         wearCape.addActionListener(e -> wearCape());
@@ -265,16 +309,38 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         JPanel names = new JPanel(new BorderLayout(0, 2));
         names.add(title, BorderLayout.NORTH);
         names.add(subtitle, BorderLayout.CENTER);
-        JPanel below = new JPanel(new BorderLayout(0, 14));
+        JPanel below = new JPanel(new BorderLayout(0, 12));
         below.add(names, BorderLayout.NORTH);
-        below.add(options, BorderLayout.CENTER);
+        below.add(createButtons(), BorderLayout.CENTER);
+        below.add(options, BorderLayout.SOUTH);
 
         JPanel preview = new JPanel(new BorderLayout(0, 8));
-        preview.setBorder(BorderFactory.createEmptyBorder(16, 20, 12, 20));
-        preview.setPreferredSize(new Dimension(300, 100));
+        preview.putClientProperty(FlatClientProperties.STYLE_CLASS, "card");
         preview.add(view, BorderLayout.CENTER);
         preview.add(below, BorderLayout.SOUTH);
-        return preview;
+        for (JPanel part : new JPanel[] {names, below, options, checks}) {
+            part.setOpaque(false);
+        }
+
+        JPanel left = new JPanel(new BorderLayout());
+        left.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        left.setPreferredSize(new Dimension(332, 100));
+        left.add(preview, BorderLayout.CENTER);
+        return left;
+    }
+
+    /**
+     * Only the capes of other mods are asked for by name
+     */
+    private void showPlayerField() {
+        boolean isNeeded = ((ComboItem<Object>) cape.getSelectedItem()).getValue() instanceof PlayerTextures.CapeProvider;
+        player.setVisible(isNeeded);
+        playerLabel.setVisible(isNeeded);
+    }
+
+    private void setCapeInfo(String text) {
+        capeInfo.setText(text);
+        capeInfo.setVisible(!text.isEmpty());
     }
 
     private static Map<SkinModel.Animation, String> getAnimationNames() {
@@ -289,7 +355,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         return names;
     }
 
-    private static void addOption(JPanel options, int row, String text, JComponent field) {
+    private static JLabel addOption(JPanel options, int row, String text, JComponent field) {
         JLabel label = new JLabel(text);
         label.setLabelFor(field);
         GridBagConstraints gbc = new GridBagConstraints();
@@ -301,6 +367,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         gbc.weightx = 1;
         gbc.insets = new Insets(0, 0, 6, 0);
         options.add(field, gbc);
+        return label;
     }
 
     private JPanel createTopRow() {
@@ -314,13 +381,16 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         menu.addSeparator();
         addItem(menu, GetText.tr("Paint A New One"), this::paintNew);
         DropDownButton add = new DropDownButton(GetText.tr("Add Skins"), menu);
+        add.setIcon(LineIcon.PLUS.at(12));
 
         JButton reload = new JButton(GetText.tr("Update Worn Skins"));
         reload.setToolTipText(GetText.tr("Gets the newest skins of all your accounts."));
         reload.setEnabled(!AccountManager.getAccounts().isEmpty());
         reload.addActionListener(e -> {
             AccountManager.getAccounts().forEach(MicrosoftAccount::updateSkin);
-            showSelected();
+            wornId = findWornId();
+            // they may be new in the library
+            showSkins(list.getSelectedValuesList());
         });
 
         search = new JTextField(16);
@@ -376,7 +446,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         list.setVisibleRowCount(0);
         list.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         list.setFixedCellWidth(TILE_WIDTH);
-        list.setFixedCellHeight(PICTURE_HEIGHT + 40);
+        list.setFixedCellHeight(PICTURE_HEIGHT + 56);
         list.setCellRenderer(new Tile());
         list.setOpaque(false);
         list.addListSelectionListener(e -> {
@@ -413,6 +483,9 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         return cards;
     }
 
+    /**
+     * What can be done with the chosen skins, right below them. There are no buttons without a chosen one.
+     */
     private JPanel createButtons() {
         wear = new PrimaryButton("");
         MicrosoftAccount account = getAccount();
@@ -421,6 +494,9 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         wear.addActionListener(e -> wearSelected());
         edit = new JButton(GetText.tr("Edit"));
         edit.addActionListener(e -> editSelected());
+        duplicate = new JButton(GetText.tr("Duplicate"));
+        duplicate.setToolTipText(GetText.tr("Opens a copy to paint on. The skin itself stays as it is."));
+        duplicate.addActionListener(e -> duplicateSelected());
         share = new JButton(GetText.tr("Share"));
         share.setToolTipText(GetText.tr("Makes one file with the chosen skins and what you know about them."));
         share.addActionListener(e -> shareSelected());
@@ -430,12 +506,24 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         delete = new JButton(GetText.tr("Delete"));
         delete.addActionListener(e -> deleteSelected());
 
-        JPanel buttons = new JPanel(new WrapLayout(FlowLayout.LEADING, 8, 4));
-        buttons.add(wear);
-        buttons.add(edit);
-        buttons.add(share);
-        buttons.add(savePicture);
-        buttons.add(delete);
+        JPanel first = new JPanel(new GridLayout(1, 0, 6, 0));
+        first.add(wear);
+        first.add(edit);
+        first.add(duplicate);
+        JPanel second = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1;
+        second.add(share, gbc);
+        gbc.insets = new Insets(0, 6, 0, 0);
+        second.add(savePicture, gbc);
+        second.add(delete, gbc);
+        buttons = new JPanel(new BorderLayout(0, 6));
+        buttons.add(first, BorderLayout.NORTH);
+        buttons.add(second, BorderLayout.SOUTH);
+        for (JPanel part : new JPanel[] {first, second, buttons}) {
+            part.setOpaque(false);
+        }
         return buttons;
     }
 
@@ -474,16 +562,16 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         wear.setEnabled(selected.size() == 1 && canWear);
         wear.setToolTipText(canWear ? null : GetText.tr("Sign in on the Accounts page first."));
         edit.setEnabled(selected.size() == 1);
+        duplicate.setEnabled(selected.size() == 1);
         savePicture.setEnabled(selected.size() == 1);
-        share.setEnabled(!selected.isEmpty());
-        delete.setEnabled(!selected.isEmpty());
+        buttons.setVisible(!selected.isEmpty());
 
         if (selected.isEmpty()) {
-            Path worn = account == null ? null : FileSystem.SKINS.resolve(account.getUUIDNoDashes() + ".png");
+            Path worn = getWornFile();
             title.setText(account == null ? "Steve" : account.minecraftUsername);
             subtitle.setText(account == null ? " " : GetText.tr("Worn now"));
             try {
-                BufferedImage image = worn != null && Files.exists(worn) ? SkinImage.read(Files.readAllBytes(worn))
+                BufferedImage image = worn != null ? SkinImage.read(Files.readAllBytes(worn))
                     : getDefaultSkin();
                 view.setSkin(image, SkinImage.isSlim(image));
             } catch (IOException e) {
@@ -494,8 +582,8 @@ public class SkinsTab extends HierarchyPanel implements Tab {
 
         Skin skin = selected.get(0);
         title.setText(selected.size() == 1 ? skin.name : GetText.tr("{0} skins", selected.size()));
-        String about = Stream.concat(
-            Stream.of(skin.author == null ? "" : GetText.tr("by {0}", skin.author)), skin.tags.stream())
+        String about = Stream.concat(Stream.of(skin.id.equals(wornId) ? GetText.tr("Worn now") : "",
+                skin.author == null ? "" : GetText.tr("by {0}", skin.author)), skin.tags.stream())
             .filter(s -> !s.isEmpty()).collect(Collectors.joining(", "));
         subtitle.setText(selected.size() > 1 || about.isEmpty() ? " " : about);
         try {
@@ -615,7 +703,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
 
     private void paintNew() {
         try {
-            openEditor(new Skin(GetText.tr("My Skin"), false), getDefaultSkin());
+            openEditor(new Skin(GetText.tr("My Skin"), false), getDefaultSkin(), false);
         } catch (IOException e) {
             LogManager.logStackTrace(e);
         }
@@ -624,14 +712,31 @@ public class SkinsTab extends HierarchyPanel implements Tab {
     private void editSelected() {
         Skin skin = list.getSelectedValue();
         try {
-            openEditor(skin, library.getImage(skin));
+            openEditor(skin, library.getImage(skin), false);
         } catch (IOException e) {
             LogManager.logStackTrace("Couldn't open the skin " + skin.name, e);
         }
     }
 
-    private void openEditor(Skin skin, BufferedImage image) {
-        Skin saved = new SkinEditor(getWindow(), library, skin, image).edit();
+    /**
+     * Opens a copy in the editor. It's only saved once something was painted, because the library never has the same skin
+     * twice.
+     */
+    private void duplicateSelected() {
+        Skin skin = list.getSelectedValue();
+        Skin copy = Gsons.DEFAULT.fromJson(Gsons.DEFAULT.toJson(skin), Skin.class);
+        copy.id = null;
+        copy.added = null;
+        copy.name = GetText.tr("{0} Copy", skin.name);
+        try {
+            openEditor(copy, library.getImage(skin), true);
+        } catch (IOException e) {
+            LogManager.logStackTrace("Couldn't open the skin " + skin.name, e);
+        }
+    }
+
+    private void openEditor(Skin skin, BufferedImage image, boolean isCopy) {
+        Skin saved = new SkinEditor(getWindow(), library, skin, image, isCopy).edit();
         if (saved != null) {
             list.clearSelection();
             showSkins(java.util.Collections.singletonList(saved));
@@ -643,6 +748,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         MicrosoftAccount account = getAccount();
         if (change(() -> Wardrobe.wearSkin(account, library, skin))) {
             account.updateSkin();
+            wornId = findWornId();
             // the one from before may be new in the library
             showSkins(java.util.Collections.singletonList(skin));
         }
@@ -793,7 +899,8 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         Object chosen = ((ComboItem<Object>) cape.getSelectedItem()).getValue();
         int request = ++capeRequest;
         String name = player.getText().trim();
-        capeInfo.setText(" ");
+        setCapeInfo("");
+        showPlayerField();
         wearCape.setEnabled(chosen == null || chosen instanceof Cape);
         if (chosen == null) {
             view.setCape(null);
@@ -801,15 +908,15 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         }
         if (chosen instanceof PlayerTextures.CapeProvider && !name.matches("[A-Za-z0-9_]{2,16}")) {
             view.setCape(null);
-            capeInfo.setText(GetText.tr("Write a player's name first."));
+            setCapeInfo(GetText.tr("Write a player's name first."));
             player.requestFocusInWindow();
             return;
         }
 
-        capeInfo.setText(GetText.tr("Loading"));
+        setCapeInfo(GetText.tr("Loading"));
         inBackground(() -> {
             BufferedImage image = null;
-            String info = " ";
+            String info = "";
             try {
                 if (chosen instanceof Cape) {
                     PlayerTextures own = new PlayerTextures();
@@ -817,7 +924,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
                     image = own.getCape(PlayerTextures.CapeProvider.MINECRAFT);
                 } else {
                     image = PlayerTextures.ofPlayer(name).getCape((PlayerTextures.CapeProvider) chosen);
-                    info = image == null ? GetText.tr("{0} has no cape there.", name) : " ";
+                    info = image == null ? GetText.tr("{0} has no cape there.", name) : "";
                 }
             } catch (IOException e) {
                 LogManager.debug("No cape: " + e.getMessage());
@@ -828,7 +935,7 @@ public class SkinsTab extends HierarchyPanel implements Tab {
             SwingUtilities.invokeLater(() -> {
                 if (request == capeRequest && view != null) {
                     view.setCape(loaded);
-                    capeInfo.setText(text);
+                    setCapeInfo(text);
                     if (loaded != null && turn) {
                         view.showBack();
                     }
@@ -911,12 +1018,15 @@ public class SkinsTab extends HierarchyPanel implements Tab {
      */
     private class Tile extends JLabel implements ListCellRenderer<Skin> {
         private Skin skin;
+        private boolean isChosen;
 
         Tile() {
             super("", SwingConstants.CENTER);
             setHorizontalTextPosition(SwingConstants.CENTER);
             setVerticalTextPosition(SwingConstants.BOTTOM);
-            setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+            // at the right and below is the gap to the next one
+            setBorder(BorderFactory.createEmptyBorder(10, 8, 10 + GAP, 8 + GAP));
+            setIconTextGap(8);
             setIcon(new Icon() {
                 @Override
                 public void paintIcon(Component c, Graphics g, int x, int y) {
@@ -944,12 +1054,25 @@ public class SkinsTab extends HierarchyPanel implements Tab {
         public Component getListCellRendererComponent(JList<? extends Skin> list, Skin skin, int index,
             boolean isSelected, boolean hasFocus) {
             this.skin = skin;
+            isChosen = isSelected;
             setText(skin.name);
             setFont(list.getFont());
-            setOpaque(isSelected);
-            setBackground(list.getSelectionBackground());
+            setBackground(isSelected ? list.getSelectionBackground() : UIManager.getColor("Card.background"));
             setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
             return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            g.setColor(getBackground());
+            g.fillRect(0, 0, getWidth() - GAP, getHeight() - GAP);
+            if (isChosen) {
+                // the background alone can't be seen any more once something else has the focus
+                g.setColor(UIManager.getColor("Button.primary.background"));
+                g.drawRect(0, 0, getWidth() - GAP - 1, getHeight() - GAP - 1);
+                g.drawRect(1, 1, getWidth() - GAP - 3, getHeight() - GAP - 3);
+            }
+            super.paintComponent(g);
         }
     }
 

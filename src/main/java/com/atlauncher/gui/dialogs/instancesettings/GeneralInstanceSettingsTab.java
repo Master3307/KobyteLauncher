@@ -19,7 +19,6 @@ package com.atlauncher.gui.dialogs.instancesettings;
 
 import java.awt.Component;
 import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +27,6 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
 import javax.swing.JList;
-import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 import org.mini2Dx.gettext.GetText;
@@ -47,7 +45,10 @@ import com.atlauncher.utils.ServersDat;
 import com.atlauncher.utils.Utils;
 import com.atlauncher.utils.ValidationUtils;
 
-public class GeneralInstanceSettingsTab extends JPanel {
+/**
+ * The account of this instance, and what happens around the game
+ */
+public class GeneralInstanceSettingsTab extends InstanceSettingsTab {
     private final Instance instance;
 
     private JComboBox<ComboItem<String>> account;
@@ -95,7 +96,7 @@ public class GeneralInstanceSettingsTab extends JPanel {
     }
 
     private void setupComponents() {
-        setLayout(new GridBagLayout());
+        section(GetText.tr("Account"));
 
         // Account
 
@@ -125,6 +126,7 @@ public class GeneralInstanceSettingsTab extends JPanel {
         add(account, gbc);
 
         // Quick play section
+        section(GetText.tr("Quick Play"));
 
         QuickPlay quickPlay = instance.launcher.quickPlay;
 

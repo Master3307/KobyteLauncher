@@ -34,7 +34,6 @@ import javax.swing.UIManager;
 
 
 public class DropDownButton extends JButton {
-    private final JPopupMenu popupMenu;
     private final boolean isSeparated;
 
     public DropDownButton(String label, JPopupMenu popupMenu) {
@@ -43,7 +42,6 @@ public class DropDownButton extends JButton {
 
     public DropDownButton(String label, JPopupMenu popupMenu, boolean isSeparated, MouseListener l) {
         super(label);
-        this.popupMenu = popupMenu;
         this.isSeparated = isSeparated;
 
         // space for the arrow, which comes on top of the usual margin
@@ -53,11 +51,14 @@ public class DropDownButton extends JButton {
             @Override
             public void mousePressed(MouseEvent e) {
                 if (isSeparated && e.getX() < getWidth() - 24 && l != null) {
+                    if (MenuToggle.isOpen(DropDownButton.this)) {
+                        MenuToggle.toggle(DropDownButton.this, popupMenu);
+                    }
                     l.mousePressed(e);
                 } else {
                     popupMenu.setPreferredSize(new Dimension(Math.max(getWidth(), popupMenu.getPreferredSize().width),
                             popupMenu.getPreferredSize().height));
-                    popupMenu.show(DropDownButton.this, 0, getHeight());
+                    MenuToggle.toggle(DropDownButton.this, popupMenu);
                 }
             }
         });
@@ -74,8 +75,12 @@ public class DropDownButton extends JButton {
         g2.setColor(isEnabled() ? getForeground() : UIManager.getColor("Button.disabledText"));
         int x = getWidth() - 13;
         int y = getHeight() / 2;
-        int height = popupMenu.isShowing() ? -2 : 2;
-        g2.drawPolyline(new int[] { x - 4, x, x + 4 }, new int[] { y - height, y + height, y - height }, 3);
+        int height = MenuToggle.isOpen(this) ? -2 : 2;
+        if (UIManager.getBoolean("Launcher.originalLayout")) {
+            g2.fillPolygon(new int[] { x - 5, x, x + 5 }, new int[] { y - height, y + height + height / 2, y - height }, 3);
+        } else {
+            g2.drawPolyline(new int[] { x - 4, x, x + 4 }, new int[] { y - height, y + height, y - height }, 3);
+        }
 
         if (isSeparated) {
             g2.setComposite(AlphaComposite.SrcOver.derive(0.35f));

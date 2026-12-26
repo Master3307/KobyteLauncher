@@ -24,13 +24,11 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
-import javax.swing.JComponent;
-import javax.swing.JMenuItem;
-import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
 
@@ -38,12 +36,11 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.constants.UIConstants;
-import com.atlauncher.gui.dialogs.OtherLaunchersDialog;
+import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.packs.FoundPack;
-import com.atlauncher.utils.FilePicker;
 import com.atlauncher.utils.ImportPackUtils;
 
 /**
@@ -67,38 +64,43 @@ public final class PackImporter {
         }
     }
 
-    public static void importFound(Component from, List<FoundPack> packs) {
-        for (FoundPack pack : packs) {
-            if (!run(from, () -> ImportPackUtils.loadFromFolder(pack.folder, true))) {
-                return;
-            }
-        }
-    }
-
     /**
-     * The same choices as on the Add Pack page, for a button on another one
+     * One gets the window with a name to choose. Several keep their names and are installed one after the other.
      */
-    public static JPopupMenu createMenu(JComponent from) {
-        JPopupMenu menu = new JPopupMenu();
-        addItem(menu, GetText.tr("Files"),
-            () -> importFiles(from, FilePicker.open(SwingUtilities.getWindowAncestor(from), false)));
-        addItem(menu, GetText.tr("Folder"),
-            () -> importFiles(from, FilePicker.open(SwingUtilities.getWindowAncestor(from), true)));
-        addItem(menu, GetText.tr("Link"), () -> {
-            String link = DialogManager.okDialog().setTitle(GetText.tr("Import Pack"))
-                .setContent(GetText.tr("Link to a pack:")).showInput();
-            if (link != null && !link.trim().isEmpty()) {
-                importLink(from, link.trim());
-            }
-        });
-        addItem(menu, GetText.tr("Another Launcher"), () -> OtherLaunchersDialog.show(from));
-        return menu;
-    }
+    public static void importFound(Component from, List<FoundPack> packs) {
+        if (packs.size() == 1) {
+            run(from, () -> {
+                InstanceInstallerDialog installer = ImportPackUtils.createInstaller(packs.get(0), true);
+                if (installer != null) {
+                    installer.setVisible(true);
+                }
+                return installer != null;
+            });
+            return;
+        }
 
-    private static void addItem(JPopupMenu menu, String text, Runnable onClick) {
-        JMenuItem item = new JMenuItem(text);
-        item.addActionListener(e -> onClick.run());
-        menu.add(item);
+        List<String> failed = new ArrayList<>();
+        boolean isDone = run(from, () -> {
+            for (FoundPack pack : packs) {
+                InstanceInstallerDialog installer = ImportPackUtils.createInstaller(pack, true);
+                if (installer == null || !installer.installQuietly()) {
+                    failed.add(pack.name);
+                }
+            }
+            return true;
+        });
+        if (isDone) {
+            int imported = packs.size() - failed.size();
+            // #. {0} is how many instances were imported
+            String text = GetText.trn("{0} instance was imported.", "{0} instances were imported.", imported, imported);
+            if (!failed.isEmpty()) {
+                // #. {0} are the names of instances
+                text += "\n\n" + GetText.tr("These were not: {0}. The console says why.", String.join(", ", failed));
+            }
+            DialogManager.okDialog().setParent(SwingUtilities.getWindowAncestor(from))
+                .setTitle(GetText.tr("Import Pack")).setContent(text)
+                .setType(failed.isEmpty() ? DialogManager.INFO : DialogManager.WARNING).show();
+        }
     }
 
     private static boolean run(Component from, BooleanSupplier task) {

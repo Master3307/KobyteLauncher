@@ -32,6 +32,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.atlauncher.App;
+import com.atlauncher.gui.components.PrimaryButton;
+import com.atlauncher.utils.WindowUtils;
 
 public class FileTypeDialog extends JDialog {
 
@@ -41,7 +43,6 @@ public class FileTypeDialog extends JDialog {
 
     public FileTypeDialog(String title, String labelName, String bottomText, String selectorText, String[] subOptions) {
         super(App.launcher.getParent(), title, ModalityType.DOCUMENT_MODAL);
-        setSize(400, 175);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -73,13 +74,14 @@ public class FileTypeDialog extends JDialog {
         // Bottom Panel Stuff
         JPanel bottom = new JPanel();
         bottom.setLayout(new FlowLayout());
-        JButton bottomButton = new JButton(bottomText);
+        JButton bottomButton = new PrimaryButton(bottomText);
         bottomButton.addActionListener(e -> close());
         bottom.add(bottomButton);
 
         add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+        WindowUtils.finishForm(this, bottomButton);
 
         addWindowListener(new WindowAdapter() {
             @Override

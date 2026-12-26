@@ -19,11 +19,37 @@ package com.atlauncher.utils;
 
 import java.awt.Dimension;
 import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowEvent;
+
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.KeyStroke;
 
 public class WindowUtils {
 
     private static final int HEIGHT_PADDING = 20;
     private static final int WIDTH_PADDING = 50;
+
+    /**
+     * For small windows with a few fields: Enter presses the main button, Escape closes, and everything has enough space
+     */
+    public static void finishForm(JDialog window, JButton main) {
+        window.getRootPane().setDefaultButton(main);
+        closeOnEscape(window);
+        resizeForContent(window);
+        window.setLocationRelativeTo(window.getParent());
+    }
+
+    /**
+     * Does the same as the button for closing in the title
+     */
+    public static void closeOnEscape(JDialog window) {
+        window.getRootPane().registerKeyboardAction(
+            e -> window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING)),
+            KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+    }
 
     public static void resizeForContent(Window window) {
         resizeForContent(window, true);

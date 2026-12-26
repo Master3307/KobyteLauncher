@@ -98,9 +98,11 @@ import com.atlauncher.data.technic.TechnicModpackSlim;
 import com.atlauncher.data.technic.TechnicSolderModpack;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
 import com.atlauncher.gui.components.JLabelWithHover;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.CurseForgeUpdateManager;
 import com.atlauncher.managers.DialogManager;
+import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
 import com.atlauncher.network.Analytics;
@@ -148,6 +150,8 @@ public class InstanceInstallerDialog extends JDialog {
     private final boolean isUpdate;
     private final PackVersion autoInstallVersion;
     private final Path extractedPath;
+    private boolean isQuiet = false;
+    private boolean isInstalled = false;
 
     public InstanceInstallerDialog(CurseForgeManifest manifest, Path curseExtractedPath) {
         this(manifest, false, false, null, false, curseExtractedPath, App.launcher.getParent(), null);
@@ -231,15 +235,17 @@ public class InstanceInstallerDialog extends JDialog {
         setResizable(false);
         this.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        install = new JButton(
+        install = new PrimaryButton(
             ((isReinstall) ? (isUpdate ? GetText.tr("Update") : GetText.tr("Reinstall")) : GetText.tr("Install")));
 
         // Top Panel Stuff
         JPanel top = new JPanel();
         String packName = Optional.ofNullable(pack).map(Pack::getName).orElse("Pack");
-        top.add(new JLabel(((isReinstall) ? (isUpdate ? GetText.tr("Updating") : GetText.tr("Reinstalling"))
-            : GetText.tr("Installing")) + " " + packName
-            + (isReinstall ? GetText.tr(" (Current Version: {0})", instance.getVersionOfPack()) : "")));
+        // without this, the title of the window already says it
+        if (isReinstall) {
+            top.add(new JLabel((isUpdate ? GetText.tr("Updating") : GetText.tr("Reinstalling")) + " " + packName
+                + GetText.tr(" (Current Version: {0})", instance.getVersionOfPack())));
+        }
 
         // Middle Panel Stuff
         middle = new JPanel();
@@ -401,12 +407,14 @@ public class InstanceInstallerDialog extends JDialog {
             installable.saveMods = !isServer && isReinstall && saveModsCheckbox != null
                 && saveModsCheckbox.isSelected();
 
+            installable.isQuiet = isQuiet;
+
             setVisible(false);
 
             boolean success = installable.startInstall();
+            isInstalled = success;
 
             if (success) {
-                System.gc();
                 dispose();
             }
         });
@@ -419,7 +427,24 @@ public class InstanceInstallerDialog extends JDialog {
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
-        WindowUtils.resizeForContent(this);
+        WindowUtils.finishForm(this, install);
+    }
+
+    /**
+     * Installs it as it is, without this window or a message at the end
+     *
+     * @return whether it worked
+     */
+    public boolean installQuietly() {
+        // like the names of files that exist already
+        String name = nameField.getText();
+        for (int number = 2; InstanceManager.isInstance(nameField.getText()); number++) {
+            nameField.setText(name + " " + number);
+        }
+        isQuiet = true;
+        install.doClick();
+        dispose();
+        return isInstalled;
     }
 
     private void handlePackInstall(Object object) {

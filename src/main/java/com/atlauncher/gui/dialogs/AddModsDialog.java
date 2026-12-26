@@ -1237,52 +1237,73 @@ public final class AddModsDialog extends JDialog {
 
     }
 
+    /**
+     * Asks for the categories in the background, so that the window opens at once
+     */
     private void addCategories() {
         updating = true;
         categoriesComboBox.removeAllItems();
 
         categoriesComboBox.addItem(new ComboItem<>(null, GetText.tr("All Categories")));
 
-        boolean isCurseForge = ((ComboItem<ModPlatform>) hostComboBox.getSelectedItem())
-                .getValue() == ModPlatform.CURSEFORGE;
-
-        if (isCurseForge) {
-            List<CurseForgeCategoryForGame> categories = new ArrayList<>();
-
-            if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Data Packs")) {
-                categories.addAll(CurseForgeApi.getCategoriesForDataPacks());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Resource Packs")) {
-                categories.addAll(CurseForgeApi.getCategoriesForResourcePacks());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Shaders")) {
-                categories.addAll(CurseForgeApi.getCategoriesForShaderPacks());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Worlds")) {
-                categories.addAll(CurseForgeApi.getCategoriesForWorlds());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Plugins")) {
-                categories.addAll(CurseForgeApi.getCategoriesForPlugins());
-            } else {
-                categories.addAll(CurseForgeApi.getCategoriesForMods());
-            }
-
-            categories.forEach(
-                    c -> categoriesComboBox.addItem(new ComboItem<>(String.valueOf(c.id), c.name)));
-        } else {
-            List<ModrinthCategory> categories = new ArrayList<>();
-
-            if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Data Packs")) {
-                categories.addAll(ModrinthApi.getCategoriesForDataPacks());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Resource Packs")) {
-                categories.addAll(ModrinthApi.getCategoriesForResourcePacks());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Shaders")) {
-                categories.addAll(ModrinthApi.getCategoriesForShaders());
-            } else if (((ComboItem<String>) sectionComboBox.getSelectedItem()).getValue().equals("Plugins")) {
-                categories.addAll(ModrinthApi.getCategoriesForPlugins());
-            } else {
-                categories.addAll(ModrinthApi.getCategoriesForMods());
-            }
-
-            categories.forEach(
-                    c -> categoriesComboBox.addItem(new ComboItem<>(c.name, Utils.capitalize(c.name))));
-        }
         updating = false;
+
+        Object host = hostComboBox.getSelectedItem();
+        Object section = sectionComboBox.getSelectedItem();
+        boolean isCurseForge = ((ComboItem<ModPlatform>) host).getValue() == ModPlatform.CURSEFORGE;
+        String sectionName = ((ComboItem<String>) section).getValue();
+        new Thread(() -> {
+            List<ComboItem<String>> categories = isCurseForge
+                ? getCurseForgeCategories(sectionName).stream()
+                    .map(c -> new ComboItem<>(String.valueOf(c.id), c.name)).collect(Collectors.toList())
+                : getModrinthCategories(sectionName).stream()
+                    .map(c -> new ComboItem<>(c.name, Utils.capitalize(c.name))).collect(Collectors.toList());
+            SwingUtilities.invokeLater(() -> {
+                // the user can have chosen something else meanwhile
+                if (host == hostComboBox.getSelectedItem() && section == sectionComboBox.getSelectedItem()) {
+                    categories.forEach(categoriesComboBox::addItem);
+                }
+            });
+        }).start();
+    }
+
+    /**
+     * Asks CurseForge, so not on Swing's thread
+     *
+     * @param section the untranslated name of what is looked for
+     */
+    private static List<CurseForgeCategoryForGame> getCurseForgeCategories(String section) {
+        switch (section) {
+            case "Data Packs":
+                return CurseForgeApi.getCategoriesForDataPacks();
+            case "Resource Packs":
+                return CurseForgeApi.getCategoriesForResourcePacks();
+            case "Shaders":
+                return CurseForgeApi.getCategoriesForShaderPacks();
+            case "Worlds":
+                return CurseForgeApi.getCategoriesForWorlds();
+            case "Plugins":
+                return CurseForgeApi.getCategoriesForPlugins();
+            default:
+                return CurseForgeApi.getCategoriesForMods();
+        }
+    }
+
+    /**
+     * Asks Modrinth, so not on Swing's thread
+     */
+    private static List<ModrinthCategory> getModrinthCategories(String section) {
+        switch (section) {
+            case "Data Packs":
+                return ModrinthApi.getCategoriesForDataPacks();
+            case "Resource Packs":
+                return ModrinthApi.getCategoriesForResourcePacks();
+            case "Shaders":
+                return ModrinthApi.getCategoriesForShaders();
+            case "Plugins":
+                return ModrinthApi.getCategoriesForPlugins();
+            default:
+                return ModrinthApi.getCategoriesForMods();
+        }
     }
 }

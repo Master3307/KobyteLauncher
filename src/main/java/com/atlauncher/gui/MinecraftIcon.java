@@ -40,6 +40,7 @@ import com.atlauncher.network.Download;
  * The icons Minecraft's window had over the years. They are Mojang's, so they aren't part of the launcher: they come
  * from Mojang's server like all files of the game, into the same folder, where the game uses them too.
  */
+@SuppressWarnings("ImmutableEnumChecker") // the pictures come from the internet, so later
 public enum MinecraftIcon implements Icon {
     /**
      * The grass block of the time before 1.0, which isn't among the game's files

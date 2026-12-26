@@ -131,7 +131,6 @@ public abstract class HierarchyPanel extends JPanel implements HierarchyListener
         // Destroy layer so the UI can hurry on
         onDestroy();
         isViewCreated = false;
-        System.gc(); // Run GC to clear out any now stale data
         PerformanceManager.end(className + ":View:Destroy");
     }
 

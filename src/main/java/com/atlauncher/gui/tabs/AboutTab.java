@@ -25,6 +25,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -43,6 +44,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextPane;
+import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.event.HyperlinkEvent;
 
@@ -78,7 +80,6 @@ public class AboutTab extends HierarchyPanel implements Tab {
     public AboutTab() {
         super();
         setLayout(new BoxLayout(this, BoxLayout.LINE_AXIS));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
     }
 
     @Override
@@ -122,10 +123,20 @@ public class AboutTab extends HierarchyPanel implements Tab {
 
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.addTab(GetText.tr("License"), createTextFile("/LICENSE"));
-        tabbedPane.addTab(GetText.tr("Third Party Libraries"), createTextFile("/THIRDPARTYLIBRARIES"));
+        // much longer, so it scrolls by itself in the height that the licence needs
+        JScrollPane libraries = createScrollPane(createTextFile("/THIRDPARTYLIBRARIES"));
+        libraries.setPreferredSize(new Dimension(0, 0));
+        tabbedPane.addTab(GetText.tr("Third Party Libraries"), libraries);
         page.add(tabbedPane);
 
-        add(page);
+        // fills a large window, and scrolls in a small one, so that the texts always have some height
+        JPanel space = new FillingPanel();
+        space.setLayout(new BoxLayout(space, BoxLayout.LINE_AXIS));
+        space.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        space.add(page);
+        JScrollPane scroller = Utils.wrapInVerticalScroller(space, 16);
+        scroller.setBorder(BorderFactory.createEmptyBorder());
+        add(scroller);
     }
 
     /**
@@ -190,7 +201,7 @@ public class AboutTab extends HierarchyPanel implements Tab {
     /**
      * @param path of a text file that comes with the launcher
      */
-    private static JScrollPane createTextFile(String path) {
+    private static JEditorPane createTextFile(String path) {
         JEditorPane pane = createHtmlPane();
         try (BufferedReader reader = new BufferedReader(
             new InputStreamReader(App.class.getResourceAsStream(path), StandardCharsets.UTF_8))) {
@@ -200,10 +211,7 @@ public class AboutTab extends HierarchyPanel implements Tab {
             LogManager.logStackTrace(e);
         }
         pane.setCaretPosition(0);
-
-        JScrollPane scrollPane = createScrollPane(pane);
-        scrollPane.setPreferredSize(new Dimension(0, 220));
-        return scrollPane;
+        return pane;
     }
 
     @Override
@@ -241,5 +249,32 @@ public class AboutTab extends HierarchyPanel implements Tab {
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.addActionListener(e -> OS.openWebBrowser(url));
         return button;
+    }
+
+    private static class FillingPanel extends JPanel implements Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent().getHeight() >= getPreferredSize().height;
+        }
     }
 }

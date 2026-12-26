@@ -49,6 +49,7 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.json.Mod;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.layouts.WrapLayout;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.network.Analytics;
@@ -69,7 +70,7 @@ public final class BrowserDownloadDialog extends JDialog {
 
     private JScrollPane mainScrollPanel = Utils.wrapInVerticalScroller(mainPanel, 16);
     private final JButton openFolderButton = new JButton(GetText.tr("Open Folder"));
-    private final JButton openAllButton = new JButton(GetText.tr("Open All In Browser"));
+    private final JButton openAllButton = new PrimaryButton(GetText.tr("Open All In Browser"));
     private final JButton skipRemainingButton = new JButton(GetText.tr("Skip Remaining"));
     private final JButton cancelInstallButton = new JButton(GetText.tr("Cancel Install"));
 

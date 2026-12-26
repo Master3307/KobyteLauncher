@@ -19,10 +19,6 @@ package com.atlauncher.gui.components;
 
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.RenderingHints;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Locale;
@@ -72,7 +68,8 @@ public class LoaderDropDown extends JComboBox<ComboItem<LoaderType>> {
     }
 
     public static Icon getLogo(LoaderType loader) {
-        return LOGOS.computeIfAbsent(loader, Logo::new);
+        return LOGOS.computeIfAbsent(loader, key -> new ScaledIcon(
+            Utils.getIconImage("/assets/image/loaders/" + key.name().toLowerCase(Locale.ENGLISH) + ".png"), 16));
     }
 
     @Nullable
@@ -124,7 +121,7 @@ public class LoaderDropDown extends JComboBox<ComboItem<LoaderType>> {
         return new Dimension(200, super.getPreferredSize().height);
     }
 
-    private class Renderer extends DefaultListCellRenderer {
+    private static class Renderer extends DefaultListCellRenderer {
         @Override
         public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected,
             boolean cellHasFocus) {
@@ -138,37 +135,6 @@ public class LoaderDropDown extends JComboBox<ComboItem<LoaderType>> {
                     "{0} is a loader for servers that allow you to install and run plugins.<br/>You can't run mods with the {0} loader and can only be used on servers.",
                     loader)).center().build());
             return this;
-        }
-    }
-
-    /**
-     * The files are three times as large, for screens with a high resolution
-     */
-    private static class Logo implements Icon {
-        private static final int SIZE = 16;
-        private final Image image;
-
-        private Logo(LoaderType loader) {
-            image = Utils.getIconImage("/assets/image/loaders/" + loader.name().toLowerCase(Locale.ENGLISH) + ".png")
-                .getImage();
-        }
-
-        @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            g2.drawImage(image, x, y, SIZE, SIZE, null);
-            g2.dispose();
-        }
-
-        @Override
-        public int getIconWidth() {
-            return SIZE;
-        }
-
-        @Override
-        public int getIconHeight() {
-            return SIZE;
         }
     }
 }

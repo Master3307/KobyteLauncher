@@ -17,11 +17,19 @@
  */
 package com.atlauncher.data.multimc;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import com.atlauncher.utils.Utils;
 
 public class MultiMCManifest {
     public List<MultiMCComponent> components = new ArrayList<>();
@@ -33,6 +41,40 @@ public class MultiMCManifest {
      * Set if the files of the game are elsewhere, like in the folder of another launcher
      */
     public transient Path gameFolder;
+    /**
+     * Set if another launcher keeps its own files in the folder of the game
+     */
+    public transient boolean isShared;
+    private static final List<String> FOLDERS_OF_LAUNCHERS = Arrays.asList("assets", "libraries", "versions", "runtime",
+        "launcher", "webcache", "webcache2", "bin", "staging", "update_files", "quickplay", "natives", "logs",
+        "crash-reports");
+    private static final Pattern FILES_OF_GAME = Pattern
+        .compile("(options.*|servers|command_history|hotbar)\\.(txt|dat|nbt)");
+
+    /**
+     * Copies the files of the game. Those of the launcher stay where they are, because some of them are for signing in.
+     */
+    public void copyGame(Path extractedPath, Path target) throws IOException {
+        Path game = getGameFolder(extractedPath);
+        if (!isShared) {
+            Utils.copyDirectory(game.toFile(), target.toFile());
+            return;
+        }
+        try (Stream<Path> files = Files.list(game)) {
+            for (Path file : files.collect(Collectors.toList())) {
+                String name = file.getFileName().toString().toLowerCase(Locale.ENGLISH);
+                boolean isDirectory = Files.isDirectory(file);
+                boolean isGame = isDirectory
+                    ? !FOLDERS_OF_LAUNCHERS.contains(name) && !name.contains("natives") && !name.startsWith(".")
+                    : FILES_OF_GAME.matcher(name).matches();
+                if (isGame && isDirectory) {
+                    Utils.copyDirectory(file.toFile(), target.toFile(), true);
+                } else if (isGame) {
+                    Files.copy(file, target.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
 
     public Path getGameFolder(Path extractedPath) {
         if (gameFolder != null) {

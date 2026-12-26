@@ -166,7 +166,6 @@ public final class LauncherFrame extends JFrame implements RelocalizationListene
         PerformanceManager.start("packsBrowserTab");
         PacksBrowserTab packsBrowserTab = new PacksBrowserTab();
         this.tabs.put(UIConstants.LAUNCHER_CREATE_PACK_TAB, packsBrowserTab);
-        App.launcher.setPacksBrowserPanel(packsBrowserTab);
         PerformanceManager.end("packsBrowserTab");
 
         PerformanceManager.start("instancesTab");

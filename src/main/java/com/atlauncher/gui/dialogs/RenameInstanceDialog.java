@@ -37,11 +37,13 @@ import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.Instance;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.utils.Utils;
+import com.atlauncher.utils.WindowUtils;
 
 public class RenameInstanceDialog extends JDialog {
 
@@ -60,8 +62,6 @@ public class RenameInstanceDialog extends JDialog {
 
         Analytics.sendScreenView("Rename Instance Dialog");
 
-        setSize(320, 150);
-        setLocationRelativeTo(parent);
         setLayout(new BorderLayout());
         setIconImage(Utils.getImage("/assets/image/icon.png"));
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
@@ -78,10 +78,6 @@ public class RenameInstanceDialog extends JDialog {
     }
 
     private void setupComponents() {
-        // Top Panel Stuff
-        JPanel top = new JPanel();
-        top.add(new JLabel(GetText.tr("Renaming Instance")));
-
         // Middle Panel Stuff
         JPanel middle = new JPanel();
         middle.setLayout(new GridBagLayout());
@@ -97,16 +93,18 @@ public class RenameInstanceDialog extends JDialog {
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        instanceName = new JTextField(16);
+        instanceName = new JTextField(28);
         instanceName.setText(this.instance.launcher.name);
         middle.add(instanceName, gbc);
 
         // Bottom Panel Stuff
         JPanel bottom = new JPanel();
         bottom.setLayout(new FlowLayout());
-        JButton saveButton = new JButton(GetText.tr("Save"));
+        JButton saveButton = new PrimaryButton(GetText.tr("Rename"));
         saveButton.addActionListener(e -> {
-            if (InstanceManager.isInstance(instanceName.getText())) {
+            if (instanceName.getText().equals(instance.launcher.name)) {
+                close();
+            } else if (InstanceManager.isInstance(instanceName.getText())) {
                 DialogManager.okDialog().setParent(RenameInstanceDialog.this).setTitle(GetText.tr("Error"))
                         .setContent(
                                 GetText.tr("There is already an instance called {0}.<br/><br/>Rename it and try again.",
@@ -134,10 +132,13 @@ public class RenameInstanceDialog extends JDialog {
             }
         });
         bottom.add(saveButton);
+        JButton cancelButton = new JButton(GetText.tr("Cancel"));
+        cancelButton.addActionListener(e -> close());
+        bottom.add(cancelButton);
 
-        add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+        WindowUtils.finishForm(this, saveButton);
     }
 
     private void close() {

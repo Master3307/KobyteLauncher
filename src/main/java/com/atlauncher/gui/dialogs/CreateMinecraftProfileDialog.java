@@ -37,11 +37,13 @@ import org.mini2Dx.gettext.GetText;
 import com.atlauncher.App;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.UIConstants;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.utils.MojangAPIUtils;
 import com.atlauncher.utils.Utils;
+import com.atlauncher.utils.WindowUtils;
 
 public class CreateMinecraftProfileDialog extends JDialog {
     private final Pattern VALID_PROFILE_NAME = Pattern.compile("[a-zA-Z0-9_]{3,16}");
@@ -61,8 +63,6 @@ public class CreateMinecraftProfileDialog extends JDialog {
 
         Analytics.sendScreenView("Create Minecraft Profile Dialog");
 
-        setSize(320, 150);
-        setLocationRelativeTo(parent);
         setLayout(new BorderLayout());
         setIconImage(Utils.getImage("/assets/image/icon.png"));
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
@@ -79,10 +79,6 @@ public class CreateMinecraftProfileDialog extends JDialog {
     }
 
     private void setupComponents() {
-        // Top Panel Stuff
-        JPanel top = new JPanel();
-        top.add(new JLabel(GetText.tr("Create Minecraft Profile")));
-
         // Middle Panel Stuff
         JPanel middle = new JPanel();
         middle.setLayout(new GridBagLayout());
@@ -98,14 +94,14 @@ public class CreateMinecraftProfileDialog extends JDialog {
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        profileName = new JTextField(16);
+        profileName = new JTextField(28);
         profileName.setText("");
         middle.add(profileName, gbc);
 
         // Bottom Panel Stuff
         JPanel bottom = new JPanel();
         bottom.setLayout(new FlowLayout());
-        JButton createButton = new JButton(GetText.tr("Create"));
+        JButton createButton = new PrimaryButton(GetText.tr("Create"));
         createButton.addActionListener(e -> {
             ProgressDialog<Boolean> progressDialog = new ProgressDialog<>(GetText.tr("Creating Minecraft Profile"), 0,
                 GetText.tr("Creating Minecraft Profile"));
@@ -156,9 +152,9 @@ public class CreateMinecraftProfileDialog extends JDialog {
         });
         bottom.add(createButton);
 
-        add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+        WindowUtils.finishForm(this, createButton);
     }
 
     private void close() {

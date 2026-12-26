@@ -59,13 +59,14 @@ public class Constants {
     public static final String LAUNCHER_ID = "KobyteLauncher";
     public static final String LAUNCHER_WEBSITE = "https://github.com/Master3307/KobyteLauncher";
     public static final String LAUNCHER_HOMEPAGE = "https://kobyte.master3307.org";
+    public static final String DONATION_URL = "https://ko-fi.com/master3307";
     public static final String LAUNCHER_DOWNLOADS_URL = LAUNCHER_HOMEPAGE + "/download";
     public static final String LAUNCHER_SUPPORT_URL = LAUNCHER_WEBSITE + "/blob/master/SUPPORT.md";
     public static final String DEFAULT_THEME_CLASS = "com.atlauncher.themes.Dark";
     // our own server with the releases, there are no updates while the key below is empty
     public static final String UPDATE_SERVER = "https://kobyte.master3307.org";
     // the key that scripts/release.mjs prints, so only releases signed by us are installed
-    public static final String UPDATE_PUBLIC_KEY = "";
+    public static final String UPDATE_PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVcLWaSlCcEyVVNBMopFVvClUMVUtYGhDe8wziKO2IfmhXcLbfUhX9ucB3nqjORQA09hrMUAogn1jI1Ec2/PYwA==";
     // where crash reports go, for users who turn them on; while empty, nothing is sent and the setting is greyed out
     public static final String SENTRY_DSN = "https://launcher@kobyte.master3307.org/crash/1";
 
@@ -189,6 +190,10 @@ public class Constants {
     public static final String LEGACY_JAVA_FIXER_MD5 = "12c337cb2445b56b097e7c25a5642710";
     public static final String[] DATE_FORMATS = { "dd/MM/yyyy", "MM/dd/yyyy", "yyyy/MM/dd", "dd MMMM yyyy",
         "dd-MM-yyyy", "MM-dd-yyyy", "yyyy-MM-dd" };
+    /**
+     * Explains every letter of a date format
+     */
+    public static final String DATE_FORMAT_PAGE = "https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html";
     // instance name, pack name, pack version, minecraft version
     public static final String[] INSTANCE_TITLE_FORMATS = { "%1$s (%2$s %3$s)", "%1$s", "%1$s (%4$s)", "%1$s (%3$s)" };
 

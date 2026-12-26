@@ -386,7 +386,7 @@ public class SkinModel {
     }
 
     private static int shade(int colour, double light) {
-        return colour & 0xFF000000 | (int) ((colour >> 16 & 255) * light) << 16
+        return (colour & 0xFF000000) | (int) ((colour >> 16 & 255) * light) << 16
             | (int) ((colour >> 8 & 255) * light) << 8 | (int) ((colour & 255) * light);
     }
 

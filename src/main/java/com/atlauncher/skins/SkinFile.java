@@ -190,6 +190,7 @@ public final class SkinFile {
      * What skins.json in the file has in it
      */
     private static class Index {
+        @SuppressWarnings("UnusedVariable") // for later launchers, written into the file
         int format = 1;
         List<Entry> skins = new ArrayList<>();
     }

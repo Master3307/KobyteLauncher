@@ -41,7 +41,8 @@ public class TechnicApi {
     }
 
     public static TechnicSearchResults searchModpacks(String query) {
-        return NetworkClient.getCached(String.format("%s/search?q=%s&build=%s", Constants.TECHNIC_API_URL, query,
+        return NetworkClient.getCached(String.format("%s/search?q=%s&build=%s", Constants.TECHNIC_API_URL,
+                Utils.encodeQuery(query),
                 Constants.LAUNCHER_ID.toLowerCase(Locale.ENGLISH)), TechnicSearchResults.class,
                 new CacheControl.Builder().maxStale(10, TimeUnit.MINUTES).build());
     }

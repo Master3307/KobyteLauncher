@@ -54,10 +54,7 @@ public class ServersTab extends HierarchyPanel implements Tab {
 
     private final NilCard nilCard = new NilCard(
             getNilMessage(),
-            new NilCard.Action[] {
-                    NilCard.Action.createCreateServerAction(),
-                    NilCard.Action.createDownloadServerAction()
-            });
+            new NilCard.Action[] { NilCard.Action.createAddAction() });
 
     private IServersTabViewModel viewModel;
 
@@ -70,9 +67,7 @@ public class ServersTab extends HierarchyPanel implements Tab {
         JPanel topPanel = new JPanel();
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.X_AXIS));
         topPanel.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        topPanel.add(NilCard.Action.createCreateServerAction().toButton());
-        topPanel.add(Box.createHorizontalStrut(6));
-        topPanel.add(NilCard.Action.createDownloadServerAction().toButton());
+        topPanel.add(NilCard.Action.createAddAction().toButton());
         topPanel.add(Box.createHorizontalGlue());
 
         searchBox = new JTextField(16);
@@ -146,7 +141,7 @@ public class ServersTab extends HierarchyPanel implements Tab {
 
     private static String getNilMessage() {
         return new HTMLBuilder()
-                .text(GetText.tr("There are no servers to display.<br/><br/>Install one from the Packs tab."))
+                .text(GetText.tr("There are no servers yet."))
                 .build();
     }
 

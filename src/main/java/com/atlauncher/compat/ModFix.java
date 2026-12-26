@@ -37,6 +37,7 @@ import com.atlauncher.data.Type;
 import com.atlauncher.data.modrinth.ModrinthDependencyType;
 import com.atlauncher.data.modrinth.ModrinthDownloadMetadata;
 import com.atlauncher.data.modrinth.ModrinthProject;
+import com.atlauncher.data.modrinth.ModrinthChannel;
 import com.atlauncher.data.modrinth.ModrinthVersion;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.security.ModScanner;
@@ -164,8 +165,8 @@ public final class ModFix {
 
         // releases first, then betas, the newest first in both
         List<ModrinthVersion> sorted = versions.stream()
-            .sorted(Comparator.comparing((ModrinthVersion version) -> version.versionType == null ? 0
-                : version.versionType.ordinal()).thenComparing(ModUpdates::date, Comparator.reverseOrder()))
+            .sorted(Comparator.comparing((ModrinthVersion version) -> version.versionType == null
+                ? ModrinthChannel.RELEASE : version.versionType).thenComparing(ModUpdates::date, Comparator.reverseOrder()))
             .limit(MAX_TRIES).collect(Collectors.toList());
         for (ModrinthVersion version : sorted) {
             List<JarMod> contents = ModUpdates.readRemote(target, version);

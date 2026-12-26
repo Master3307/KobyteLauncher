@@ -18,6 +18,7 @@
 package com.atlauncher.gui.card;
 
 import java.awt.Cursor;
+import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -27,6 +28,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.UIManager;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -132,16 +134,27 @@ public class ServerCard extends CollapsiblePanel {
         (OS.isMac() ? this.launchWithGui : this.launchButton)
             .putClientProperty(FlatClientProperties.STYLE_CLASS, PrimaryButton.STYLE_CLASS);
 
-        JScrollPane text = new JScrollPane(descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        fillBody(this.image, text, buttons(this.launchButton, this.launchWithGui, this.editButton, this.addButton,
-            this.backupButton), this.deleteButton, this.getHelpButton, this.checkButton, this.openButton);
-        setIcons();
+        arrange();
 
         setupButtonPopupMenus();
 
         this.addActionListeners();
         this.addMouseListeners();
+    }
+
+    @Override
+    protected void arrange() {
+        setIcons();
+        JScrollPane text = new JScrollPane(descArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        if (UIManager.getBoolean("Launcher.originalLayout")) {
+            fillBody(this.image, text, buttons(FlowLayout.CENTER, this.launchButton, this.launchWithGui, lineBreak(),
+                this.addButton, this.editButton, this.backupButton, this.deleteButton, this.getHelpButton,
+                this.checkButton, this.openButton));
+            return;
+        }
+        fillBody(this.image, text, buttons(this.launchButton, this.launchWithGui, this.editButton, this.addButton,
+            this.backupButton), this.deleteButton, this.getHelpButton, this.checkButton, this.openButton);
     }
 
     private void addActionListeners() {

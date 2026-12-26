@@ -21,6 +21,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +54,13 @@ public final class OtherLaunchers {
                 found.put(name, packs);
             }
         });
+        List<FoundPack> minecraft = new ArrayList<>();
+        for (Path folder : getMinecraftFolders()) {
+            minecraft.addAll(FoundPack.readMinecraft(folder));
+        }
+        if (!minecraft.isEmpty()) {
+            found.put("Minecraft Launcher", minecraft);
+        }
         return found;
     }
 
@@ -68,8 +77,10 @@ public final class OtherLaunchers {
             data.add(home.resolve("Library/Application Support"));
         } else {
             data.add(home.resolve(".local/share"));
+            data.add(home.resolve(".config"));
             for (String id : new String[] { "org.prismlauncher.PrismLauncher", "com.atlauncher.ATLauncher",
-                "com.modrinth.ModrinthApp", "io.gdevs.GDLauncher" }) {
+                "com.modrinth.ModrinthApp", "io.gdevs.GDLauncher", "org.polymc.PolyMC",
+                "org.fn2006.PollyMC" }) {
                 data.add(home.resolve(".var/app").resolve(id).resolve("data"));
             }
         }
@@ -79,16 +90,43 @@ public final class OtherLaunchers {
             add(folders, "Prism Launcher", folder.resolve("PrismLauncher/instances"));
             add(folders, "MultiMC", folder.resolve("multimc/instances"));
             add(folders, "PolyMC", folder.resolve("PolyMC/instances"));
+            add(folders, "PollyMC", folder.resolve("PollyMC/instances"));
+            add(folders, "ElyPrism", folder.resolve("ElyPrismLauncher/instances"));
+            add(folders, "Freesm Launcher", folder.resolve("FreesmLauncher/instances"));
             add(folders, "ATLauncher", folder.resolve("atlauncher/instances"));
             add(folders, "Modrinth App", folder.resolve("ModrinthApp/profiles"));
+            add(folders, "Modrinth App", folder.resolve("com.modrinth.theseus/profiles"));
             add(folders, "GDLauncher", folder.resolve("gdlauncher_carbon/data/instances"));
+            add(folders, "GDLauncher", folder.resolve("gdlauncher_next/instances"));
+            add(folders, "FTB App", folder.resolve(".ftba/instances"));
+            add(folders, "Technic", folder.resolve(".technic/modpacks"));
+            add(folders, "Technic", folder.resolve("technic/modpacks"));
         }
+        // these have their folder directly in the home folder, on some systems at least
+        add(folders, "FTB App", home.resolve(".ftba/instances"));
+        add(folders, "Technic", home.resolve(".technic/modpacks"));
+        add(folders, "X Minecraft Launcher", home.resolve(".minecraftx/instances"));
         // the Flatpak has no folder of its own name in its data
-        add(folders, "ATLauncher", home.resolve(".var/app/com.atlauncher.ATLauncher/data/instances"));
+        add(folders, "ATLauncher (Flatpak)", home.resolve(".var/app/com.atlauncher.ATLauncher/data/instances"));
         add(folders, "ATLauncher", home.resolve("AppData/Roaming/ATLauncher/instances"));
         add(folders, "CurseForge", home.resolve("curseforge/minecraft/Instances"));
         add(folders, "CurseForge", home.resolve("Documents/curseforge/minecraft/Instances"));
         return folders;
+    }
+
+    /**
+     * Where Minecraft's own launcher keeps everything. HMCL, SKlauncher and others use the same folder.
+     */
+    private static List<Path> getMinecraftFolders() {
+        Path home = Paths.get(System.getProperty("user.home"));
+        if (OS.isWindows()) {
+            return Collections.singletonList(System.getenv("APPDATA") == null
+                ? home.resolve("AppData/Roaming/.minecraft") : Paths.get(System.getenv("APPDATA"), ".minecraft"));
+        } else if (OS.isMac()) {
+            return Collections.singletonList(home.resolve("Library/Application Support/minecraft"));
+        }
+        return Arrays.asList(home.resolve(".minecraft"),
+            home.resolve(".var/app/com.mojang.Minecraft/.minecraft"));
     }
 
     private static void add(Map<String, List<Path>> folders, String launcher, Path folder) {

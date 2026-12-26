@@ -234,7 +234,7 @@ public final class ModScanner {
             return new ArrayList<>();
         }
         return scan(instanceOrServer).stream()
-            .filter(result -> result.isBlocked() || App.settings.scanModsOnLaunch && result.isDangerous())
+            .filter(result -> result.isBlocked() || (App.settings.scanModsOnLaunch && result.isDangerous()))
             .collect(Collectors.toList());
     }
 

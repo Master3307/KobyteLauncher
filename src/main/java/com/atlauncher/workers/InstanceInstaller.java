@@ -3202,11 +3202,9 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             smallPool.downloadAll();
         } else if (multiMCManifest != null) {
             fireSubProgressUnknown();
-            Path minecraftFolder = multiMCManifest.getGameFolder(multiMCExtractedPath);
 
             fireTask(GetText.tr("Copying minecraft folder"));
-            Utils.copyDirectory(minecraftFolder.toFile(), this.root.toFile(),
-                    false);
+            multiMCManifest.copyGame(multiMCExtractedPath, this.root);
         } else if (technicModpack != null) {
             if (technicModpackExtractedPath != null) {
                 fireSubProgressUnknown();

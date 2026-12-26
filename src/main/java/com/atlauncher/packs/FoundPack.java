@@ -23,6 +23,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +40,7 @@ import com.atlauncher.Gsons;
 import com.atlauncher.data.multimc.MultiMCComponent;
 import com.atlauncher.data.multimc.MultiMCInstanceConfig;
 import com.atlauncher.data.multimc.MultiMCManifest;
+import com.atlauncher.managers.LogManager;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -52,6 +54,13 @@ public class FoundPack {
         .compile("Loading Minecraft (\\S+) with (Fabric|Quilt) Loader (\\S+)");
     private static final Pattern FORGE = Pattern.compile("--fml\\.(neoForge|forge)Version, ([^,\\]\\s]+)");
     private static final Pattern FORGE_MINECRAFT = Pattern.compile("--fml\\.mcVersion, ([^,\\]\\s]+)");
+    /**
+     * What installers of loaders call their versions, like "fabric-loader-0.15.11-1.20.1", "neoforge-21.1.90",
+     * "1.20.1-forge-47.2.0" or "1.7.10-Forge10.13.4.1614-1.7.10"
+     */
+    private static final Pattern FABRIC_VERSION = Pattern.compile("(fabric|quilt)-loader-(.+?)-(\\d.*)");
+    private static final Pattern NEOFORGE_VERSION = Pattern.compile("neoforge-(.+)");
+    private static final Pattern FORGE_VERSION = Pattern.compile("(?i)(.+?)-forge-?(?:\\1-)?([\\d.]+).*");
     private static final Pattern OLD_FORGE = Pattern
         .compile("Forge Mod Loader version (\\S+) for Minecraft (\\S+) loading");
     /**
@@ -87,6 +96,10 @@ public class FoundPack {
      * Has an mmc-pack.json, so it can say more than this class knows
      */
     public boolean isMultiMC;
+    /**
+     * The launcher has its own files in the game's folder too, even those for signing in
+     */
+    public boolean isShared;
 
     /**
      * @return null if this isn't an instance, or nothing says which Minecraft it needs
@@ -98,7 +111,8 @@ public class FoundPack {
         pack.gameFolder = Stream.of(".minecraft", "minecraft", "instance").map(folder::resolve)
             .filter(Files::isDirectory).findFirst().orElse(folder);
         try {
-            if (pack.readMultiMC(folder) || pack.readCurseForge(folder) || pack.readATLauncher(folder)
+            if (pack.readMultiMC(folder) || pack.readCurseForge(folder) || pack.readInstanceJson(folder)
+                || pack.readModrinth(folder) || pack.readOldGDLauncher(folder) || pack.readTechnic(folder)
                 || pack.readLog(pack.gameFolder.resolve("logs"))) {
                 return pack;
             }
@@ -155,13 +169,230 @@ public class FoundPack {
     }
 
     /**
-     * What ATLauncher and we write
+     * Several launchers write a file with this name, each in its own way
      */
-    private boolean readATLauncher(Path folder) throws IOException {
+    private boolean readInstanceJson(Path folder) throws IOException {
         JsonObject json = readJson(folder.resolve("instance.json"));
-        if (json == null || !json.has("launcher") || !json.get("launcher").isJsonObject()) {
+        if (json == null) {
             return false;
         }
+        if (json.has("game_configuration")) {
+            return readGDLauncher(json);
+        }
+        if (json.has("runtime")) {
+            return readXMCL(json);
+        }
+        if (json.has("mcVersion")) {
+            // the FTB App
+            name = getText(json, "name", name);
+            minecraft = getText(json, "mcVersion", null);
+            readVersion(getText(json, "modLoader", ""));
+            return minecraft != null;
+        }
+        return json.has("launcher") && json.get("launcher").isJsonObject() && readATLauncher(json);
+    }
+
+    /**
+     * GDLauncher Carbon's instance.json
+     */
+    private boolean readGDLauncher(JsonObject json) {
+        name = getText(json, "name", name);
+        JsonElement version = json.getAsJsonObject("game_configuration").get("version");
+        if (version == null || !version.isJsonObject()) {
+            return false;
+        }
+        minecraft = getText(version.getAsJsonObject(), "release", null);
+        JsonElement loaders = version.getAsJsonObject().get("modloaders");
+        if (loaders != null && loaders.getAsJsonArray().size() > 0) {
+            JsonObject first = loaders.getAsJsonArray().get(0).getAsJsonObject();
+            // Forge's has Minecraft in front of it
+            setLoader(getText(first, "type", ""), getText(first, "version", "").replace(minecraft + "-", ""));
+        }
+        return minecraft != null;
+    }
+
+    /**
+     * X Minecraft Launcher's instance.json, which has a field for each loader
+     */
+    private boolean readXMCL(JsonObject json) {
+        name = getText(json, "name", name);
+        JsonObject runtime = json.getAsJsonObject("runtime");
+        minecraft = getText(runtime, "minecraft", null);
+        String[][] loaders = { { "forge", "forge" }, { "neoForged", "neoforge" }, { "fabricLoader", "fabric" },
+            { "quiltLoader", "quilt" } };
+        for (String[] each : loaders) {
+            String version = getText(runtime, each[0], "");
+            if (!version.isEmpty()) {
+                setLoader(each[1], version);
+            }
+        }
+        return minecraft != null && !minecraft.isEmpty();
+    }
+
+    /**
+     * The Modrinth App wrote this until 2024. Now it has a database, so that only the log helps.
+     */
+    private boolean readModrinth(Path folder) throws IOException {
+        JsonObject json = readJson(folder.resolve("profile.json"));
+        if (json == null || !json.has("metadata")) {
+            return false;
+        }
+        JsonObject metadata = json.getAsJsonObject("metadata");
+        name = getText(metadata, "name", name);
+        minecraft = getText(metadata, "game_version", null);
+        JsonElement version = metadata.get("loader_version");
+        if (version != null && version.isJsonObject()) {
+            setLoader(getText(metadata, "loader", ""), getText(version.getAsJsonObject(), "id", null));
+        }
+        return minecraft != null;
+    }
+
+    /**
+     * The config.json of GDLauncher before Carbon
+     */
+    private boolean readOldGDLauncher(Path folder) throws IOException {
+        JsonObject json = readJson(folder.resolve("config.json"));
+        if (json == null || !json.has("loader") || !json.get("loader").isJsonObject()) {
+            return false;
+        }
+        JsonObject loader = json.getAsJsonObject("loader");
+        minecraft = getText(loader, "mcVersion", null);
+        setLoader(getText(loader, "loaderType", ""), getText(loader, "loaderVersion", "").replace(minecraft + "-", ""));
+        return minecraft != null;
+    }
+
+    private boolean readTechnic(Path folder) throws IOException {
+        JsonObject json = readJson(folder.resolve("bin/version.json"));
+        return json != null && readVersion(json);
+    }
+
+    /**
+     * @param json Minecraft's own file about a version, which the installers of loaders write too
+     */
+    private boolean readVersion(JsonObject json) {
+        String id = getText(json, "id", "");
+        minecraft = getText(json, "inheritsFrom", null);
+        JsonElement patches = json.get("patches");
+        if (patches != null && patches.isJsonArray()) {
+            // HMCL has everything in one file, and notes here what it is made of
+            for (JsonElement patch : patches.getAsJsonArray()) {
+                String part = getText(patch.getAsJsonObject(), "id", "");
+                String version = getText(patch.getAsJsonObject(), "version", null);
+                if ("game".equals(part)) {
+                    minecraft = version;
+                } else {
+                    setLoader(part, version);
+                }
+            }
+        }
+        if (loader == null) {
+            readVersion(id);
+        }
+        if (minecraft == null) {
+            minecraft = id;
+        }
+        return !minecraft.isEmpty();
+    }
+
+    /**
+     * Loaders have their version in the name of the one they add, like fabric-loader-0.16.9-1.21.1
+     */
+    private void readVersion(String id) {
+        Matcher fabric = FABRIC_VERSION.matcher(id);
+        Matcher neoForge = NEOFORGE_VERSION.matcher(id);
+        Matcher forge = FORGE_VERSION.matcher(id);
+        if (fabric.matches()) {
+            setLoader(fabric.group(1), fabric.group(2));
+            minecraft = minecraft == null ? fabric.group(3) : minecraft;
+        } else if (neoForge.matches()) {
+            setLoader("neoforge", neoForge.group(1));
+        } else if (forge.matches()) {
+            setLoader("forge", forge.group(2));
+            minecraft = minecraft == null ? forge.group(1) : minecraft;
+        }
+    }
+
+    /**
+     * Minecraft's own launcher has no folders for instances, but profiles, which mostly share one folder. Others like
+     * HMCL use the same folder, but keep the game's files beside each version.
+     *
+     * @param root the folder ".minecraft"
+     */
+    static List<FoundPack> readMinecraft(Path root) {
+        List<FoundPack> packs = new ArrayList<>();
+        Path versions = root.resolve("versions");
+        for (String file : new String[] { "launcher_profiles.json", "launcher_profiles_microsoft_store.json" }) {
+            try {
+                JsonObject json = readJson(root.resolve(file));
+                if (json != null && json.has("profiles")) {
+                    for (Map.Entry<String, JsonElement> profile : json.getAsJsonObject("profiles").entrySet()) {
+                        packs.add(readProfile(root, versions, profile.getValue().getAsJsonObject()));
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                LogManager.warn("Could not read " + root.resolve(file));
+            }
+        }
+        try (Stream<Path> folders = Files.list(versions)) {
+            folders.filter(Files::isDirectory).sorted().forEach(folder -> {
+                FoundPack pack = new FoundPack();
+                pack.name = folder.getFileName().toString();
+                pack.gameFolder = folder;
+                packs.add(pack.isIn(versions, pack.name) ? pack : null);
+            });
+        } catch (IOException e) {
+            // it never downloaded a version
+        }
+        return packs.stream().filter(pack -> pack != null && pack.wasPlayed()).collect(Collectors.toList());
+    }
+
+    /**
+     * One profile of Minecraft's own launcher
+     */
+    private static FoundPack readProfile(Path root, Path versions, JsonObject profile) throws IOException {
+        FoundPack pack = new FoundPack();
+        String version = getText(profile, "lastVersionId", "");
+        pack.name = getText(profile, "name", "");
+        if (version.startsWith("latest-")) {
+            pack.name = pack.name.isEmpty() ? "Latest " + ("latest-release".equals(version) ? "Release" : "Snapshot")
+                : pack.name;
+            JsonObject manifest = readJson(versions.resolve("version_manifest_v2.json"));
+            version = manifest == null ? ""
+                : getText(manifest.getAsJsonObject("latest"), version.substring("latest-".length()), "");
+        }
+        pack.name = pack.name.isEmpty() ? version : pack.name;
+        pack.gameFolder = root.resolve(getText(profile, "gameDir", ""));
+        return pack.isIn(versions, version) ? pack : null;
+    }
+
+    /**
+     * Reads which Minecraft and loader a version is
+     */
+    private boolean isIn(Path versions, String version) {
+        folder = gameFolder;
+        isShared = true;
+        try {
+            JsonObject json = version.isEmpty() ? null : readJson(versions.resolve(version).resolve(version + ".json"));
+            if (json != null) {
+                return readVersion(json);
+            }
+            // not downloaded yet
+            readVersion(version);
+            minecraft = minecraft == null ? version : minecraft;
+            return !version.isEmpty() && Files.isDirectory(gameFolder);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    private boolean wasPlayed() {
+        return Stream.of("saves", "mods", "options.txt").anyMatch(file -> Files.exists(gameFolder.resolve(file)));
+    }
+
+    /**
+     * What ATLauncher and we write
+     */
+    private boolean readATLauncher(JsonObject json) {
         JsonObject launcher = json.getAsJsonObject("launcher");
         name = getText(launcher, "name", name);
         minecraft = getText(json, "id", null);
@@ -219,6 +450,7 @@ public class FoundPack {
         MultiMCManifest manifest = new MultiMCManifest();
         manifest.formatVersion = 1;
         manifest.gameFolder = gameFolder;
+        manifest.isShared = isShared;
         manifest.components.add(createComponent("net.minecraft", minecraft));
         if (loader != null) {
             manifest.components.add(createComponent(LOADERS.get(loader), loaderVersion));
@@ -237,11 +469,11 @@ public class FoundPack {
     }
 
     /**
-     * Like "Minecraft 1.20.1, Fabric", for a list
+     * @return like "NeoForge", or an empty text for none
      */
-    public String getVersions() {
-        return "Minecraft " + minecraft + (loader == null ? "" : ", " + ("neoforge".equals(loader) ? "NeoForge"
-            : Character.toUpperCase(loader.charAt(0)) + loader.substring(1)));
+    public String getLoaderName() {
+        return loader == null ? "" : "neoforge".equals(loader) ? "NeoForge"
+            : Character.toUpperCase(loader.charAt(0)) + loader.substring(1);
     }
 
     private static JsonObject readJson(Path file) throws IOException {

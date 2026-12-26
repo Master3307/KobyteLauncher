@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
@@ -69,14 +68,9 @@ class SeenSkinsDialog extends JDialog {
     private final Map<Seen, BufferedImage> pictures = new HashMap<>();
     private final Set<Seen> asked = new HashSet<>();
     /**
-     * One picture after the other, and only those that were scrolled to
+     * Only draws those that were scrolled to
      */
-    private final ExecutorService drawer = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "seen-skins");
-        thread.setDaemon(true);
-        thread.setPriority(Thread.MIN_PRIORITY);
-        return thread;
-    });
+    private final ExecutorService drawer = SkinsTab.createDrawer("seen-skins");
     private List<Seen> chosen = Collections.emptyList();
 
     SeenSkinsDialog(Window parent, List<Seen> skins) {

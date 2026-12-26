@@ -203,6 +203,13 @@ public class ATLauncherLaf extends FlatLaf {
                 defaults.getColor("Panel.foreground"), defaults.getColor("Panel.background"), 0.5f)));
         }
 
+        // The check mark of a box that can't be changed looks like none in many themes.
+        Color box = defaults.getColor("CheckBox.icon.disabledBackground");
+        if (contrast(defaults.getColor("CheckBox.icon.disabledCheckmarkColor"), box) < 3) {
+            defaults.put("CheckBox.icon.disabledCheckmarkColor", new ColorUIResource(ColorFunctions.mix(
+                defaults.getColor("Panel.foreground"), box, 0.75f)));
+        }
+
         return defaults;
     }
 

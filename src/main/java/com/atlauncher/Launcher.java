@@ -35,7 +35,6 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.data.Instance;
 import com.atlauncher.gui.dialogs.ProgressDialog;
-import com.atlauncher.gui.tabs.PacksBrowserTab;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.CurseForgeUpdateManager;
@@ -62,7 +61,6 @@ public class Launcher {
 
     // UI things
     private JFrame parent; // Parent JFrame of the actual Launcher
-    private PacksBrowserTab packsBrowserPanel; // The packs browser panel
 
     // Update thread
     private Thread updateThread;
@@ -106,7 +104,6 @@ public class Launcher {
 
         checkForExternalPackUpdates();
 
-        System.gc();
         PerformanceManager.end();
     }
 
@@ -118,7 +115,11 @@ public class Launcher {
         try {
             this.latestUpdate = LauncherUpdate.getLatest();
             return Constants.VERSION.needsUpdate(this.latestUpdate.getVersion());
-        } catch (IOException | GeneralSecurityException | RuntimeException e) {
+        } catch (IOException e) {
+            // no internet, or no release yet
+            LogManager.info("Could not check for a launcher update: " + e.getMessage());
+            return false;
+        } catch (GeneralSecurityException | RuntimeException e) {
             LogManager.logStackTrace("Exception when checking for a launcher update!", e);
             return false;
         }
@@ -298,15 +299,6 @@ public class Launcher {
      */
     public Window getParent() {
         return this.parent;
-    }
-
-    /**
-     * Sets the panel used for the Packs Browser
-     *
-     * @param packsBrowserPanel Packs Browser Panel
-     */
-    public void setPacksBrowserPanel(PacksBrowserTab packsBrowserPanel) {
-        this.packsBrowserPanel = packsBrowserPanel;
     }
 
     public void showKillMinecraft(Process minecraft) {

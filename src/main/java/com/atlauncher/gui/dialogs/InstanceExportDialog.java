@@ -21,7 +21,6 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -40,7 +39,6 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -54,6 +52,7 @@ import com.atlauncher.data.InstanceExportFormat;
 import com.atlauncher.data.MicrosoftAccount;
 import com.atlauncher.gui.components.JLabelWithHover;
 import com.atlauncher.gui.components.PrimaryButton;
+import com.atlauncher.gui.components.SettingsForm;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.utils.ComboItem;
@@ -66,7 +65,7 @@ public class InstanceExportDialog extends JDialog {
     private final Instance instance;
     private final List<String> overrides = new ArrayList<>();
 
-    private final JPanel topPanel = new JPanel();
+    private final SettingsForm form = new SettingsForm();
     private final JPanel bottomPanel = new JPanel();
 
     final ImageIcon HELP_ICON = Utils.getIconImage(App.THEME.getIconPath("question"));
@@ -88,6 +87,7 @@ public class InstanceExportDialog extends JDialog {
         });
 
         WindowUtils.resizeForContent(this);
+        setLocationRelativeTo(getParent());
     }
 
     private void setupComponents() {
@@ -96,7 +96,7 @@ public class InstanceExportDialog extends JDialog {
         setResizable(true);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        topPanel.setLayout(new GridBagLayout());
+        form.section(GetText.tr("Pack"));
 
         // Name
         gbc.gridx = 0;
@@ -106,14 +106,14 @@ public class InstanceExportDialog extends JDialog {
 
         JLabelWithHover nameLabel = new JLabelWithHover(GetText.tr("Name") + ":", HELP_ICON,
             GetText.tr("The name of the instance"));
-        topPanel.add(nameLabel, gbc);
+        form.addPart(nameLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LABEL_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
         final JTextField name = new JTextField(30);
         name.setText(Optional.ofNullable(instance.launcher.lastExportName).orElse(instance.launcher.name));
-        topPanel.add(name, gbc);
+        form.addPart(name, gbc);
 
         // Version
         gbc.gridx = 0;
@@ -123,14 +123,14 @@ public class InstanceExportDialog extends JDialog {
 
         JLabelWithHover versionLabel = new JLabelWithHover(GetText.tr("Version") + ":", HELP_ICON,
             GetText.tr("The version of this instance"));
-        topPanel.add(versionLabel, gbc);
+        form.addPart(versionLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LABEL_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
         final JTextField version = new JTextField(30);
         version.setText(Optional.ofNullable(instance.launcher.lastExportVersion).orElse(instance.launcher.version));
-        topPanel.add(version, gbc);
+        form.addPart(version, gbc);
 
         // Author
         gbc.gridx = 0;
@@ -140,7 +140,7 @@ public class InstanceExportDialog extends JDialog {
 
         JLabelWithHover authorLabel = new JLabelWithHover(GetText.tr("Author") + ":", HELP_ICON,
             GetText.tr("Your name"));
-        topPanel.add(authorLabel, gbc);
+        form.addPart(authorLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LABEL_INSETS;
@@ -149,7 +149,7 @@ public class InstanceExportDialog extends JDialog {
         final MicrosoftAccount selectedAccount = AccountManager.getSelectedAccount();
         author.setText(Optional.ofNullable(instance.launcher.lastExportAuthor)
             .orElse(selectedAccount == null ? "" : selectedAccount.minecraftUsername));
-        topPanel.add(author, gbc);
+        form.addPart(author, gbc);
 
         // Format
         gbc.gridx = 0;
@@ -159,7 +159,7 @@ public class InstanceExportDialog extends JDialog {
 
         JLabelWithHover formatLabel = new JLabelWithHover(GetText.tr("Format") + ":", HELP_ICON,
             GetText.tr("Which format to export this instance as"));
-        topPanel.add(formatLabel, gbc);
+        form.addPart(formatLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LABEL_INSETS;
@@ -172,7 +172,7 @@ public class InstanceExportDialog extends JDialog {
                 format.addItem(new ComboItem<>(choice, choice.getName()));
             }
         }
-        topPanel.add(format, gbc);
+        form.addPart(format, gbc);
 
         for (int i = 0; i < format.getItemCount(); i++) {
             ComboItem<InstanceExportFormat> item = format.getItemAt(i);
@@ -183,13 +183,12 @@ public class InstanceExportDialog extends JDialog {
             }
         }
 
-        gbc.gridy++;
-        JLabel formatDescription = new JLabel();
-        ActionListener showDescription = e -> formatDescription.setText(
+        ActionListener showDescription = e -> formatLabel.setToolTipText(
             ((ComboItem<InstanceExportFormat>) format.getSelectedItem()).getValue().getDescription());
         format.addActionListener(showDescription);
         showDescription.actionPerformed(null);
-        topPanel.add(formatDescription, gbc);
+
+        form.section(GetText.tr("Files"));
 
         // Export File
         gbc.gridx = 0;
@@ -199,7 +198,7 @@ public class InstanceExportDialog extends JDialog {
         gbc.anchor = GridBagConstraints.BELOW_BASELINE_TRAILING;
         JLabelWithHover saveToLabel = new JLabelWithHover(GetText.tr("Save To") + ":", HELP_ICON,
             GetText.tr("Select the folder you wish to export the instance to"));
-        topPanel.add(saveToLabel, gbc);
+        form.addPart(saveToLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LABEL_INSETS;
@@ -244,7 +243,7 @@ public class InstanceExportDialog extends JDialog {
         saveToPanel.add(Box.createHorizontalStrut(5));
         saveToPanel.add(resetButton);
 
-        topPanel.add(saveToPanel, gbc);
+        form.addPart(saveToPanel, gbc);
 
         // Overrides
         gbc.gridx = 0;
@@ -254,7 +253,7 @@ public class InstanceExportDialog extends JDialog {
         gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
         JLabelWithHover overridesLabel = new JLabelWithHover(GetText.tr("Folders To Export") + ":", HELP_ICON,
             GetText.tr("Select the folders you wish to include for this export"));
-        topPanel.add(overridesLabel, gbc);
+        form.addPart(overridesLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LABEL_INSETS;
@@ -306,9 +305,9 @@ public class InstanceExportDialog extends JDialog {
                 this.getVerticalScrollBar().setUnitIncrement(8);
             }
         };
-        overridesScrollPanel.setPreferredSize(new Dimension(350, 200));
+        overridesScrollPanel.setPreferredSize(new Dimension(350, 170));
 
-        topPanel.add(overridesScrollPanel, gbc);
+        form.addPart(overridesScrollPanel, gbc);
 
         // bottom panel
         bottomPanel.setLayout(new FlowLayout());
@@ -377,8 +376,9 @@ public class InstanceExportDialog extends JDialog {
         cancelButton.addActionListener(arg0 -> close());
         bottomPanel.add(cancelButton);
 
-        add(topPanel, BorderLayout.CENTER);
+        add(form.inScroller(), BorderLayout.CENTER);
         add(bottomPanel, BorderLayout.SOUTH);
+        WindowUtils.closeOnEscape(this);
     }
 
     private void close() {

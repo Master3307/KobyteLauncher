@@ -30,6 +30,7 @@ import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
 
 import com.atlauncher.data.ModManagement;
+import com.atlauncher.utils.WindowUtils;
 
 /**
  * Windows that stay open beside the launcher, so that everything behind them can still be used. Only for windows that
@@ -90,6 +91,8 @@ public final class SideWindows {
                 }
             }
         });
+        // like a click on its close button, so that a window can still ask whether to save
+        WindowUtils.closeOnEscape(window);
         window.setVisible(true);
     }
 

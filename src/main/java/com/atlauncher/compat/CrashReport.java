@@ -29,6 +29,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -166,7 +167,7 @@ public final class CrashReport {
 
     private static List<String> getSuspects(ModManagement instanceOrServer, String text) {
         Matcher suspected = SUSPECTED.matcher(text);
-        if (suspected.find() && !suspected.group(1).toLowerCase().startsWith("none")) {
+        if (suspected.find() && !suspected.group(1).toLowerCase(Locale.ROOT).startsWith("none")) {
             return Arrays.stream(suspected.group(1).split(", ")).limit(MAX_SUSPECTS).collect(Collectors.toList());
         }
 

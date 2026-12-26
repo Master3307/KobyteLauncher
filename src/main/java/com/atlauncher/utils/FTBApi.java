@@ -39,7 +39,7 @@ public class FTBApi {
         String url = String.format("%s/modpack/search/1000", Constants.FTB_API_URL);
 
         if (query != null && !query.isEmpty()) {
-            url += String.format("?term=%s", query);
+            url += String.format("?term=%s", Utils.encodeQuery(query));
         }
 
         FTBPackList packList = NetworkClient.getCached(url, FTBPackList.class,
@@ -54,7 +54,7 @@ public class FTBApi {
 
         List<FTBPackManifest> packs = packsToShow.parallelStream()
                 .map(packId -> getModpackManifest(packId))
-                .filter(p -> p.versions != null).collect(Collectors.toList());
+                .filter(p -> p != null && p.versions != null).collect(Collectors.toList());
 
         return packs;
     }

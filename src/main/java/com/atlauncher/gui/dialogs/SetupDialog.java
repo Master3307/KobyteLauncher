@@ -41,6 +41,7 @@ import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.Language;
 import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.utils.Utils;
 
 public class SetupDialog extends JDialog implements RelocalizationListener {
@@ -101,7 +102,7 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
         // Bottom Panel Stuff
         JPanel bottom = new JPanel();
         bottom.setLayout(new FlowLayout());
-        saveButton = new JButton(GetText.tr("Save"));
+        saveButton = new PrimaryButton(GetText.tr("Save"));
         saveButton.addActionListener(e -> {
             Language.setLanguage((String) language.getSelectedItem());
             App.settings.language = (String) language.getSelectedItem();
@@ -112,6 +113,7 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
             dispose();
         });
         bottom.add(saveButton);
+        getRootPane().setDefaultButton(saveButton);
 
         add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);

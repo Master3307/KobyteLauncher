@@ -19,13 +19,11 @@ package com.atlauncher.gui.dialogs.instancesettings;
 
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.event.ItemEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
-import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JTextPane;
 import javax.swing.border.Border;
@@ -39,7 +37,10 @@ import com.atlauncher.gui.components.JLabelWithHover;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.Utils;
 
-public class CommandsInstanceSettingsTab extends JPanel {
+/**
+ * The commands that run around this instance, instead of those from the settings of the launcher
+ */
+public class CommandsInstanceSettingsTab extends InstanceSettingsTab {
     private final Instance instance;
 
     private final JComboBox<ComboItem<Boolean>> enableCommands;
@@ -58,7 +59,7 @@ public class CommandsInstanceSettingsTab extends JPanel {
     public CommandsInstanceSettingsTab(Instance instance) {
         this.instance = instance;
 
-        setLayout(new GridBagLayout());
+        section(GetText.tr("Commands"));
 
         // Enable commands
 

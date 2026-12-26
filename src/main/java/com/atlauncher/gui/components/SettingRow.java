@@ -63,7 +63,18 @@ public class SettingRow extends JPanel {
         JPanel texts = new JPanel(new BorderLayout(0, 2));
         texts.add(title, BorderLayout.NORTH);
         texts.add(description, BorderLayout.CENTER);
-        add(texts, BorderLayout.CENTER);
+        // stays at the top beside a high field, like a list
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(texts, BorderLayout.NORTH);
+        add(top, BorderLayout.CENTER);
+    }
+
+    /**
+     * Settings that don't apply right now are hidden by their label, so that the row doesn't leave a gap
+     */
+    @Override
+    public boolean isVisible() {
+        return super.isVisible() && (title == null || title.isVisible());
     }
 
     /**

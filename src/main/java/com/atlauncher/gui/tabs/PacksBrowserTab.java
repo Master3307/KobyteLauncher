@@ -20,16 +20,24 @@ package com.atlauncher.gui.tabs;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Graphics;
 import java.awt.GridBagLayout;
+import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -40,7 +48,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
+import javax.swing.UIManager;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -55,12 +63,14 @@ import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.gui.WheelScrollLayerUI;
 import com.atlauncher.gui.components.LineIcon;
 import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.ScaledIcon;
+import com.atlauncher.gui.panels.LoadingPanel;
+import com.atlauncher.gui.panels.packbrowser.AllPacksPanel;
 import com.atlauncher.gui.panels.packbrowser.CurseForgePacksPanel;
 import com.atlauncher.gui.panels.packbrowser.FTBPacksPanel;
 import com.atlauncher.gui.panels.packbrowser.KobytePacksPanel;
 import com.atlauncher.gui.panels.packbrowser.ModrinthPacksPanel;
 import com.atlauncher.gui.panels.packbrowser.PackBrowserPlatformPanel;
-import com.atlauncher.gui.panels.packbrowser.PacksBrowserTabTitlePanel;
 import com.atlauncher.gui.panels.packbrowser.TechnicPacksPanel;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
@@ -73,10 +83,12 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.icons.FlatSearchIcon;
 
 /**
- * Everything to get a new pack: creating or importing one is the first entry on the left, below it are the platforms
- * to download from.
+ * Everything to get a new pack: creating or importing one is the first entry on the left, then come the instances of
+ * other launchers, and below them the platforms to download from.
  */
 public final class PacksBrowserTab extends JPanel implements Tab, RelocalizationListener, ThemeListener {
+    private static final int TAB_ICON_SIZE = 20;
+
     private final JPanel actionsPanel = new JPanel();
 
     private final JPanel minecraftVersionPanel = new JPanel();
@@ -101,28 +113,40 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
     private final JPanel platformMessageJPanel = new JPanel(new BorderLayout());
     private final JLabel platformMessageJLabel = new JLabel();
 
-    private final JTabbedPane platformTabbedPane = new JTabbedPane();
-    private final JLabel createLabel = new JLabel(GetText.tr("Create Or Import"), LineIcon.ADD.at(36),
-        SwingConstants.CENTER);
     /**
-     * The platform the user looked at last
+     * An empty entry that nobody can choose, between what works with any pack and the platforms
      */
-    private int lastPlatform = 1;
-    private final PackBrowserPlatformPanel curseForgePacksPanel = new CurseForgePacksPanel();
-    private final PackBrowserPlatformPanel ftbPacksPanel = new FTBPacksPanel();
-    private final PackBrowserPlatformPanel kobytePacksPanel = new KobytePacksPanel();
-    private final PackBrowserPlatformPanel modrinthPacksPanel = new ModrinthPacksPanel();
-    private final PackBrowserPlatformPanel technicPacksPanel = new TechnicPacksPanel();
+    private final JPanel separator = new JPanel();
+    private final JTabbedPane platformTabbedPane = new JTabbedPane() {
+        @Override
+        public void paint(Graphics g) {
+            super.paint(g);
+            int index = indexOfComponent(separator);
+            Rectangle bounds = index == -1 ? null : getBoundsAt(index);
+            if (bounds != null) {
+                g.setColor(UIManager.getColor("Separator.foreground"));
+                g.fillRect(bounds.x + 12, bounds.y + bounds.height / 2, bounds.width - 24, 1);
+            }
+        }
+    };
 
     private JScrollPane scrollPane;
     private JLayer<JScrollPane> layerForScrollPane;
-    private final JPanel contentPanel = new JPanel();
+    /**
+     * The packs on the page. Each search gets a new one, so that a slow answer can't mix with that of another platform.
+     */
+    private JPanel contentPanel;
 
-    private boolean loading = false;
+    /**
+     * The platforms that didn't answer yet. Each is asked only once at a time.
+     */
+    private final Set<PackBrowserPlatformPanel> loading = new HashSet<>();
     private boolean reloadAfterLoading = false;
+    /**
+     * While the lists for a platform are filled, which isn't a choice of the user
+     */
+    private boolean isFilling = false;
     private int page = 1;
-
-    private Timer tabsEnabledTimer = null;
 
     public PacksBrowserTab() {
         super(new BorderLayout());
@@ -135,25 +159,82 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
 
     /**
      * Opens this page from another one
-     *
-     * @param isDownload whether to show the platforms, or how to create and import a pack
      */
-    public static void open(boolean isDownload) {
+    public static void open() {
         PacksBrowserTab tab = (PacksBrowserTab) App.launcherFrame.tabbedPane
             .getComponentAt(UIConstants.LAUNCHER_CREATE_PACK_TAB);
-        if (isDownload != (tab.getSelectedPlatform() != null)) {
-            tab.platformTabbedPane.setSelectedIndex(isDownload ? Math.min(tab.lastPlatform, tab.platformTabbedPane.getTabCount() - 1) : 0);
-        }
+        tab.platformTabbedPane.setSelectedIndex(0);
         App.navigate(UIConstants.LAUNCHER_CREATE_PACK_TAB);
     }
 
     /**
-     * @return null while creating and importing is shown
+     * @return null while something else than packs to download is shown
      */
     @Nullable
     private PackBrowserPlatformPanel getSelectedPlatform() {
         Component selected = platformTabbedPane.getSelectedComponent();
         return selected instanceof PackBrowserPlatformPanel ? (PackBrowserPlatformPanel) selected : null;
+    }
+
+    /**
+     * The names depend on the language, the pictures and their size on the theme
+     */
+    private void nameTabs() {
+        // the ATLauncher theme has its list back: big pictures with the name below
+        boolean isBig = UIManager.getBoolean("Launcher.originalLayout");
+        int size = isBig ? 50 : TAB_ICON_SIZE;
+        platformTabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_ICON_PLACEMENT,
+            isBig ? SwingConstants.TOP : SwingConstants.LEADING);
+        platformTabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_ALIGNMENT,
+            isBig ? SwingConstants.CENTER : SwingConstants.LEADING);
+        platformTabbedPane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, isBig ? 73 : 32);
+        showSeparator(!isBig);
+
+        for (int i = 0; i < platformTabbedPane.getTabCount(); i++) {
+            Component tab = platformTabbedPane.getComponentAt(i);
+            if (tab instanceof CreatePackTab) {
+                nameTab(i, GetText.tr("Create Or Import"), LineIcon.ADD.at(size));
+            } else if (tab instanceof OtherLaunchersTab) {
+                nameTab(i, GetText.tr("Other Launchers"), LineIcon.IMPORT.at(size));
+            } else if (tab instanceof AllPacksPanel) {
+                nameTab(i, GetText.tr("Search All"), LineIcon.SEARCH.at(size));
+            } else if (tab instanceof PackBrowserPlatformPanel) {
+                String platform = ((PackBrowserPlatformPanel) tab).getPlatformName();
+                nameTab(i, platform, new ScaledIcon(Utils.getIconImage(App.THEME.getResourcePath(
+                    "image/modpack-platform", platform.toLowerCase(Locale.ENGLISH))), size));
+            }
+        }
+    }
+
+    /**
+     * Puts the separator before the first platform, or takes it away
+     */
+    private void showSeparator(boolean isShown) {
+        platformTabbedPane.remove(separator);
+        for (int i = 0; isShown && i < platformTabbedPane.getTabCount(); i++) {
+            Component tab = platformTabbedPane.getComponentAt(i);
+            if (tab instanceof PackBrowserPlatformPanel && !(tab instanceof AllPacksPanel)) {
+                platformTabbedPane.insertTab(null, null, separator, null, i);
+                platformTabbedPane.setEnabledAt(i, false);
+                return;
+            }
+        }
+    }
+
+    private void nameTab(int index, String name, Icon icon) {
+        platformTabbedPane.setTitleAt(index, name);
+        platformTabbedPane.setIconAt(index, icon);
+    }
+
+    /**
+     * Those that are turned on
+     */
+    private static List<PackBrowserPlatformPanel> createPlatforms() {
+        return Stream.of(new CurseForgePacksPanel(), new FTBPacksPanel(), new KobytePacksPanel(),
+            new ModrinthPacksPanel(), new TechnicPacksPanel())
+            .filter(platform -> ConfigManager.getConfigItem(
+                "platforms." + platform.getPlatformName().toLowerCase(Locale.ENGLISH) + ".modpacksEnabled", true))
+            .collect(Collectors.toList());
     }
 
     private void initComponents() {
@@ -239,10 +320,6 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
         });
         search.add(addManuallyButton);
 
-        // content panel
-
-        contentPanel.setLayout(new GridBagLayout());
-
         // platform message panel
         platformMessageJLabel.putClientProperty(FlatClientProperties.STYLE, "foreground: $Component.warning.focusedBorderColor");
         platformMessageJLabel.setBorder(BorderFactory.createEmptyBorder(8, 12, 4, 12));
@@ -252,14 +329,14 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
 
         // scrollpane
 
-        scrollPane = new JScrollPane(Page.atTop(contentPanel), JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
+        scrollPane = new JScrollPane(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setBorder(null);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         scrollPane.getVerticalScrollBar().addAdjustmentListener(e -> {
             PackBrowserPlatformPanel selectedPanel = getSelectedPlatform();
 
-            if (selectedPanel != null && !loading && selectedPanel.hasPagination() && selectedPanel.hasMorePages()) {
+            if (selectedPanel != null && !loading.contains(selectedPanel) && selectedPanel.hasPagination() && selectedPanel.hasMorePages()) {
                 int maxValue = scrollPane.getVerticalScrollBar().getMaximum()
                     - scrollPane.getVerticalScrollBar().getVisibleAmount();
                 int currentValue = scrollPane.getVerticalScrollBar().getValue();
@@ -270,47 +347,27 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
             }
         });
 
+        showNewContent();
         layerForScrollPane = new JLayer<>(scrollPane, new WheelScrollLayerUI());
 
         // tabs
 
         platformTabbedPane.setTabPlacement(SwingConstants.LEFT);
 
-        createLabel.setHorizontalTextPosition(SwingConstants.CENTER);
-        createLabel.setVerticalTextPosition(SwingConstants.BOTTOM);
         platformTabbedPane.add(new CreatePackTab());
-        platformTabbedPane.setTabComponentAt(0, createLabel);
-
-        int index = 1;
-
-        if (ConfigManager.getConfigItem("platforms.curseforge.modpacksEnabled", true)) {
-            platformTabbedPane.add(curseForgePacksPanel);
-            platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("CurseForge"));
+        platformTabbedPane.add(new OtherLaunchersTab());
+        // with their own panels, because each remembers what it shows
+        List<PackBrowserPlatformPanel> searched = createPlatforms();
+        if (searched.size() > 1) {
+            platformTabbedPane.add(new AllPacksPanel(searched));
         }
-
-        if (ConfigManager.getConfigItem("platforms.ftb.modpacksEnabled", true)) {
-            platformTabbedPane.add(ftbPacksPanel);
-            platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("FTB"));
-        }
-
-        if (ConfigManager.getConfigItem("platforms.kobyte.modpacksEnabled", true)) {
-            platformTabbedPane.add(kobytePacksPanel);
-            platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("Kobyte"));
-        }
-
-        if (ConfigManager.getConfigItem("platforms.modrinth.modpacksEnabled", true)) {
-            platformTabbedPane.add(modrinthPacksPanel);
-            platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("Modrinth"));
-        }
-
-        if (ConfigManager.getConfigItem("platforms.technic.modpacksEnabled", true)) {
-            platformTabbedPane.add(technicPacksPanel);
-            platformTabbedPane.setTabComponentAt(index++, new PacksBrowserTabTitlePanel("Technic"));
-        }
+        List<PackBrowserPlatformPanel> platforms = createPlatforms();
+        platforms.forEach(platformTabbedPane::add);
+        nameTabs();
 
         // only what is somewhere in the window gets the new colours when the theme changes
-        if (platformTabbedPane.getTabCount() > 1) {
-            showPacksIn((PackBrowserPlatformPanel) platformTabbedPane.getComponentAt(1));
+        if (!platforms.isEmpty()) {
+            showPacksIn(platforms.get(0));
         }
 
         platformTabbedPane.addChangeListener(e -> {
@@ -319,64 +376,46 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
             if (selectedPanel == null) {
                 return;
             }
-            lastPlatform = platformTabbedPane.getSelectedIndex();
 
             // send analytics page view
             Analytics.sendScreenView(selectedPanel.getPlatformName() + " Platform Packs");
 
             afterTabChange();
-            System.gc();
         });
 
         add(platformTabbedPane, BorderLayout.CENTER);
     }
 
     /**
-     * Loads the packs for the current choices. While something is loading, it waits, so the last choice always wins.
+     * Loads the packs for the current choices. While the platform still answers, it waits, so the last choice always
+     * wins.
      */
     private void startLoading() {
-        if (getSelectedPlatform() == null) {
+        PackBrowserPlatformPanel platform = getSelectedPlatform();
+        if (platform == null || isFilling) {
             return;
         }
-        if (loading) {
+        if (loading.contains(platform)) {
             reloadAfterLoading = true;
             return;
         }
 
         reloadAfterLoading = false;
-        loading = true;
         page = 1;
-
-        // disable the tabs
-        disableTabsWhileLoading();
-
-        load(true);
+        showNewContent();
+        load(platform, false);
     }
 
-    private void finishLoading() {
-        loading = false;
-        enableTabsAfterLoading();
-
-        if (reloadAfterLoading) {
+    private void finishLoading(PackBrowserPlatformPanel platform) {
+        loading.remove(platform);
+        if (reloadAfterLoading && platform == getSelectedPlatform()) {
             startLoading();
         }
     }
 
-    private void disableTabsWhileLoading() {
-        if (tabsEnabledTimer != null && tabsEnabledTimer.isRunning()) {
-            tabsEnabledTimer.stop();
-        }
-        platformTabbedPane.setEnabled(false);
-        tabsEnabledTimer = new Timer(30000, e2 -> platformTabbedPane.setEnabled(true));
-        tabsEnabledTimer.setRepeats(false);
-        tabsEnabledTimer.start();
-    }
-
-    private void enableTabsAfterLoading() {
-        if (tabsEnabledTimer != null && tabsEnabledTimer.isRunning()) {
-            tabsEnabledTimer.stop();
-        }
-        platformTabbedPane.setEnabled(true);
+    private void showNewContent() {
+        contentPanel = new JPanel(new GridBagLayout());
+        scrollPane.setViewportView(Page.atTop(contentPanel));
     }
 
     private void showPacksIn(PackBrowserPlatformPanel platform) {
@@ -392,13 +431,7 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
         // clear search
         searchField.setText("");
 
-        // reset page
-        loading = true;
-        page = 1;
-
-        // disable the tabs
-        disableTabsWhileLoading();
-
+        isFilling = true;
         // remove minecraft version, category and sort values
         minecraftVersionComboBox.removeAllItems();
         categoriesComboBox.removeAllItems();
@@ -463,11 +496,13 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
         platformMessageJPanel.setVisible(platformMessage != null);
         platformMessageJLabel.setText(new HTMLBuilder().center().text(platformMessage).build());
 
-        // filling the lists above isn't a choice
-        reloadAfterLoading = false;
-
-        // load in the content for the platform
-        load(true);
+        isFilling = false;
+        if (loading.contains(selectedPanel)) {
+            // it still answers the question from before, and is asked again after that
+            showNewContent();
+            contentPanel.add(new LoadingPanel(GetText.tr("Loading {0} Packs...", selectedPanel.getPlatformName())));
+        }
+        startLoading();
     }
 
     private void setSortOrder(boolean sortDescending) {
@@ -478,45 +513,13 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
 
     private void loadMorePacks() {
         PackBrowserPlatformPanel selectedPanel = getSelectedPlatform();
+        page += 1;
 
-        if (selectedPanel.hasPagination()) {
-            loading = true;
-            disableTabsWhileLoading();
-            page += 1;
+        Analytics.trackEvent(
+            AnalyticsEvent.forSearchEventPlatform("add_pack", searchField.getText(), page,
+                selectedPanel.getPlatformName()));
 
-            Analytics.trackEvent(
-                AnalyticsEvent.forSearchEventPlatform("add_pack", searchField.getText(), page,
-                    selectedPanel.getPlatformName()));
-
-            // load in the content for the platform
-            new Thread(() -> {
-                String minecraftVersion = null;
-                if (selectedPanel.hasCategories()) {
-                    minecraftVersion = ((ComboItem<String>) minecraftVersionComboBox.getSelectedItem()).getValue();
-                }
-
-                String category = null;
-                if (selectedPanel.hasCategories()) {
-                    category = ((ComboItem<String>) categoriesComboBox.getSelectedItem()).getValue();
-                }
-
-                String sort = null;
-                if (selectedPanel.hasSort()) {
-                    sort = ((ComboItem<String>) sortComboBox.getSelectedItem()).getValue();
-                }
-
-                // load in the content for the platform
-                try {
-                    selectedPanel.loadMorePacks(contentPanel, minecraftVersion, category, sort, sortDescending,
-                        searchField.getText(), page);
-                } finally {
-                    SwingUtilities.invokeLater(this::finishLoading);
-                }
-
-                revalidate();
-                repaint();
-            }).start();
-        }
+        load(selectedPanel, true);
     }
 
     private void executeSearch() {
@@ -531,43 +534,40 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
         startLoading();
     }
 
-    private void load(boolean scrollToTop) {
-        PackBrowserPlatformPanel selectedPanel = getSelectedPlatform();
+    /**
+     * @param isMore adds the next page below the packs that are there already
+     */
+    private void load(PackBrowserPlatformPanel platform, boolean isMore) {
+        // read here, because they may be those of another platform when the thread gets to it
+        JPanel content = contentPanel;
+        String minecraftVersion = platform.supportsMinecraftVersionFiltering() ? getChosen(minecraftVersionComboBox) : null;
+        String category = platform.hasCategories() ? getChosen(categoriesComboBox) : null;
+        String sort = platform.hasSort() ? getChosen(sortComboBox) : null;
+        boolean isDescending = sortDescending;
+        String search = searchField.getText();
+        int wantedPage = page;
 
+        loading.add(platform);
         new Thread(() -> {
-            String minecraftVersion = null;
-            if (selectedPanel.supportsMinecraftVersionFiltering()
-                && minecraftVersionComboBox.getSelectedItem() != null) {
-                minecraftVersion = ((ComboItem<String>) minecraftVersionComboBox.getSelectedItem()).getValue();
-            }
-
-            String category = null;
-            if (selectedPanel.hasCategories() && categoriesComboBox.getSelectedItem() != null) {
-                category = ((ComboItem<String>) categoriesComboBox.getSelectedItem()).getValue();
-            }
-
-            String sort = null;
-            if (selectedPanel.hasSort() && sortComboBox.getSelectedItem() != null) {
-                sort = ((ComboItem<String>) sortComboBox.getSelectedItem()).getValue();
-            }
-
-            // load in the content for the platform
             try {
-                selectedPanel.load(contentPanel, minecraftVersion, category, sort, sortDescending,
-                    searchField.getText(), page);
+                if (isMore) {
+                    platform.loadMorePacks(content, minecraftVersion, category, sort, isDescending, search, wantedPage);
+                } else {
+                    platform.load(content, minecraftVersion, category, sort, isDescending, search, wantedPage);
+                }
             } finally {
                 SwingUtilities.invokeLater(() -> {
-                    if (scrollToTop) {
-                        scrollPane.getVerticalScrollBar().setValue(0);
-                    }
-
-                    finishLoading();
+                    content.revalidate();
+                    content.repaint();
+                    finishLoading(platform);
                 });
             }
-
-            revalidate();
-            repaint();
         }).start();
+    }
+
+    private static String getChosen(JComboBox<ComboItem<String>> choices) {
+        ComboItem<String> chosen = (ComboItem<String>) choices.getSelectedItem();
+        return chosen == null ? null : chosen.getValue();
     }
 
     public void reload() {
@@ -589,7 +589,7 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
 
     @Override
     public void onRelocalization() {
-        createLabel.setText(GetText.tr("Create Or Import"));
+        nameTabs();
         categoriesLabel.setText(GetText.tr("Category:"));
         sortLabel.setText(GetText.tr("Sort:"));
 
@@ -598,6 +598,7 @@ public final class PacksBrowserTab extends JPanel implements Tab, Relocalization
 
     @Override
     public void onThemeChange() {
+        nameTabs();
         ascendingSortButton.setIcon(Utils.getIconImage(App.THEME.getIconPath("ascending")));
         descendingSortButton.setIcon(Utils.getIconImage(App.THEME.getIconPath("descending")));
     }

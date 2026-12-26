@@ -50,6 +50,7 @@ import com.atlauncher.data.curseforge.CurseForgeProject;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
 import com.atlauncher.gui.card.CurseForgeFileDependencyCard;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
@@ -57,6 +58,7 @@ import com.atlauncher.managers.MinecraftManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.utils.CurseForgeApi;
 import com.atlauncher.utils.OS;
+import com.atlauncher.utils.WindowUtils;
 
 public class CurseForgeProjectFileSelectorDialog extends JDialog {
     private int filesLength = 0;
@@ -122,7 +124,7 @@ public class CurseForgeProjectFileSelectorDialog extends JDialog {
         setResizable(true);
         this.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        addButton = new JButton(GetText.tr("Add"));
+        addButton = new PrimaryButton(GetText.tr("Add"));
         addButton.setEnabled(false);
 
         viewModButton = new JButton(GetText.tr("View Mod"));
@@ -137,9 +139,6 @@ public class CurseForgeProjectFileSelectorDialog extends JDialog {
 
         // Top Panel Stuff
         JPanel top = new JPanel(new BorderLayout());
-        // #. {0} is the name of the mod we're installing
-        top.add(new JLabel(GetText.tr("Installing {0}", mod.name), JLabel.CENTER), BorderLayout.NORTH);
-
         installedJLabel = new JLabel("", JLabel.CENTER);
         top.add(installedJLabel, BorderLayout.SOUTH);
 
@@ -210,6 +209,8 @@ public class CurseForgeProjectFileSelectorDialog extends JDialog {
         add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+        getRootPane().setDefaultButton(addButton);
+        WindowUtils.closeOnEscape(this);
     }
 
     public void reloadDependenciesPanel() {

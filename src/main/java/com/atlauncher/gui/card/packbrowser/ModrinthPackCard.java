@@ -110,7 +110,7 @@ public class ModrinthPackCard extends Card implements RelocalizationListener {
 
     @Override
     public void onRelocalization() {
-        installButton.setText(GetText.tr("New Instance"));
+        installButton.setText(GetText.tr("Install"));
         websiteButton.setText(GetText.tr("Website"));
     }
 }

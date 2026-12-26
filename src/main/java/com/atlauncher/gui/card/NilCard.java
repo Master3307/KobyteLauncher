@@ -26,20 +26,24 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextPane;
+import javax.swing.SwingUtilities;
 
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.evnt.listener.RelocalizationListener;
+import com.atlauncher.evnt.listener.ThemeListener;
 import com.atlauncher.evnt.manager.RelocalizationManager;
+import com.atlauncher.evnt.manager.ThemeManager;
 import com.atlauncher.gui.components.Card;
 import com.atlauncher.gui.components.ImagePanel;
+import com.atlauncher.gui.components.LineIcon;
 import com.atlauncher.gui.tabs.PacksBrowserTab;
 import com.atlauncher.utils.Utils;
 
 /**
  * Class for displaying packs in the Pack Tab.
  */
-public class NilCard extends Card implements RelocalizationListener {
+public class NilCard extends Card implements RelocalizationListener, ThemeListener {
     private final JLabel title = title(GetText.tr("Nothing To Show"));
     private final JPanel row = buttons();
     private final JTextPane errorMessage = new JTextPane();
@@ -50,6 +54,7 @@ public class NilCard extends Card implements RelocalizationListener {
 
     public NilCard(@Nonnull String message, @Nullable Action[] actions) {
         RelocalizationManager.addListener(this);
+        ThemeManager.addListener(this);
 
         this.errorMessage.setContentType("text/html");
         this.errorMessage.setBorder(BorderFactory.createEmptyBorder());
@@ -87,6 +92,14 @@ public class NilCard extends Card implements RelocalizationListener {
         title.setText(GetText.tr("Nothing To Show"));
     }
 
+    /**
+     * Its page keeps it while it isn't shown, and only what is shown gets the new colours by itself
+     */
+    @Override
+    public void onThemeChange() {
+        SwingUtilities.updateComponentTreeUI(this);
+    }
+
     public static class Action {
         public final String name;
         public final ActionListener onClicked;
@@ -102,28 +115,20 @@ public class NilCard extends Card implements RelocalizationListener {
             return button;
         }
 
-        public static Action createCreatePackAction() {
-            return new NilCard.Action(
-                    GetText.tr("Create Pack"),
-                    e -> PacksBrowserTab.open(false));
-        }
-
-        public static Action createDownloadPackAction() {
-            return new NilCard.Action(
-                    GetText.tr("Download Pack"),
-                    e -> PacksBrowserTab.open(true));
-        }
-
-        public static Action createCreateServerAction() {
-            return new NilCard.Action(
-                    GetText.tr("Create Server"),
-                    e -> PacksBrowserTab.open(false));
-        }
-
-        public static Action createDownloadServerAction() {
-            return new NilCard.Action(
-                    GetText.tr("Download Server"),
-                    e -> PacksBrowserTab.open(true));
+        /**
+         * Everything that adds an instance or server is on one page, so one button is enough
+         */
+        public static Action createAddAction() {
+            return new NilCard.Action(GetText.tr("Add"), e -> PacksBrowserTab.open()) {
+                @Override
+                public JButton toButton() {
+                    JButton button = super.toButton();
+                    button.setName("add");
+                    button.setIcon(LineIcon.PLUS.at(12));
+                    button.setIconTextGap(8);
+                    return button;
+                }
+            };
         }
     }
 }

@@ -55,6 +55,7 @@ import com.atlauncher.data.modrinth.ModrinthProjectType;
 import com.atlauncher.data.modrinth.ModrinthVersion;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
 import com.atlauncher.gui.card.ModrinthProjectDependencyCard;
+import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
@@ -63,6 +64,7 @@ import com.atlauncher.network.Analytics;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.ModrinthApi;
 import com.atlauncher.utils.OS;
+import com.atlauncher.utils.WindowUtils;
 
 public class ModrinthVersionSelectorDialog extends JDialog {
     private int versionsLength = 0;
@@ -321,7 +323,7 @@ public class ModrinthVersionSelectorDialog extends JDialog {
         setResizable(true);
         this.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        addButton = new JButton(GetText.tr("Add"));
+        addButton = new PrimaryButton(GetText.tr("Add"));
         addButton.setEnabled(false);
 
         viewModButton = new JButton(GetText.tr("View Mod"));
@@ -345,9 +347,6 @@ public class ModrinthVersionSelectorDialog extends JDialog {
 
         // Top Panel Stuff
         JPanel top = new JPanel(new BorderLayout());
-        // #. {0} is the name of the mod we're installing
-        top.add(new JLabel(GetText.tr("Installing {0}", project.title), JLabel.CENTER), BorderLayout.NORTH);
-
         installedJLabel = new JLabel("", JLabel.CENTER);
         top.add(installedJLabel, BorderLayout.SOUTH);
 
@@ -467,6 +466,8 @@ public class ModrinthVersionSelectorDialog extends JDialog {
         add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+        getRootPane().setDefaultButton(addButton);
+        WindowUtils.closeOnEscape(this);
     }
 
     protected void getFiles() {

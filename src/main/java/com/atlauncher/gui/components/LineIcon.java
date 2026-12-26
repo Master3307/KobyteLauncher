@@ -31,6 +31,7 @@ import java.awt.geom.Path2D;
 
 import javax.swing.AbstractButton;
 import javax.swing.Icon;
+import javax.swing.UIManager;
 
 /**
  * Simple drawings for buttons that everybody knows without a word. They are lines in the colour of the button's text,
@@ -41,6 +42,9 @@ public enum LineIcon implements Icon {
     CLOSE(path(3, 3, 13, 13), path(13, 3, 3, 13)),
     WARNING(path(8, 1.75, 15, 14.25, 1, 14.25, 8, 1.75), path(8, 6, 8, 9.75), path(8, 11.9, 8, 12)),
     ADD(path(1.5, 1.5, 14.5, 1.5, 14.5, 14.5, 1.5, 14.5, 1.5, 1.5), path(8, 4.75, 8, 11.25), path(4.75, 8, 11.25, 8)),
+    PLUS(path(8, 2.5, 8, 13.5), path(2.5, 8, 13.5, 8)),
+    IMPORT(path(8, 1.5, 8, 10), path(4.5, 6.5, 8, 10, 11.5, 6.5), path(1.5, 10, 1.5, 14.5, 14.5, 14.5, 14.5, 10)),
+    SEARCH(new Ellipse2D.Double(1.5, 1.5, 9.5, 9.5), path(9.9, 9.9, 14.5, 14.5)),
     FOLDER(path(1.5, 13, 1.5, 3, 6, 3, 7.5, 5, 14.5, 5, 14.5, 13, 1.5, 13)),
     SETTINGS(gear(), new Ellipse2D.Double(5.75, 5.75, 4.5, 4.5)),
     DELETE(path(2, 4, 14, 4), path(6, 4, 6, 1.75, 10, 1.75, 10, 4), path(3.5, 4, 4.25, 14.25, 11.75, 14.25, 12.5, 4),
@@ -51,6 +55,7 @@ public enum LineIcon implements Icon {
 
     private static final int SIZE = 16;
 
+    @SuppressWarnings("ImmutableEnumChecker") // nobody changes them
     private final Shape[] lines;
 
     LineIcon(Shape... lines) {
@@ -58,15 +63,22 @@ public enum LineIcon implements Icon {
     }
 
     /**
-     * Shows this on the button in place of a text
+     * Shows this on the button in place of a text. The theme ATLauncher has the text, like it used to be.
      *
      * @param name what the button does, for the tooltip and for screen readers
      */
     public void putOn(AbstractButton button, String name) {
+        button.getAccessibleContext().setAccessibleName(name);
+        if (UIManager.getBoolean("Launcher.originalLayout")) {
+            button.setIcon(null);
+            button.setText(name);
+            button.setToolTipText(null);
+            button.setMargin(new Insets(2, 14, 2, button instanceof DropDownButton ? 30 : 14));
+            return;
+        }
         button.setIcon(this);
         button.setText(null);
         button.setToolTipText(name);
-        button.getAccessibleContext().setAccessibleName(name);
         // a drop-down button needs its space for the arrow
         button.setMargin(new Insets(4, 6, 4, button instanceof DropDownButton ? 28 : 6));
     }

@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import com.atlauncher.App;
+import com.atlauncher.FileSystem;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.utils.walker.DeleteDirVisitor;
 
@@ -111,6 +112,16 @@ public class FileUtils {
 
     public static boolean deleteDirectory(Path dir) {
         return deleteDirectory(dir, false);
+    }
+
+    /**
+     * For the clean-up after an import. A pack can also come from the folder of another launcher, which must stay, so
+     * this only deletes what we unpacked into our own folder for temporary files.
+     */
+    public static boolean deleteUnpacked(Path dir) {
+        Path path = dir.toAbsolutePath().normalize();
+        Path temp = FileSystem.TEMP.toAbsolutePath().normalize();
+        return path.startsWith(temp) && !path.equals(temp) && deleteDirectory(dir);
     }
 
     private static boolean deleteDirectory(Path dir, boolean quiet) {

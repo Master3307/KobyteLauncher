@@ -304,8 +304,8 @@ final class JarScan {
     }
 
     private void scanFile(String path, byte[] data, int depth) {
-        isMinecraft |= MINECRAFT_FILE.matcher(path).matches() || path.endsWith("manifest.json")
-            && CURSEFORGE_PACK.matcher(new String(data, StandardCharsets.UTF_8)).find();
+        isMinecraft |= MINECRAFT_FILE.matcher(path).matches() || (path.endsWith("manifest.json")
+            && CURSEFORGE_PACK.matcher(new String(data, StandardCharsets.UTF_8)).find());
         // Fabric's own classes are in net/fabricmc
         addIf(Sign.FAKE_MAKER, path.startsWith("net/fabric/") && path.endsWith(".class"));
         database |= path.startsWith("org/sqlite/");
@@ -457,7 +457,7 @@ final class JarScan {
         addIf(Sign.HIDDEN_COMMANDS, HIDDEN_START.matcher(texts).find() && LOOKS_UP_CLASS.matcher(texts).find());
         if (STARTS_PROGRAMS.matcher(texts).find() && SHELL.matcher(texts).find()) {
             signs.add(DOWNLOADS_IN_SHELL.matcher(texts).find()
-                || ENCODED_SHELL.matcher(texts).find() && INVISIBLE_SHELL.matcher(texts).find()
+                || (ENCODED_SHELL.matcher(texts).find() && INVISIBLE_SHELL.matcher(texts).find())
                 ? Sign.HIDDEN_COMMANDS : Sign.COMMANDS);
         }
         addIf(Sign.LOADS_CODE, LOADS_CODE.matcher(texts).find() && NETWORK.matcher(texts).find());

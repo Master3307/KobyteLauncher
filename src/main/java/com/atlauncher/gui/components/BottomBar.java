@@ -18,11 +18,14 @@
 package com.atlauncher.gui.components;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 
 import com.atlauncher.constants.Constants;
 import com.atlauncher.evnt.listener.ThemeListener;
@@ -37,6 +40,7 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
 
     private final JButton websiteIcon = new SMButton(Cube.getIcon(32), Constants.LAUNCHER_NAME);
     public final JButton githubIcon = new SMButton("/assets/image/social/github.png", "GitHub");
+    private final JButton kofiIcon = new SMButton("/assets/image/social/kofi.png", "Ko-fi");
 
     protected final JPanel rightSide = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 8));
 
@@ -50,8 +54,18 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
         this.setupSocialButtonListeners();
         this.rightSide.add(this.websiteIcon);
         this.rightSide.add(this.githubIcon);
+        this.rightSide.add(this.kofiIcon);
 
+        showDivider();
         ThemeManager.addListener(this);
+    }
+
+    /**
+     * Only some themes have a line above the bar
+     */
+    private void showDivider() {
+        Color line = UIManager.getColor("BottomBar.dividerColor");
+        setBorder(line == null ? null : BorderFactory.createMatteBorder(1, 0, 0, 0, line));
     }
 
     private void setupSocialButtonListeners() {
@@ -60,10 +74,12 @@ public abstract class BottomBar extends JPanel implements ThemeListener {
             LogManager.info("Opening Up GitHub Page");
             OS.openWebBrowser(Constants.LAUNCHER_WEBSITE);
         });
+        kofiIcon.addActionListener(e -> OS.openWebBrowser(Constants.DONATION_URL));
     }
 
     @Override
     public void onThemeChange() {
         websiteIcon.setIcon(Cube.getIcon(32));
+        showDivider();
     }
 }

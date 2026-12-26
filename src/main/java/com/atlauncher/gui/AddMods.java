@@ -33,6 +33,7 @@ import com.atlauncher.data.Instance;
 import com.atlauncher.data.ModManagement;
 import com.atlauncher.data.minecraft.loaders.LoaderType;
 import com.atlauncher.gui.components.LoaderDropDown;
+import com.atlauncher.gui.components.MenuToggle;
 import com.atlauncher.gui.dialogs.AddModsDialog;
 import com.atlauncher.gui.tabs.PacksBrowserTab;
 import com.atlauncher.managers.ConfigManager;
@@ -55,11 +56,11 @@ public final class AddMods {
         if (target.getLoaderVersion() != null) {
             show(button, target, onDone);
         } else if (target instanceof Instance) {
-            createLoaderMenu(button, (Instance) target, onDone).show(button, 0, button.getHeight());
+            MenuToggle.toggle(button, createLoaderMenu(button, (Instance) target, onDone));
         } else if (DialogManager.yesNoDialog().setTitle(GetText.tr("Add Mods"))
             .setContent(GetText.tr("This server has no loader, so it can't use mods. Do you want to create one that can?"))
             .setType(DialogManager.QUESTION).show() == DialogManager.YES_OPTION) {
-            PacksBrowserTab.open(false);
+            PacksBrowserTab.open();
         }
     }
 
