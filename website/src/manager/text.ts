@@ -64,6 +64,9 @@ const en = {
   by: (name: string) => `by ${name}`,
   edit: 'Edit',
   editSkin: 'Edit skin',
+  duplicate: 'Duplicate',
+  duplicateSkin: 'Paint on a copy',
+  copyOf: (name: string) => `${name} Copy`,
   tools: { pencil: 'Pencil', eraser: 'Eraser', fill: 'Fill', picker: 'Pick', glow: 'Glow' },
   toolHelp: {
     pencil: 'Paints single pixels, also on the player.',
@@ -117,6 +120,7 @@ const en = {
   downloaded: (name: string) => `Saved ${name} in Downloads.`,
   errors: {
     closed: 'Sync is not open yet.',
+    'same-skin': 'You already have this skin. Paint something on it first.',
     offline: 'The server can’t be reached. Check your connection and try again.',
     'wrong-code': 'This code is wrong or too old. Get a new one in the launcher.',
     'wrong-password': 'The name or password is wrong.',
@@ -198,6 +202,9 @@ const de: typeof en = {
   by: (name) => `von ${name}`,
   edit: 'Bearbeiten',
   editSkin: 'Skin bearbeiten',
+  duplicate: 'Duplizieren',
+  duplicateSkin: 'Eine Kopie bemalen',
+  copyOf: (name) => `${name} Kopie`,
   tools: { pencil: 'Stift', eraser: 'Radierer', fill: 'Füllen', picker: 'Aufnehmen', glow: 'Leuchten' },
   toolHelp: {
     pencil: 'Malt einzelne Pixel, auch direkt auf dem Spieler.',
@@ -251,6 +258,7 @@ const de: typeof en = {
   downloaded: (name) => `${name} liegt jetzt in den Downloads.`,
   errors: {
     closed: 'Sync ist noch nicht offen.',
+    'same-skin': 'Diesen Skin hast du schon. Male zuerst etwas darauf.',
     offline: 'Der Server ist nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.',
     'wrong-code': 'Dieser Code ist falsch oder zu alt. Hol dir im Launcher einen neuen.',
     'wrong-password': 'Der Name oder das Passwort stimmt nicht.',

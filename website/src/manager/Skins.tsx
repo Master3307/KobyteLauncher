@@ -1,7 +1,7 @@
 // "Your skins": the same collection as on the launcher's Skins page, with the same ways to change it. Wearing one needs
 // the Minecraft account, which only the launcher has.
 import { type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { changeSkins, type Item, loadSkins, saveFile } from './api';
+import { ApiError, changeSkins, type Item, loadSkins, saveFile } from './api';
 import { type Picture, writePng } from './png';
 import { type Animation, animations, SkinModel } from './skinModel';
 import {
@@ -385,13 +385,14 @@ export function Skins({ item, ask, onChange, explain, children }: {
     setError('');
     ask(question);
   };
-  const edit = (old?: Skin) =>
+  /** A copy is only saved once something was painted, because the collection never has the same skin twice. */
+  const edit = (old?: Skin, isCopy = false) =>
     open({
-      title: old ? t.editSkin : t.paintNew,
+      title: isCopy ? t.duplicateSkin : old ? t.editSkin : t.paintNew,
       text: '',
       action: t.save,
       wide: true,
-      fields: <SkinEditor skin={old} start={old?.image ? toModern(old.image) : getBlank()} resultRef={painting} />,
+      fields: <SkinEditor skin={isCopy ? { ...old!, name: t.copyOf(old!.name) } : old} start={old?.image ? toModern(old.image) : getBlank()} resultRef={painting} />,
       run: async (form) => {
         const { pixels: painted, changed, slim } = painting.current;
         const field = (name: string) => String(form.get(name) ?? '').trim();
@@ -408,7 +409,11 @@ export function Skins({ item, ask, onChange, explain, children }: {
           source: old?.source,
           added: old?.added ?? new Date().toLocaleDateString('sv'),
         };
-        await changeSkins((library) => replaceSkin(library, old?.id, edited));
+        if (isCopy) {
+          if (!changed || skins!.some(({ id }) => id === edited.id)) throw new ApiError('same-skin', '');
+          edited.added = new Date().toLocaleDateString('sv');
+        }
+        await changeSkins((library) => replaceSkin(library, isCopy ? undefined : old?.id, edited));
         setChosen(new Set([edited.id]));
       },
     });
@@ -552,6 +557,11 @@ export function Skins({ item, ask, onChange, explain, children }: {
                 {selected.length === 1 && pixels && (
                   <button type="button" className="quiet" disabled={busy} onClick={() => edit(skin)}>
                     {t.edit}
+                  </button>
+                )}
+                {selected.length === 1 && pixels && (
+                  <button type="button" className="quiet" disabled={busy} onClick={() => edit(skin, true)}>
+                    {t.duplicate}
                   </button>
                 )}
                 <button type="button" className="quiet" onClick={share}>

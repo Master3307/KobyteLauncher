@@ -23,7 +23,7 @@ export const guides: Doc[] = [
             <p>
               Open the <strong>Skins</strong> tab and choose <strong>Add Skins</strong>. You can add
               files, a whole folder, links, or the skin of a player by name. You can also drop files on
-              the page. For skins from Essential, right-click the skin in its wardrobe, choose “Copy
+              the page. The skin you wear is saved by itself. For skins from Essential, right-click the skin in its wardrobe, choose “Copy
               Link” and paste it here.
             </p>
           ),
@@ -57,6 +57,7 @@ export const guides: Doc[] = [
             <p>
               <strong>Edit</strong> and <strong>Paint A New One</strong> open the editor. You can paint
               on the player or on the flat skin, and give every skin a name, author, tags and notes.{' '}
+              <strong>Duplicate</strong> opens a copy, which is saved once you painted something on it.{' '}
               <strong>Glow</strong> and <strong>Blinking Eyes</strong> are seen by players with the mod
               Entity Texture Features.
             </p>
@@ -96,7 +97,7 @@ export const guides: Doc[] = [
             <p>
               Öffne den Tab <strong>Skins</strong> und wähle <strong>Add Skins</strong>. Du kannst
               Dateien, einen ganzen Ordner, Links oder den Skin eines Spielers über seinen Namen
-              hinzufügen, oder Dateien auf die Seite ziehen. Bei Skins aus Essential klickst du den Skin
+              hinzufügen, oder Dateien auf die Seite ziehen. Den Skin, den du trägst, speichert der Launcher von selbst. Bei Skins aus Essential klickst du den Skin
               dort mit rechts an, wählst „Copy Link“ und fügst den Link hier ein.
             </p>
           ),
@@ -130,7 +131,8 @@ export const guides: Doc[] = [
             <p>
               <strong>Edit</strong> und <strong>Paint A New One</strong> öffnen den Editor. Du malst auf
               dem Spieler oder auf dem flachen Skin und gibst jedem Skin Name, Autor, Stichwörter und
-              Notizen. <strong>Glow</strong> und <strong>Blinking Eyes</strong> sehen Spieler mit der
+              Notizen. <strong>Duplicate</strong> öffnet eine Kopie, die gespeichert wird, sobald du
+              etwas darauf gemalt hast. <strong>Glow</strong> und <strong>Blinking Eyes</strong> sehen Spieler mit der
               Mod Entity Texture Features.
             </p>
           ),
@@ -174,13 +176,13 @@ export const guides: Doc[] = [
           body: (
             <>
               <p>
-                Open the <strong>Add Pack</strong> tab and choose <strong>Create Or Import</strong>. Then choose:
+                To copy instances from a launcher on this computer, open the <strong>Add Pack</strong> tab and choose{' '}
+                <strong>Other Launchers</strong>. Tick the ones you want and import them. The originals stay where they are.
+              </p>
+              <p>
+                For everything else, choose <strong>Create Or Import</strong> there. Then choose:
               </p>
               <ul>
-                <li>
-                  <strong>From Another Launcher</strong> to copy instances from a launcher on this computer, without exporting
-                  them first
-                </li>
                 <li>
                   <strong>Choose Files</strong> or <strong>Choose Folder</strong> for a Kobyte or Modrinth pack (.mrpack), a MultiMC or Prism
                   zip, or the folder of an instance. You can also drop them on the page
@@ -229,13 +231,14 @@ export const guides: Doc[] = [
           body: (
             <>
               <p>
-                Öffne den Tab <strong>Add Pack</strong> und wähle <strong>Create Or Import</strong>. Dann wähle:
+                Um Instanzen aus einem Launcher auf diesem Computer zu kopieren, öffne den Tab <strong>Add Pack</strong> und
+                wähle <strong>Other Launchers</strong>. Hake die gewünschten an und importiere sie. Die Originale bleiben, wo
+                sie sind.
+              </p>
+              <p>
+                Für alles andere wähle dort <strong>Create Or Import</strong>. Dann wähle:
               </p>
               <ul>
-                <li>
-                  <strong>From Another Launcher</strong>, um Instanzen aus einem Launcher auf diesem Computer zu kopieren, ohne
-                  sie vorher zu exportieren
-                </li>
                 <li>
                   <strong>Choose Files</strong> oder <strong>Choose Folder</strong> für ein Kobyte- oder Modrinth-Pack (.mrpack), ein Zip von
                   MultiMC oder Prism oder den Ordner einer Instanz. Du kannst sie auch auf die Seite ziehen
@@ -620,7 +623,7 @@ export const guides: Doc[] = [
     group: 'guides',
     en: {
       title: 'Sync your computers',
-      description: 'Keep settings, pack lists, skins and worlds the same on all your computers. Sync is not open yet.',
+      description: 'Keep settings, pack lists, skins and worlds the same on all your computers.',
       sections: [
         {
           id: 'start',
@@ -720,7 +723,7 @@ export const guides: Doc[] = [
     de: {
       title: 'Computer synchronisieren',
       description:
-        'Halte Einstellungen, Modpack-Listen, Skins und Welten auf allen Computern gleich. Sync ist noch nicht offen.',
+        'Halte Einstellungen, Modpack-Listen, Skins und Welten auf allen Computern gleich.',
       sections: [
         {
           id: 'start',

@@ -274,11 +274,10 @@ export const gettingStarted: Doc[] = [
           body: (
             <ol>
               <li>
-                Open the <strong>Add Pack</strong> tab and search for a pack.
+                Open the <strong>Add Pack</strong> tab and choose <strong>Search All</strong> or one service.
               </li>
               <li>
-                Choose <strong>New Instance</strong> on the pack. On some packs the button is called{' '}
-                <strong>Install</strong>.
+                Choose <strong>Install</strong> on the pack.
               </li>
               <li>
                 Pick a name and version and choose <strong>Install</strong>.
@@ -317,10 +316,10 @@ export const gettingStarted: Doc[] = [
           body: (
             <ol>
               <li>
-                Öffne den Tab <strong>Add Pack</strong> und such nach einem Modpack.
+                Öffne den Tab <strong>Add Pack</strong> und wähle <strong>Search All</strong> oder einen Dienst.
               </li>
               <li>
-                Wähle beim Modpack <strong>New Instance</strong>. Bei manchen heißt der Knopf <strong>Install</strong>.
+                Wähle beim Modpack <strong>Install</strong>.
               </li>
               <li>
                 Wähle Name und Version und dann <strong>Install</strong>.
