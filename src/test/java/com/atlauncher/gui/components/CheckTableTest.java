@@ -30,11 +30,13 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Choosing must never lose what was chosen before
+ * Choosing must never lose what was chosen before. Swing only handles clicks on a computer with a screen.
  */
+@Tag("ui")
 public class CheckTableTest {
     private CheckTable table;
 
