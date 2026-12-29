@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -54,7 +54,7 @@ public final class SkinsItem extends SyncItem {
     }
 
     @Override
-    public void write(Path file) throws IOException {
+    public void write(Path file, SyncProgress progress) throws IOException {
         try (OutputStream out = Files.newOutputStream(file)) {
             SkinFile.write(library, library.getSkins(), EnumSet.allOf(SkinFile.Detail.class), out);
         }

@@ -20,11 +20,14 @@ package com.atlauncher.utils;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,6 +39,8 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.Gsons;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
+import com.atlauncher.data.Instance;
+import com.atlauncher.data.KobytePack;
 import com.atlauncher.data.curseforge.CurseForgeFile;
 import com.atlauncher.data.curseforge.CurseForgeFileHash;
 import com.atlauncher.data.curseforge.CurseForgeProject;
@@ -391,6 +396,50 @@ public class ImportPackUtils {
             }
         }
 
+        return loadModrinthFormat(file, InstanceInstallerDialog::new);
+    }
+
+    /**
+     * Downloads one of our own packs and opens the window that installs it.
+     *
+     * @param instance the one to install it into again, or null for a new one
+     */
+    public static boolean loadKobytePack(KobytePack pack, Instance instance, boolean isUpdate) {
+        Path file = FileUtils.resolveInside(FileSystem.TEMP, pack.file);
+        try {
+            new Download().setUrl(Constants.getPacksServer() + "/" + pack.file).downloadTo(file).downloadFile();
+        } catch (IOException e) {
+            LogManager.logStackTrace("Failed to download the pack " + pack.name, e);
+            return false;
+        }
+
+        return loadModrinthFormat(file.toFile(), (manifest, folder) -> {
+            if (instance != null) {
+                return new InstanceInstallerDialog(instance, isUpdate, false, null, true, folder);
+            }
+            manifest.kobytePackId = pack.id;
+            return new InstanceInstallerDialog(manifest, folder);
+        });
+    }
+
+    /**
+     * @param folder where a pack in Modrinth's format was unpacked to
+     */
+    public static ModrinthModpackManifest readModrinthManifest(Path folder, String kobytePackId) {
+        try (Reader reader = Files.newBufferedReader(folder.resolve("modrinth.index.json"))) {
+            ModrinthModpackManifest manifest = Gsons.DEFAULT.fromJson(reader, ModrinthModpackManifest.class);
+            manifest.kobytePackId = kobytePackId;
+            return manifest;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * @param installer gets what the pack says about itself, and the folder with its files
+     */
+    private static boolean loadModrinthFormat(File file,
+            BiFunction<ModrinthModpackManifest, Path, InstanceInstallerDialog> installer) {
         Path tmpDir = FileSystem.TEMP.resolve("modrinthimport" + file.getName().toLowerCase(Locale.ENGLISH));
 
         try {
@@ -417,8 +466,7 @@ public class ImportPackUtils {
                 return false;
             }
 
-            InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(manifest, tmpDir);
-            instanceInstallerDialog.setVisible(true);
+            installer.apply(manifest, tmpDir).setVisible(true);
         } catch (JsonSyntaxException e) {
             LogManager.logStackTrace("Failed to install Modrinth pack", e);
             FileUtils.deleteDirectory(tmpDir);

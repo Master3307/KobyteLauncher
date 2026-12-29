@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -46,11 +46,16 @@ import javax.imageio.ImageIO;
 
 import com.atlauncher.skins.Skin;
 import com.atlauncher.skins.SkinLibrary;
+import com.atlauncher.utils.FileUtils;
 
 /**
  * Syncs two made-up computers through a folder that stands in for the server.
  */
 public class SyncRunTest {
+    private interface Hook {
+        void run(String path) throws IOException;
+    }
+
     private static final class Server implements SyncStorage {
         final Map<String, byte[]> files = new TreeMap<>();
         final Map<String, Long> changed = new TreeMap<>();
@@ -59,6 +64,8 @@ public class SyncRunTest {
          * Looks at the progress during an upload.
          */
         Runnable during = () -> {
+        };
+        Hook beforeGet = path -> {
         };
 
         @Override
@@ -85,6 +92,7 @@ public class SyncRunTest {
 
         @Override
         public void get(String path, OutputStream out) throws IOException {
+            beforeGet.run(path);
             out.write(files.get(path));
         }
 
@@ -291,6 +299,40 @@ public class SyncRunTest {
         assertEquals("start", two.read("B"));
     }
 
+    /**
+     * The launcher stays usable while it syncs, so the files can change at any time.
+     */
+    @Test
+    public void testChangesDuringTheSyncAreNotLost() throws IOException {
+        for (String name : new String[] { "A", "B" }) {
+            one.write(name, "start");
+        }
+        one.sync();
+        two.sync();
+        one.write("A", "changed by one");
+        one.write("B", "changed by one");
+        one.sync();
+
+        server.beforeGet = path -> {
+            server.beforeGet = other -> {
+            };
+            // while A is downloaded, the user plays it and deletes B
+            two.write("A", "played meanwhile");
+            FileUtils.deleteDirectory(two.saves.resolve("B"));
+        };
+        SyncRun run = new SyncRun(server, SyncState.load(two.stateFile), folder.resolve("temp"), new SyncProgress(),
+            100);
+        run.run(Arrays.asList(two.world("A"), two.world("B")), key -> null);
+        assertEquals(Arrays.asList("worlds/A"), run.failed);
+        assertEquals("played meanwhile", two.read("A"));
+        assertFalse(Files.exists(two.saves.resolve("B")));
+
+        // the next one keeps both
+        assertEquals(1, two.sync().conflicts.size());
+        assertEquals("played meanwhile", two.read("A"));
+        assertEquals("changed by one", two.read("A (2)"));
+    }
+
     @Test
     public void testImpossibleNameDoesNotStopTheOthers() throws IOException {
         one.write("A", "start");
@@ -320,14 +362,14 @@ public class SyncRunTest {
         second.add(createSkin(2), new Skin("Two", false));
         Path file = folder.resolve("file");
 
-        new SkinsItem(first).write(file);
+        new SkinsItem(first).write(file, new SyncProgress());
         assertTrue(new SkinsItem(second).keepBoth(file));
         assertEquals(Arrays.asList("One", "Two"),
             second.getSkins().stream().map(skin -> skin.name).collect(Collectors.toList()));
         assertTrue(second.getSkins().get(0).slim);
 
         second.remove(second.getSkins().subList(0, 1));
-        new SkinsItem(second).write(file);
+        new SkinsItem(second).write(file, new SyncProgress());
         new SkinsItem(first).read(file);
         assertEquals(new SkinsItem(second).getFingerprint(), new SkinsItem(first).getFingerprint());
         assertEquals("Two", first.getSkins().get(0).name);

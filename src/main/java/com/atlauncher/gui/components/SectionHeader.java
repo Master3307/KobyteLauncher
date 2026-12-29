@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,6 +19,7 @@ package com.atlauncher.gui.components;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Font;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -37,7 +38,9 @@ public class SectionHeader extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(UIConstants.SPACING_XLARGE, 0, UIConstants.SPACING_LARGE, 0));
 
         JLabel label = new JLabel(text);
-        label.setFont(App.THEME.getTitleFont());
+        // names of instances can have letters our font has not, see ATLauncherLaf.useBaseFont
+        Font font = App.THEME.getTitleFont();
+        label.setFont(font.canDisplayUpTo(text) < 0 ? font : App.THEME.getNormalFont().deriveFont(font.getSize2D()));
         label.setBorder(BorderFactory.createEmptyBorder(0, UIConstants.SPACING_LARGE, 0, 0));
         add(label, BorderLayout.CENTER);
         add(new JSeparator(), BorderLayout.SOUTH);

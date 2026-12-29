@@ -88,6 +88,7 @@ import com.atlauncher.managers.LogManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.packs.ModsFromPack;
 import com.atlauncher.utils.FilePicker;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.ModPlatforms;
 import com.atlauncher.utils.OS;
@@ -442,13 +443,15 @@ public class EditModsDialog extends JDialog {
             return;
         }
 
+        List<File> files = fcd.getChosenFiles();
         final ProgressDialog<Object> progressDialog = new ProgressDialog<>(GetText.tr("Copying Mods"), 0,
             GetText.tr("Copying Mods"), this);
 
         progressDialog.addThread(new Thread(() -> {
-            List<File> files = fcd.getChosenFiles();
             if (files != null && !files.isEmpty()) {
                 boolean reload = false;
+                FileProgress progress = FileProgress.start(FileProgress.Action.COPYING,
+                    () -> files.stream().mapToLong(File::length).sum());
                 for (File file : files) {
                     String typeTemp = fcd.getSelectorValue();
                     com.atlauncher.data.Type type = null;
@@ -500,6 +503,7 @@ public class EditModsDialog extends JDialog {
                         }
                     }
                 }
+                progress.close();
                 if (reload) {
                     reloadPanels();
                 }

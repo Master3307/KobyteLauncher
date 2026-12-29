@@ -51,6 +51,8 @@ import com.atlauncher.managers.TechnicModpackUpdateManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.LauncherUpdate;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.packs.KobytePacks;
+import com.atlauncher.sync.BackgroundSync;
 import com.atlauncher.utils.Hashing;
 import com.atlauncher.utils.Java;
 import com.atlauncher.utils.OS;
@@ -221,6 +223,9 @@ public class Launcher {
             if (InstanceManager.getInstances().stream().anyMatch(Instance::isModrinthPack)) {
                 ModrinthModpackUpdateManager.checkForUpdates();
             }
+            if (InstanceManager.getInstances().stream().anyMatch(Instance::isKobytePack)) {
+                KobytePacks.checkForUpdates();
+            }
         });
         updateThread.start();
     }
@@ -287,6 +292,10 @@ public class Launcher {
 
     public void setMinecraftLaunched(boolean launched) {
         this.minecraftLaunched = launched;
+        if (!launched) {
+            // Instance paused it before the start
+            BackgroundSync.resume(BackgroundSync.GAME);
+        }
         if (App.TRAY_MENU != null) {
             App.TRAY_MENU.setMinecraftLaunched(launched);
         }

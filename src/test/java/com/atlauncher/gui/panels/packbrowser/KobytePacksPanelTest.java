@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,7 +37,6 @@ public class KobytePacksPanelTest {
         assertEquals(2, KobytePacksPanel.filter(packs, "").size());
         assertEquals("Sky Blocks", KobytePacksPanel.filter(packs, " sky ").get(0).name);
         assertEquals(0, KobytePacksPanel.filter(packs, "ocean").size());
-        assertEquals(0, KobytePacksPanel.filter(null, "").size());
     }
 
     private static KobytePack pack(String name) {

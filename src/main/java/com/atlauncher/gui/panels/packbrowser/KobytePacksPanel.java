@@ -23,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import javax.swing.JPanel;
@@ -31,7 +30,6 @@ import javax.swing.JPanel;
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.builders.HTMLBuilder;
-import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.KobytePack;
 import com.atlauncher.data.minecraft.VersionManifestVersion;
@@ -40,10 +38,7 @@ import com.atlauncher.gui.card.NilCard;
 import com.atlauncher.gui.card.packbrowser.KobytePackCard;
 import com.atlauncher.managers.ConfigManager;
 import com.atlauncher.network.DownloadException;
-import com.atlauncher.network.NetworkClient;
-import com.google.gson.reflect.TypeToken;
-
-import okhttp3.CacheControl;
+import com.atlauncher.packs.KobytePacks;
 
 /**
  * The Kobyte tab on the Packs page. All packs are in one list on our server, so it has no pages, sorting or filters.
@@ -58,9 +53,7 @@ public class KobytePacksPanel extends PackBrowserPlatformPanel {
         List<KobytePack> packs;
         String message;
         try {
-            packs = filter(NetworkClient.getCachedWithThrow(Constants.getPacksServer() + "/packs.json",
-                    new TypeToken<List<KobytePack>>() {}.getType(),
-                    new CacheControl.Builder().maxAge(10, TimeUnit.MINUTES).build()), search);
+            packs = filter(KobytePacks.load(), search);
             message = search.isEmpty() ? GetText.tr("There are no packs here yet.")
                     : GetText.tr("There are no packs to display.<br/><br/>Try removing your search query and try again.");
         } catch (DownloadException e) {
@@ -90,14 +83,8 @@ public class KobytePacksPanel extends PackBrowserPlatformPanel {
 
     /**
      * The packs with the search text in their name, in the order of the server.
-     *
-     * @param packs null if the server's list is empty
      */
     static List<KobytePack> filter(List<KobytePack> packs, String search) {
-        if (packs == null) {
-            return new ArrayList<>();
-        }
-
         String query = search.trim().toLowerCase(Locale.ENGLISH);
         return packs.stream().filter(pack -> pack.name.toLowerCase(Locale.ENGLISH).contains(query))
                 .collect(Collectors.toList());

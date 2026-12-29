@@ -17,12 +17,8 @@
  */
 package com.atlauncher.data;
 
-import java.awt.BorderLayout;
-import java.awt.Dialog.ModalityType;
 import java.awt.Dimension;
 import java.awt.Window;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -59,12 +55,10 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
-import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -126,6 +120,7 @@ import com.atlauncher.data.multimc.MultiMCManifest;
 import com.atlauncher.data.multimc.MultiMCRequire;
 import com.atlauncher.exceptions.CommandException;
 import com.atlauncher.exceptions.InvalidMinecraftVersion;
+import com.atlauncher.gui.PackImporter;
 import com.atlauncher.gui.SideWindows;
 import com.atlauncher.gui.dialogs.ChangeVersionDialog;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
@@ -150,15 +145,18 @@ import com.atlauncher.mclauncher.MCLauncher;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.DownloadPool;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.packs.KobytePacks;
 import com.atlauncher.packs.ModList;
 import com.atlauncher.packs.PackDetails;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.security.ModScanner;
+import com.atlauncher.sync.BackgroundSync;
 import com.atlauncher.utils.ArchiveUtils;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.CommandExecutor;
 import com.atlauncher.utils.CurseForgeApi;
 import com.atlauncher.utils.CurseForgeUtils;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.Hashing;
 import com.atlauncher.utils.Java;
@@ -333,6 +331,8 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 }
             } else if (isModrinthPack()) {
                 version = ModrinthModpackUpdateManager.getLatestVersion(this).id;
+            } else if (isKobytePack()) {
+                version = KobytePacks.get(this).version;
             } else {
                 return;
             }
@@ -373,6 +373,8 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 }
             } else if (isModrinthPack()) {
                 return hasUpdateBeenIgnored(ModrinthModpackUpdateManager.getLatestVersion(this).id);
+            } else if (isKobytePack()) {
+                return hasUpdateBeenIgnored(KobytePacks.get(this).version);
             }
 
             return false;
@@ -955,10 +957,16 @@ public class Instance extends MinecraftVersion implements ModManagement {
             MinecraftVersion previousVersion = new Instance(this);
             boolean prepared = false;
             try {
+                prepareDialog.setLabel(GetText.tr("Pausing the sync"));
+                BackgroundSync.pause(BackgroundSync.GAME);
+                prepareDialog.setLabel(GetText.tr("Preparing For Launch"));
                 prepared = prepareForLaunch(prepareDialog, nativesTempDir, lwjglNativesTempDir, offline);
                 prepareDialog.setReturnValue(prepared);
+            } catch (InterruptedException e) {
+                LogManager.info("The launch was cancelled while a sync was paused for it");
             } finally {
                 if (!prepared) {
+                    BackgroundSync.resume(BackgroundSync.GAME);
                     setValues(previousVersion);
                 }
                 prepareDialog.close();
@@ -1300,6 +1308,29 @@ public class Instance extends MinecraftVersion implements ModManagement {
         return new Pair<>(null, null);
     }
 
+    /**
+     * Copies the files and folders the user chose for an export. All together are one step on the progress bar.
+     *
+     * @param skip the exported pack itself, if it is saved in here
+     */
+    private void copyOverrides(List<String> overrides, String skip, Path to) {
+        List<String> chosen = overrides.stream().filter(path -> {
+            File file = getRoot().resolve(path).toFile();
+            return !path.equalsIgnoreCase(skip) && file.exists() && (file.isFile() || file.list().length != 0);
+        }).collect(Collectors.toList());
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.COPYING,
+            () -> chosen.stream().mapToLong(path -> FileProgress.getSize(getRoot().resolve(path))).sum())) {
+            for (String path : chosen) {
+                Path from = getRoot().resolve(path);
+                if (Files.isDirectory(from)) {
+                    Utils.copyDirectory(from.toFile(), to.resolve(path).toFile());
+                } else {
+                    Utils.copyFile(from.toFile(), to.resolve(path).toFile(), true);
+                }
+            }
+        }
+    }
+
     public Pair<Path, String> exportAsMultiMcZip(String name, String version, String author, String saveTo,
         List<String> overrides) {
         String safePathName = name.replaceAll("[\\\"?:*<>|]", "");
@@ -1583,17 +1614,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         Path dotMinecraftPath = tempDir.resolve(".minecraft");
         FileUtils.createDirectory(dotMinecraftPath);
 
-        for (String path : overrides) {
-            if (!path.equalsIgnoreCase(safePathName + ".zip") && getRoot().resolve(path).toFile().exists()
-                && (getRoot().resolve(path).toFile().isFile()
-                || getRoot().resolve(path).toFile().list().length != 0)) {
-                if (getRoot().resolve(path).toFile().isDirectory()) {
-                    Utils.copyDirectory(getRoot().resolve(path).toFile(), dotMinecraftPath.resolve(path).toFile());
-                } else {
-                    Utils.copyFile(getRoot().resolve(path).toFile(), dotMinecraftPath.resolve(path).toFile(), true);
-                }
-            }
-        }
+        copyOverrides(overrides, safePathName + ".zip", dotMinecraftPath);
 
         // remove any .DS_Store files
         try (Stream<Path> walk = Files.walk(dotMinecraftPath)) {
@@ -1766,17 +1787,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         Path overridesPath = tempDir.resolve("overrides");
         FileUtils.createDirectory(overridesPath);
 
-        for (String path : overrides) {
-            if (!path.equalsIgnoreCase(safePathName + ".zip") && getRoot().resolve(path).toFile().exists()
-                && (getRoot().resolve(path).toFile().isFile()
-                || getRoot().resolve(path).toFile().list().length != 0)) {
-                if (getRoot().resolve(path).toFile().isDirectory()) {
-                    Utils.copyDirectory(getRoot().resolve(path).toFile(), overridesPath.resolve(path).toFile());
-                } else {
-                    Utils.copyFile(getRoot().resolve(path).toFile(), overridesPath.resolve(path).toFile(), true);
-                }
-            }
-        }
+        copyOverrides(overrides, safePathName + ".zip", overridesPath);
 
         // remove any .DS_Store files
         try (Stream<Path> walk = Files.walk(overridesPath)) {
@@ -1953,17 +1964,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
         Path overridesPath = tempDir.resolve("overrides");
         FileUtils.createDirectory(overridesPath);
 
-        for (String path : overrides) {
-            if (!path.equalsIgnoreCase(safePathName + ".zip") && getRoot().resolve(path).toFile().exists()
-                && (getRoot().resolve(path).toFile().isFile()
-                || getRoot().resolve(path).toFile().list().length != 0)) {
-                if (getRoot().resolve(path).toFile().isDirectory()) {
-                    Utils.copyDirectory(getRoot().resolve(path).toFile(), overridesPath.resolve(path).toFile());
-                } else {
-                    Utils.copyFile(getRoot().resolve(path).toFile(), overridesPath.resolve(path).toFile(), true);
-                }
-            }
-        }
+        copyOverrides(overrides, safePathName + ".zip", overridesPath);
 
         // remove any .DS_Store files
         try (Stream<Path> walk = Files.walk(overridesPath)) {
@@ -2197,6 +2198,13 @@ public class Instance extends MinecraftVersion implements ModManagement {
         return launcher.modrinthManifest != null && launcher.modrinthProject == null;
     }
 
+    /**
+     * One of our own packs, installed from the Kobyte tab. For everything but updates it is an imported pack.
+     */
+    public boolean isKobytePack() {
+        return isModrinthImport() && launcher.kobytePackId != null;
+    }
+
     public boolean isMultiMcImport() {
         return launcher.multiMCManifest != null;
     }
@@ -2233,6 +2241,7 @@ public class Instance extends MinecraftVersion implements ModManagement {
             || (isFTBPack()
             && ConfigManager.getConfigItem("platforms.ftb.modpacksEnabled", true))
             || (isTechnicPack() && ConfigManager.getConfigItem("platforms.technic.modpacksEnabled", true))
+            || (isKobytePack() && ConfigManager.getConfigItem("platforms.kobyte.modpacksEnabled", true))
             || (isModrinthPack()
             && ConfigManager.getConfigItem("platforms.modrinth.modpacksEnabled", true)));
     }
@@ -2310,6 +2319,10 @@ public class Instance extends MinecraftVersion implements ModManagement {
     }
 
     public void update() {
+        if (isKobytePack()) {
+            PackImporter.installAgain(this, true);
+            return;
+        }
         InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(this, true, false, null, true,
             null, App.launcher.getParent(), null);
         instanceInstallerDialog.setVisible(true);
@@ -2356,51 +2369,21 @@ public class Instance extends MinecraftVersion implements ModManagement {
     }
 
     public void backup(BackupMode backupMode) {
-        // #. {0} is the name of the instance
-        final JDialog dialog = new JDialog(App.launcher.getParent(), GetText.tr("Backing Up {0}", launcher.name),
-            ModalityType.DOCUMENT_MODAL);
-        dialog.setSize(300, 100);
-        dialog.setLocationRelativeTo(App.launcher.getParent());
-        dialog.setResizable(false);
-
-        JPanel topPanel = new JPanel();
-        topPanel.setLayout(new BorderLayout());
-        // #. {0} is the name of the instance
-        JLabel doing = new JLabel(GetText.tr("Backing Up {0}", launcher.name));
-        doing.setHorizontalAlignment(JLabel.CENTER);
-        doing.setVerticalAlignment(JLabel.TOP);
-        topPanel.add(doing);
-
-        JPanel bottomPanel = new JPanel();
-        bottomPanel.setLayout(new BorderLayout());
-        JProgressBar progressBar = new JProgressBar();
-        bottomPanel.add(progressBar, BorderLayout.NORTH);
-        progressBar.setIndeterminate(true);
-
-        dialog.add(topPanel, BorderLayout.CENTER);
-        dialog.add(bottomPanel, BorderLayout.SOUTH);
-
         Analytics.trackEvent(AnalyticsEvent.forInstanceBackup(backupMode, this));
 
-        final Thread backupThread = new Thread(() -> {
+        // #. {0} is the name of the instance
+        ProgressDialog<Void> dialog = new ProgressDialog<>(GetText.tr("Backing Up {0}", launcher.name));
+        dialog.addThread(new Thread(() -> {
             boolean success = createBackup(backupMode);
 
-            dialog.dispose();
+            dialog.close();
             if (success) {
                 App.TOASTER.pop(GetText.tr("Backup is complete"));
             } else {
                 App.TOASTER.popError(GetText.tr("Error making backup"));
             }
-        });
-        backupThread.start();
-        dialog.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                backupThread.interrupt();
-                dialog.dispose();
-            }
-        });
-        dialog.setVisible(true);
+        }));
+        dialog.start();
     }
 
     public boolean canChangeDescription() {
@@ -2409,6 +2392,10 @@ public class Instance extends MinecraftVersion implements ModManagement {
 
     public void startReinstall() {
         Analytics.trackEvent(AnalyticsEvent.forInstanceEvent("instance_reinstall", this));
+        if (isKobytePack()) {
+            PackImporter.installAgain(this, false);
+            return;
+        }
         InstanceInstallerDialog instanceInstallerDialog = new InstanceInstallerDialog(this);
         instanceInstallerDialog.setVisible(true);
     }

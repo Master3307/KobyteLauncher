@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -83,7 +83,8 @@ public class PackDetails {
     }
 
     /**
-     * Gives a new instance what its pack says about it. A pack without the files changes nothing.
+     * Gives an instance what its pack says about it. A pack without the files changes nothing. After an update, the
+     * user's own picture and memory stay.
      */
     public static void apply(Path folder, Instance instance) {
         try {
@@ -102,7 +103,7 @@ public class PackDetails {
             if (details.description != null) {
                 instance.launcher.description = details.description;
             }
-            if (details.memory != null && details.memory >= MIN_MEMORY && details.memory <= MAX_MEMORY) {
+            if (instance.launcher.maximumMemory == null && details.memory != null && details.memory >= MIN_MEMORY && details.memory <= MAX_MEMORY) {
                 instance.launcher.maximumMemory = details.memory;
             }
         } catch (IOException | JsonParseException e) {

@@ -93,6 +93,10 @@ public class InstanceLauncher {
     public ModrinthProject modrinthProject;
     public ModrinthVersion modrinthVersion;
     public ModrinthModpackManifest modrinthManifest;
+    /**
+     * Which of our own packs it is, see {@link com.atlauncher.packs.KobytePacks}. Null for all others.
+     */
+    public String kobytePackId;
     @SerializedName(value = "ftbPackManifest", alternate = { "modpacksChPackManifest" })
     public FTBPackManifest ftbPackManifest;
     @SerializedName(value = "ftbPackVersionManifest", alternate = { "modpacksChPackVersionManifest" })

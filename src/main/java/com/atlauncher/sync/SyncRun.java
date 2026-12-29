@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,9 +27,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -131,6 +134,10 @@ public final class SyncRun {
     private final Path temp;
     private final SyncProgress progress;
     private final long partSize;
+    /**
+     * What was on this computer when the sync started.
+     */
+    private final Set<String> here = new HashSet<>();
 
     public SyncRun(SyncStorage storage, SyncState state, Path temp, SyncProgress progress) {
         this(storage, state, temp, progress, PART_SIZE);
@@ -190,7 +197,10 @@ public final class SyncRun {
     public void run(Collection<? extends SyncItem> items, Function<String, SyncItem> create) throws IOException {
         Map<String, Remote> remotes = getRemotes(storage);
         Map<String, SyncItem> all = new TreeMap<>();
-        items.forEach(item -> all.put(item.key, item));
+        items.forEach(item -> {
+            all.put(item.key, item);
+            here.add(item.key);
+        });
 
         for (String key : remotes.keySet()) {
             // what this computer once had was deleted here on purpose
@@ -213,7 +223,7 @@ public final class SyncRun {
         for (SyncItem item : all.values()) {
             Remote remote = remotes.getOrDefault(item.key, new Remote(item.key));
             try {
-                Action action = decide(item, remote, item.exists() ? item.getFingerprint() : null);
+                Action action = decide(item, remote, getFingerprint(item));
                 if (action != Action.NOTHING) {
                     sizes.put(item, action == Action.DOWNLOAD ? remote.getNewest().size : item.getSize());
                 }
@@ -272,6 +282,13 @@ public final class SyncRun {
         return changedThere && !changedHere && !uploadedAtOnce ? Action.DOWNLOAD : Action.UPLOAD;
     }
 
+    /**
+     * @return null if the item isn't on this computer
+     */
+    private static String getFingerprint(SyncItem item) throws IOException {
+        return item.exists() ? item.getFingerprint() : null;
+    }
+
     private boolean isChangedThere(SyncItem item, Version newest) {
         SyncState.Known known = state.known.get(item.key);
         return newest != null && (known == null || !known.version.equals(newest.hash));
@@ -282,11 +299,15 @@ public final class SyncRun {
      */
     private void sync(SyncItem item, Remote remote) throws IOException {
         Version newest = remote.getNewest();
-        String fingerprint = item.exists() ? item.getFingerprint() : null;
+        String fingerprint = getFingerprint(item);
+        if (fingerprint == null && here.contains(item.key)) {
+            // the user deleted it since the sync started, and doesn't want it back
+            return;
+        }
         Action action = decide(item, remote, fingerprint);
 
         if (action == Action.DOWNLOAD) {
-            download(item, newest);
+            download(item, newest, fingerprint);
         }
         if (action != Action.UPLOAD) {
             return;
@@ -295,7 +316,7 @@ public final class SyncRun {
         Path content = temp.resolve("sync-upload");
         Path other = temp.resolve("sync-download");
         try {
-            item.write(content);
+            item.write(content, progress);
             String hash = Hashing.sha256(content).toString();
             long size = Files.size(content);
             long fetched = 0;
@@ -356,11 +377,17 @@ public final class SyncRun {
 
     /**
      * Replaces the item on this computer with a version from the server.
+     *
+     * @param fingerprint of what will be replaced, or null if there is nothing yet
      */
-    private void download(SyncItem item, Version version) throws IOException {
+    private void download(SyncItem item, Version version, String fingerprint) throws IOException {
         Path content = temp.resolve("sync-download");
         try {
             fetch(version, content);
+            if (!Objects.equals(fingerprint, getFingerprint(item))) {
+                // the next sync sees that both sides changed, and keeps both
+                throw new IOException(item.key + " was changed while the other version was downloaded");
+            }
             item.read(content);
             state.known.put(item.key, new SyncState.Known(version.hash, item.getFingerprint()));
             downloaded++;

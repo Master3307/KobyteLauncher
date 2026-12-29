@@ -37,7 +37,9 @@ import com.atlauncher.data.Instance;
 import com.atlauncher.data.MicrosoftAccount;
 import com.atlauncher.gui.SideWindows;
 import com.atlauncher.repository.impl.InstanceMetadataRepository;
+import com.atlauncher.sync.BackgroundSync;
 import com.atlauncher.utils.CurseForgeApi;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.Utils;
 
@@ -175,8 +177,17 @@ public class InstanceManager {
 
         if (instances.remove(instance)) {
             SideWindows.close(instance);
-            FileUtils.delete(instance.getRoot(), true);
-            INSTANCES.onNext(instances);
+            try {
+                // or the sync would put back what is deleted under its hands
+                BackgroundSync.pause(instance);
+                FileUtils.delete(instance.getRoot(), true);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                instances.add(instance);
+            } finally {
+                INSTANCES.onNext(instances);
+                BackgroundSync.resume(instance);
+            }
         }
     }
 
@@ -283,7 +294,9 @@ public class InstanceManager {
             clonedInstance.ROOT = FileSystem.INSTANCES.resolve(clonedInstance.getSafeName());
             clonedInstance.uuid = UUID.randomUUID();
             FileUtils.createDirectory(clonedInstance.getRoot());
-            try (DirectoryStream<Path> entries = Files.newDirectoryStream(instance.getRoot())) {
+            try (FileProgress progress = FileProgress.start(FileProgress.Action.COPYING,
+                () -> FileProgress.getSize(instance.getRoot()));
+                DirectoryStream<Path> entries = Files.newDirectoryStream(instance.getRoot())) {
                 for (Path entry : entries) {
                     String name = entry.getFileName().toString();
                     if (!InstanceMetadataRepository.isMetadataFile(name)

@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -51,10 +51,7 @@ public final class SyncProfileButton extends JButton implements RelocalizationLi
         setVisible(false);
         onRelocalization();
         RelocalizationManager.addListener(this);
-        addActionListener(e -> {
-            ((SettingsTab) App.launcherFrame.tabbedPane.getComponentAt(UIConstants.LAUNCHER_SETTINGS_TAB)).showSync();
-            App.navigate(UIConstants.LAUNCHER_SETTINGS_TAB);
-        });
+        addActionListener(e -> openPage());
         SyncManager.getProfile().observeOn(SwingSchedulers.edt()).subscribe(this::show);
 
         if (SyncManager.isConnected()) {
@@ -67,6 +64,14 @@ public final class SyncProfileButton extends JButton implements RelocalizationLi
                 }
             }, "sync-profile").start();
         }
+    }
+
+    /**
+     * Opens the page about sync in the settings.
+     */
+    static void openPage() {
+        ((SettingsTab) App.launcherFrame.tabbedPane.getComponentAt(UIConstants.LAUNCHER_SETTINGS_TAB)).showSync();
+        App.navigate(UIConstants.LAUNCHER_SETTINGS_TAB);
     }
 
     /**

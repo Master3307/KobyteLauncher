@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -98,6 +98,13 @@ public final class SyncProgress {
      */
     synchronized void setMoved(long moved) throws InterruptedIOException {
         this.moved = Math.min(moved, size);
+        checkCancelled();
+    }
+
+    /**
+     * @throws InterruptedIOException if the user stopped the sync
+     */
+    synchronized void checkCancelled() throws InterruptedIOException {
         if (cancelled) {
             throw new InterruptedIOException("Sync was stopped");
         }

@@ -132,7 +132,8 @@ public class FileUtils {
             return false;
         }
 
-        try {
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.DELETING,
+            () -> FileProgress.walk(dir, file -> true)[1])) {
             Files.walkFileTree(dir, new DeleteDirVisitor());
         } catch (IOException e) {
             if (!quiet) {

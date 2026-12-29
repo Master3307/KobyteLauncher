@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,7 +20,6 @@ package com.atlauncher.gui.tabs;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridBagLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -48,6 +47,7 @@ import com.atlauncher.gui.components.Page;
 import com.atlauncher.gui.components.PrimaryButton;
 import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.gui.components.TextLines;
+import com.atlauncher.gui.dialogs.ATLauncherImportDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.packs.FoundPack;
 import com.atlauncher.packs.OtherLaunchers;
@@ -99,8 +99,13 @@ public class OtherLaunchersTab extends HierarchyPanel {
         top.add(header);
         top.add(hint);
 
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.TRAILING, 0, 8));
-        bottom.add(importButton);
+        // ATLauncher's files are like ours, so more than its instances can be taken over
+        JButton atLauncherButton = new JButton(GetText.tr("Import from ATLauncher") + "...");
+        atLauncherButton.addActionListener(e -> ATLauncherImportDialog.open(this));
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.setBorder(BorderFactory.createEmptyBorder(8, 5, 8, 0));
+        bottom.add(atLauncherButton, BorderLayout.LINE_START);
+        bottom.add(importButton, BorderLayout.LINE_END);
 
         message = new JLabel(GetText.tr("Looking for instances") + "...");
         JPanel middle = new JPanel(new GridBagLayout());
@@ -110,13 +115,13 @@ public class OtherLaunchersTab extends HierarchyPanel {
         JPanel list = new JPanel(new BorderLayout());
         list.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 0));
         list.add(new JScrollPane(table), BorderLayout.CENTER);
-        list.add(bottom, BorderLayout.SOUTH);
         cards.add(list, "list");
 
         JPanel page = new JPanel(new BorderLayout());
         page.setMaximumSize(new Dimension(Page.MAX_WIDTH, Integer.MAX_VALUE));
         page.add(top, BorderLayout.NORTH);
         page.add(cards, BorderLayout.CENTER);
+        page.add(bottom, BorderLayout.SOUTH);
         JPanel space = new JPanel();
         space.setLayout(new BoxLayout(space, BoxLayout.LINE_AXIS));
         space.setBorder(BorderFactory.createEmptyBorder(0, 7, 0, 7));

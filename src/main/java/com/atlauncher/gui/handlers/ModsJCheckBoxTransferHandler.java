@@ -40,6 +40,7 @@ import com.atlauncher.gui.dialogs.EditModsDialog;
 import com.atlauncher.gui.dialogs.FileTypeDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.DialogManager;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.ModPlatforms;
 import com.atlauncher.utils.Utils;
 
@@ -140,6 +141,8 @@ public class ModsJCheckBoxTransferHandler extends TransferHandler {
             progressDialog.addThread(new Thread(() -> {
                 List<DisableableMod> modsAdded = new ArrayList<>();
 
+                FileProgress progress = FileProgress.start(FileProgress.Action.COPYING,
+                        () -> data.stream().mapToLong(File::length).sum());
                 for (File item : data) {
                     File copyTo = instanceFile;
 
@@ -188,6 +191,7 @@ public class ModsJCheckBoxTransferHandler extends TransferHandler {
                     }
                 }
 
+                progress.close();
                 ModPlatforms.identify(modsAdded, dialog.instanceOrServer, false);
 
                 dialog.instanceOrServer.addMods(modsAdded);

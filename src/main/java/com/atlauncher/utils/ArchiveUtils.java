@@ -30,6 +30,8 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
@@ -122,6 +124,33 @@ public class ArchiveUtils {
     }
 
     public static boolean extract(Path archivePath, Path extractToPath, NameMapper nameMapper) {
+        Map<String, Long> sizes = new HashMap<>();
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.UNPACKING,
+            () -> readSizes(archivePath, sizes))) {
+            return extractFiles(archivePath, extractToPath, name -> {
+                // this file is next
+                FileProgress.add(FileProgress.Action.UNPACKING, sizes.getOrDefault(name, 0L));
+                return nameMapper.map(name);
+            });
+        }
+    }
+
+    /**
+     * How large each file in the archive is, for the bar
+     *
+     * @return all together, 0 if it can't be read
+     */
+    private static long readSizes(Path archivePath, Map<String, Long> sizes) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archivePath.toFile())) {
+            zip.stream().forEach(entry -> sizes.put(entry.getName(), Math.max(0, entry.getSize())));
+        } catch (IOException | IllegalArgumentException e) {
+            // unpacking it reports the problem, or can read it in another way
+            return 0;
+        }
+        return sizes.values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    private static boolean extractFiles(Path archivePath, Path extractToPath, NameMapper nameMapper) {
         Path root = extractToPath.toAbsolutePath().normalize();
         try {
             ZipUtil.unpack(archivePath.toFile(), root.toFile(), name -> {
@@ -200,6 +229,21 @@ public class ArchiveUtils {
     }
 
     public static boolean createZip(Path pathToCompress, Path archivePath, NameMapper nameMapper) {
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.PACKING,
+            () -> FileProgress.walk(pathToCompress, file -> nameMapper.map(
+                pathToCompress.relativize(file).toString().replace('\\', '/')) != null)[0])) {
+            return packFiles(pathToCompress, archivePath, name -> {
+                String mapped = nameMapper.map(name);
+                if (mapped != null && !name.endsWith("/")) {
+                    // this file is next
+                    FileProgress.add(FileProgress.Action.PACKING, pathToCompress.resolve(name).toFile().length());
+                }
+                return mapped;
+            });
+        }
+    }
+
+    private static boolean packFiles(Path pathToCompress, Path archivePath, NameMapper nameMapper) {
         try {
             ZipUtil.pack(pathToCompress.toFile(), archivePath.toFile(), nameMapper);
             return true;

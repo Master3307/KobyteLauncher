@@ -38,6 +38,7 @@ import com.atlauncher.constants.Constants;
 import com.atlauncher.data.modrinth.ModrinthDownloadMetadata;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.utils.ArchiveUtils;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.Hashing;
 import com.atlauncher.utils.Utils;
@@ -448,8 +449,13 @@ public final class Download {
                 instanceInstaller.addBytesToDownload(size);
             }
         }
-        try (FileChannel fc = FileChannel.open(this.to, Utils.WRITE);
-            ReadableByteChannel rbc = Channels.newChannel(this.response.body().byteStream())) {
+        // a client made for a window counts by itself
+        boolean isCounted = instanceInstaller != null
+            || (httpClient != Network.CLIENT && httpClient != Network.CACHED_CLIENT);
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.DOWNLOADING, () -> isCounted ? 0 : size);
+            FileChannel fc = FileChannel.open(this.to, Utils.WRITE);
+            ReadableByteChannel rbc = Channels.newChannel(
+                FileProgress.count(FileProgress.Action.DOWNLOADING, this.response.body().byteStream()))) {
             fc.transferFrom(rbc, 0, Long.MAX_VALUE);
         } catch (Exception e) {
             LogManager.logStackTrace("Failed to download file " + this.to, e, false);

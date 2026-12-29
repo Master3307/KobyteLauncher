@@ -17,12 +17,16 @@
  */
 package com.atlauncher.gui.tabs.instances;
 
+import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import javax.swing.JButton;
+import javax.swing.JPanel;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
@@ -30,12 +34,19 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.UIConstants;
+import com.atlauncher.gui.card.ATLauncherCard;
 import com.atlauncher.gui.card.InstanceCard;
 import com.atlauncher.gui.card.NilCard;
+import com.atlauncher.gui.components.Page;
+import com.atlauncher.gui.components.SectionHeader;
+import com.atlauncher.gui.components.TextLines;
+import com.atlauncher.gui.dialogs.ATLauncherImportDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.InstancesTab;
 import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.managers.PerformanceManager;
+import com.atlauncher.packs.ATLauncherPacks;
+import com.atlauncher.packs.FoundPack;
 import com.atlauncher.utils.OS;
 import com.atlauncher.viewmodel.base.IInstancesTabViewModel;
 import com.google.common.collect.Lists;
@@ -44,6 +55,8 @@ public final class InstancesListPanel extends HierarchyPanel {
 
     private final InstancesTab instancesTab;
     private final IInstancesTabViewModel viewModel;
+    /** ATLauncher's instances. Read once each time the page opens, not again for every letter in the search. */
+    private volatile List<FoundPack> atLauncherPacks;
 
     private final NilCard nilCard = new NilCard(
             getNilMessage(),
@@ -67,6 +80,9 @@ public final class InstancesListPanel extends HierarchyPanel {
         addDisposable(viewModel.getInstancesList()
                 .map(instancesList -> {
                     viewModel.setIsLoading(true);
+                    if (atLauncherPacks == null) {
+                        atLauncherPacks = ATLauncherPacks.find();
+                    }
                     return instancesList.instances.stream().map(instance -> new InstanceCard(
                             instance.instance,
                             instance.hasUpdate,
@@ -91,7 +107,7 @@ public final class InstancesListPanel extends HierarchyPanel {
                         gbc.gridy++;
                     }
 
-                    if (instances.isEmpty() && gbc.gridy == 0) {
+                    if (instances.isEmpty() && gbc.gridy == 0 && atLauncherPacks.isEmpty()) {
                         this.add(this.nilCard, gbc);
                     } else if (!instances.isEmpty()) {
                         PerformanceManager.start("Render cards");
@@ -110,6 +126,8 @@ public final class InstancesListPanel extends HierarchyPanel {
                         PerformanceManager.end("Render cards");
                     }
 
+                    addATLauncherPacks(gbc);
+
                     revalidate();
                     repaint();
                     viewModel.setIsLoading(false); // Broken, reason above
@@ -120,11 +138,40 @@ public final class InstancesListPanel extends HierarchyPanel {
                 }));
     }
 
+    /**
+     * Below our own instances, those of ATLauncher that match the search. Only until we can sign in ourselves.
+     */
+    private void addATLauncherPacks(GridBagConstraints gbc) {
+        String search = viewModel.getSearch() == null ? "" : viewModel.getSearch().toLowerCase(Locale.ROOT);
+        List<FoundPack> packs = atLauncherPacks.stream()
+                .filter(pack -> pack.name.toLowerCase(Locale.ROOT).contains(search)).collect(Collectors.toList());
+        if (packs.isEmpty()) {
+            return;
+        }
+        TextLines hint = new TextLines();
+        hint.setText(GetText.tr("You can't sign in here yet, so ATLauncher starts these and signs you in. Nothing in its folder is changed."), Page.MAX_WIDTH - 40);
+        this.add(new SectionHeader(GetText.tr("From ATLauncher")), gbc);
+        gbc.gridy++;
+        this.add(hint, gbc);
+        gbc.gridy++;
+        JButton importButton = new JButton(GetText.tr("Import from ATLauncher") + "...");
+        importButton.addActionListener(e -> ATLauncherImportDialog.open(this));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, UIConstants.SPACING_LARGE));
+        buttons.add(importButton);
+        this.add(buttons, gbc);
+        gbc.gridy++;
+        for (FoundPack pack : packs) {
+            this.add(new ATLauncherCard(pack), gbc);
+            gbc.gridy++;
+        }
+    }
+
     @Override
     protected void createViewModel() {}
 
     @Override
     protected void onDestroy() {
+        atLauncherPacks = null;
         removeAll();
     }
 }

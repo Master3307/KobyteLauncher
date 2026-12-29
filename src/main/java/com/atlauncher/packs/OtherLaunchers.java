@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -44,12 +44,7 @@ public final class OtherLaunchers {
     public static Map<String, List<FoundPack>> find() {
         Map<String, List<FoundPack>> found = new LinkedHashMap<>();
         getFolders().forEach((name, folders) -> {
-            List<FoundPack> packs = new ArrayList<>();
-            for (Path folder : folders) {
-                if (Files.isDirectory(folder) && !folder.equals(FileSystem.INSTANCES)) {
-                    packs.addAll(FoundPack.readAll(folder));
-                }
-            }
+            List<FoundPack> packs = readAll(folders);
             if (!packs.isEmpty()) {
                 found.put(name, packs);
             }
@@ -62,6 +57,42 @@ public final class OtherLaunchers {
             found.put("Minecraft Launcher", minecraft);
         }
         return found;
+    }
+
+    /**
+     * @return only the instances of ATLauncher. Not for the event thread either.
+     */
+    static List<FoundPack> findATLauncher() {
+        List<FoundPack> packs = new ArrayList<>();
+        getFolders().forEach((name, folders) -> {
+            if (name.startsWith("ATLauncher")) {
+                packs.addAll(readAll(folders));
+            }
+        });
+        return packs;
+    }
+
+    /**
+     * @return the folders ATLauncher may have its files in, no matter if they exist
+     */
+    static List<Path> getATLauncherFolders() {
+        List<Path> bases = new ArrayList<>();
+        getFolders().forEach((name, folders) -> {
+            if (name.startsWith("ATLauncher")) {
+                folders.forEach(folder -> bases.add(folder.getParent()));
+            }
+        });
+        return bases;
+    }
+
+    private static List<FoundPack> readAll(List<Path> folders) {
+        List<FoundPack> packs = new ArrayList<>();
+        for (Path folder : folders) {
+            if (Files.isDirectory(folder) && !folder.equals(FileSystem.INSTANCES)) {
+                packs.addAll(FoundPack.readAll(folder));
+            }
+        }
+        return packs;
     }
 
     private static Map<String, List<Path>> getFolders() {
@@ -109,6 +140,8 @@ public final class OtherLaunchers {
         // the Flatpak has no folder of its own name in its data
         add(folders, "ATLauncher (Flatpak)", home.resolve(".var/app/com.atlauncher.ATLauncher/data/instances"));
         add(folders, "ATLauncher", home.resolve("AppData/Roaming/ATLauncher/instances"));
+        // on macOS it saves everything inside the app
+        add(folders, "ATLauncher", Paths.get("/Applications/ATLauncher.app/Contents/Java/instances"));
         add(folders, "CurseForge", home.resolve("curseforge/minecraft/Instances"));
         add(folders, "CurseForge", home.resolve("Documents/curseforge/minecraft/Instances"));
         return folders;

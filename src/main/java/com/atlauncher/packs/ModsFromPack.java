@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,6 +37,7 @@ import com.atlauncher.Gsons;
 import com.atlauncher.data.modrinth.pack.ModrinthModpackFile;
 import com.atlauncher.data.modrinth.pack.ModrinthModpackManifest;
 import com.atlauncher.network.Download;
+import com.atlauncher.utils.FileProgress;
 import com.google.gson.JsonParseException;
 
 /**
@@ -91,6 +92,14 @@ public final class ModsFromPack {
      * @return how many were added
      */
     public int addTo(Path instance) throws IOException {
+        // the mods the instance has already are skipped, so it can end early
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.DOWNLOADING, () -> manifest.files.stream()
+            .mapToLong(entry -> entry.fileSize == null ? 0 : entry.fileSize).sum())) {
+            return download(instance) + unpack(instance);
+        }
+    }
+
+    private int download(Path instance) throws IOException {
         int added = 0;
         for (ModrinthModpackFile entry : manifest.files) {
             Path target = getTarget(instance, entry.path);
@@ -109,7 +118,11 @@ public final class ModsFromPack {
             Download.build().setUrl(url).downloadTo(target).hash(sha1).downloadFile();
             added++;
         }
+        return added;
+    }
 
+    private int unpack(Path instance) throws IOException {
+        int added = 0;
         try (ZipFile zip = new ZipFile(file.toFile())) {
             for (ZipEntry entry : Collections.list(zip.entries())) {
                 Path target = entry.getName().contains("overrides/") ? getTarget(instance, entry.getName()) : null;

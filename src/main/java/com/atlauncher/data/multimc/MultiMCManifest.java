@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.Utils;
 
 public class MultiMCManifest {
@@ -60,20 +61,27 @@ public class MultiMCManifest {
             Utils.copyDirectory(game.toFile(), target.toFile());
             return;
         }
-        try (Stream<Path> files = Files.list(game)) {
-            for (Path file : files.collect(Collectors.toList())) {
-                String name = file.getFileName().toString().toLowerCase(Locale.ENGLISH);
-                boolean isDirectory = Files.isDirectory(file);
-                boolean isGame = isDirectory
-                    ? !FOLDERS_OF_LAUNCHERS.contains(name) && !name.contains("natives") && !name.startsWith(".")
-                    : FILES_OF_GAME.matcher(name).matches();
-                if (isGame && isDirectory) {
+        List<Path> files;
+        try (Stream<Path> all = Files.list(game)) {
+            files = all.filter(MultiMCManifest::isOfGame).collect(Collectors.toList());
+        }
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.COPYING,
+            () -> files.stream().mapToLong(FileProgress::getSize).sum())) {
+            for (Path file : files) {
+                if (Files.isDirectory(file)) {
                     Utils.copyDirectory(file.toFile(), target.toFile(), true);
-                } else if (isGame) {
+                } else {
                     Files.copy(file, target.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING);
                 }
             }
         }
+    }
+
+    private static boolean isOfGame(Path file) {
+        String name = file.getFileName().toString().toLowerCase(Locale.ENGLISH);
+        return Files.isDirectory(file)
+            ? !FOLDERS_OF_LAUNCHERS.contains(name) && !name.contains("natives") && !name.startsWith(".")
+            : FILES_OF_GAME.matcher(name).matches();
     }
 
     public Path getGameFolder(Path extractedPath) {

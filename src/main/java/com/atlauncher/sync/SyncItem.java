@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -65,8 +65,10 @@ public abstract class SyncItem {
 
     /**
      * Writes the content to a file that can be uploaded.
+     *
+     * @param progress to ask in between if the user stopped the sync, because packing a large world takes long
      */
-    public abstract void write(Path file) throws IOException;
+    public abstract void write(Path file, SyncProgress progress) throws IOException;
 
     /**
      * Replaces the content on this computer with a downloaded one.

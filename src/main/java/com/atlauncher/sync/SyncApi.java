@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -182,6 +182,18 @@ public final class SyncApi implements SyncStorage {
      */
     public String createLinkCode() throws IOException {
         return post("link", JsonObject.class).get("code").getAsString();
+    }
+
+    /**
+     * Changes what a computer is called in the list, so that two of the same kind can be told apart.
+     *
+     * @param id from {@link Device#id}
+     */
+    public void renameDevice(String id, String name) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("name", name);
+        read(request("devices/" + id).put(RequestBody.create(body.toString(), MediaType.get("application/json")))
+            .build(), JsonObject.class);
     }
 
     /**

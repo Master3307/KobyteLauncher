@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -523,6 +523,7 @@ public final class VersionChange {
         instance.launcher.pack = "Minecraft";
         instance.launcher.packId = null;
         instance.launcher.externalPackId = null;
+        instance.launcher.kobytePackId = null;
         instance.launcher.version = minecraft;
         instance.launcher.curseForgeManifest = null;
         instance.launcher.curseForgeProject = null;

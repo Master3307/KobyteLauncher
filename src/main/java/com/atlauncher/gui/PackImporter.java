@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,11 +36,14 @@ import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
 import com.atlauncher.constants.UIConstants;
+import com.atlauncher.data.Instance;
+import com.atlauncher.data.KobytePack;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.packs.FoundPack;
+import com.atlauncher.packs.KobytePacks;
 import com.atlauncher.utils.ImportPackUtils;
 
 /**
@@ -101,6 +104,28 @@ public final class PackImporter {
                 .setTitle(GetText.tr("Import Pack")).setContent(text)
                 .setType(failed.isEmpty() ? DialogManager.INFO : DialogManager.WARNING).show();
         }
+    }
+
+    /**
+     * Downloads one of our own packs and makes a new instance of it.
+     */
+    public static void installKobytePack(Component from, KobytePack pack) {
+        run(from, () -> ImportPackUtils.loadKobytePack(pack, null, false));
+    }
+
+    /**
+     * Installs the version of our server over an instance. Reinstalling does the same, because the server only offers
+     * one version of each pack.
+     */
+    public static void installAgain(Instance instance, boolean isUpdate) {
+        KobytePack pack = KobytePacks.get(instance);
+        if (pack == null) {
+            DialogManager.okDialog().setTitle(instance.launcher.name)
+                .setContent(GetText.tr("This pack isn't on our server any more, or the server can't be reached."))
+                .setType(DialogManager.ERROR).show();
+            return;
+        }
+        run(App.launcherFrame.tabbedPane, () -> ImportPackUtils.loadKobytePack(pack, instance, isUpdate));
     }
 
     private static boolean run(Component from, BooleanSupplier task) {

@@ -109,6 +109,7 @@ import com.atlauncher.network.Analytics;
 import com.atlauncher.network.NetworkClient;
 import com.atlauncher.utils.ComboItem;
 import com.atlauncher.utils.CurseForgeApi;
+import com.atlauncher.utils.ImportPackUtils;
 import com.atlauncher.utils.ModrinthApi;
 import com.atlauncher.utils.Pair;
 import com.atlauncher.utils.TechnicApi;
@@ -943,6 +944,9 @@ public class InstanceInstallerDialog extends JDialog {
             handleTechnicInstall(instance.launcher.technicModpack);
         } else if (instance.isModrinthPack()) {
             handleModrinthInstall(instance.launcher.modrinthProject);
+        } else if (instance.isKobytePack()) {
+            // downloaded and unpacked by ImportPackUtils.loadKobytePack
+            handleModrinthImport(ImportPackUtils.readModrinthManifest(extractedPath, instance.launcher.kobytePackId));
         } else if (instance.launcher.vanillaInstance) {
             handleVanillaInstall();
         } else {

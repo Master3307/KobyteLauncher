@@ -37,6 +37,7 @@ import org.mini2Dx.gettext.GetText;
 import com.atlauncher.App;
 import com.atlauncher.interfaces.NetworkProgressable;
 import com.atlauncher.managers.LogManager;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.Utils;
 
 public class ProgressDialog<T> extends JDialog implements NetworkProgressable {
@@ -48,6 +49,7 @@ public class ProgressDialog<T> extends JDialog implements NetworkProgressable {
     private T returnValue = null; // The value returned
     public boolean wasClosed = false; // If the dialog was closed by the user
     private final JLabel label = new JLabel();
+    private final boolean hasTasks; // If the upper bar counts tasks
     private int tasksToDo;
     private int tasksDone;
     private double totalBytes = 0; // Total number of bytes to download
@@ -71,7 +73,8 @@ public class ProgressDialog<T> extends JDialog implements NetworkProgressable {
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
         progressBar = new JProgressBar(0, initMax);
-        if (initMax <= 0) {
+        hasTasks = initMax > 0;
+        if (!hasTasks) {
             progressBar.setIndeterminate(true);
         }
         progressBar.setVisible(showProgressBar);
@@ -132,6 +135,24 @@ public class ProgressDialog<T> extends JDialog implements NetworkProgressable {
 
     public void addThread(Thread thread) {
         this.thread = thread;
+        FileProgress.follow(thread, (percent, text) -> SwingUtilities.invokeLater(() -> showFiles(percent, text)));
+    }
+
+    /**
+     * How far the thread is with its files. Uses the lower bar if the upper one counts tasks or isn't there.
+     *
+     * @param percent below zero when it goes on with something else
+     */
+    private void showFiles(double percent, String text) {
+        if (hasTasks || !progressBar.isVisible()) {
+            setSubProgress(percent, text);
+            return;
+        }
+        progressBar.setIndeterminate(percent < 0);
+        progressBar.setStringPainted(percent >= 0);
+        progressBar.setString(text);
+        progressBar.setMaximum(1000);
+        progressBar.setValue((int) (percent * 10));
     }
 
     public void start() {

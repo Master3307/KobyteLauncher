@@ -139,6 +139,7 @@ import com.atlauncher.repository.impl.InstanceMetadataRepository;
 import com.atlauncher.utils.ArchiveUtils;
 import com.atlauncher.utils.CurseForgeApi;
 import com.atlauncher.utils.FTBApi;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.Hashing;
 import com.atlauncher.utils.Java;
@@ -270,6 +271,13 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             LogManager.info("Using loader version " + this.loaderVersion.version);
         }
 
+        FileProgress.follow(Thread.currentThread(), (percent, text) -> {
+            if (percent < 0) {
+                fireSubProgressUnknown();
+            } else {
+                fireSubProgress(percent, text);
+            }
+        });
         try {
 
             if (pack.curseForgeProject != null && isServer) {
@@ -423,6 +431,9 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             success(false);
             cancel(true);
             LogManager.logStackTrace(e);
+        } finally {
+            // the next installer can use the same thread
+            FileProgress.unfollow(Thread.currentThread());
         }
 
         return success(false);
@@ -2158,6 +2169,7 @@ public class InstanceInstaller extends SwingWorker<Boolean, Void> implements Net
             instanceLauncher.modrinthProject = this.pack.modrinthProject;
             instanceLauncher.modrinthVersion = this.version._modrinthVersion;
             instanceLauncher.modrinthManifest = modrinthManifest;
+            instanceLauncher.kobytePackId = modrinthManifest == null ? null : modrinthManifest.kobytePackId;
             instanceLauncher.ftbPackManifest = ftbPackManifest;
             instanceLauncher.ftbPackVersionManifest = ftbPackVersionManifest;
             instanceLauncher.technicModpack = technicModpack;

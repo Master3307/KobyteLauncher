@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -65,7 +65,7 @@ public final class SettingsItem extends SyncItem {
     }
 
     @Override
-    public void write(Path file) throws IOException {
+    public void write(Path file, SyncProgress progress) throws IOException {
         Files.write(file, getContent().getBytes(StandardCharsets.UTF_8));
     }
 
@@ -75,10 +75,21 @@ public final class SettingsItem extends SyncItem {
     @Override
     public void read(Path file) throws IOException {
         try {
-            JsonObject content = Gsons.DEFAULT.fromJson(
-                new String(Files.readAllBytes(file), StandardCharsets.UTF_8), JsonObject.class);
+            take(Gsons.DEFAULT.fromJson(new String(Files.readAllBytes(file), StandardCharsets.UTF_8),
+                JsonObject.class), NAMES);
+        } catch (JsonParseException e) {
+            throw new IOException("The synced settings can't be read", e);
+        }
+    }
 
-            for (String name : NAMES) {
+    /**
+     * Takes over some settings from JSON and saves them. Also for those of ATLauncher, whose names are the same.
+     *
+     * @param names fields of {@link Settings}. Those that the JSON doesn't have stay as they are.
+     */
+    public static void take(JsonObject content, String... names) throws IOException {
+        try {
+            for (String name : names) {
                 JsonElement value = content.get(name);
                 if (value == null || (name.equals("theme") && !isTheme(value.getAsString()))) {
                     continue;
@@ -92,7 +103,7 @@ public final class SettingsItem extends SyncItem {
                 }
             }
         } catch (JsonParseException | IllegalStateException | ReflectiveOperationException e) {
-            throw new IOException("The synced settings can't be read", e);
+            throw new IOException("These settings can't be read", e);
         }
 
         App.settings.validate();
@@ -105,7 +116,7 @@ public final class SettingsItem extends SyncItem {
     @Override
     public boolean keepBoth(Path file) throws IOException {
         Path copy = FileSystem.CONFIGS.resolve("settings-before-sync.json");
-        write(copy);
+        Files.write(copy, getContent().getBytes(StandardCharsets.UTF_8));
         LogManager.info("Got the settings of another computer. The ones from before are in " + copy);
         read(file);
         return false;

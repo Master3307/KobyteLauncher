@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -78,7 +78,7 @@ public final class FileItem extends SyncItem {
     }
 
     @Override
-    public void write(Path file) throws IOException {
+    public void write(Path file, SyncProgress progress) throws IOException {
         if (!folder) {
             Files.copy(path, file, StandardCopyOption.REPLACE_EXISTING);
             return;
@@ -86,6 +86,7 @@ public final class FileItem extends SyncItem {
 
         try (OutputStream out = Files.newOutputStream(file); ZipOutputStream zip = new ZipOutputStream(out)) {
             for (Path source : getFiles()) {
+                progress.checkCancelled();
                 ZipEntry entry = new ZipEntry(path.toRealPath().relativize(source).toString().replace('\\', '/'));
                 entry.setTime(Files.getLastModifiedTime(source).toMillis());
                 zip.putNextEntry(entry);

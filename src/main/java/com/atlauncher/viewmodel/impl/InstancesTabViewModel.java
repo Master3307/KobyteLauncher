@@ -42,6 +42,7 @@ import com.atlauncher.managers.FTBUpdateManager;
 import com.atlauncher.managers.InstanceManager;
 import com.atlauncher.managers.ModrinthModpackUpdateManager;
 import com.atlauncher.managers.TechnicModpackUpdateManager;
+import com.atlauncher.packs.KobytePacks;
 import com.atlauncher.utils.sort.InstanceSortingStrategies;
 import com.atlauncher.utils.sort.InstanceSortingStrategy;
 import com.atlauncher.viewmodel.base.IInstancesTabViewModel;
@@ -227,6 +228,8 @@ public class InstancesTabViewModel implements IInstancesTabViewModel, SettingsLi
                         .map(latestVersion -> latestVersion.isPresent()
                                 && latestVersion.get().id != null
                                 && !latestVersion.get().id.equals(instance.launcher.modrinthVersion.id));
+            } else if (instance.isKobytePack()) {
+                return KobytePacks.hasUpdate(instance);
             }
         } else {
             Pack pack = instance.getPack();

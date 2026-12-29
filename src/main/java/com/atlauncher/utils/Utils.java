@@ -347,6 +347,7 @@ public class Utils {
                 return false;
             }
         }
+        FileProgress.add(FileProgress.Action.COPYING, to.length());
         return true;
     }
 
@@ -405,9 +406,14 @@ public class Utils {
      * @return true, if successful
      */
     public static boolean copyDirectory(File sourceLocation, File targetLocation, boolean copyFolder) {
-        if (copyFolder) {
-            targetLocation = new File(targetLocation, sourceLocation.getName());
+        try (FileProgress progress = FileProgress.start(FileProgress.Action.COPYING,
+            () -> FileProgress.getSize(sourceLocation.toPath()))) {
+            return copyFiles(sourceLocation,
+                copyFolder ? new File(targetLocation, sourceLocation.getName()) : targetLocation);
         }
+    }
+
+    private static boolean copyFiles(File sourceLocation, File targetLocation) {
         try {
             if (sourceLocation.isDirectory()) {
                 if (!targetLocation.exists()) {
@@ -416,20 +422,10 @@ public class Utils {
 
                 String[] children = sourceLocation.list();
                 for (String child : children) {
-                    copyDirectory(new File(sourceLocation, child), new File(targetLocation, child));
+                    copyFiles(new File(sourceLocation, child), new File(targetLocation, child));
                 }
             } else {
-
-                InputStream in = new FileInputStream(sourceLocation);
-                OutputStream out = new FileOutputStream(targetLocation);
-
-                byte[] buf = new byte[1024];
-                int len;
-                while ((len = in.read(buf)) > 0) {
-                    out.write(buf, 0, len);
-                }
-                in.close();
-                out.close();
+                FileProgress.copy(sourceLocation.toPath(), targetLocation.toPath());
             }
         } catch (IOException e) {
             LogManager.logStackTrace(e);

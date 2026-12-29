@@ -29,4 +29,9 @@ public class ModrinthModpackManifest {
 
     public List<ModrinthModpackFile> files;
     public Map<String, String> dependencies;
+
+    /**
+     * Set by us if it is one of our own packs. Not read from the file, so no other pack can say that it is one.
+     */
+    public transient String kobytePackId;
 }

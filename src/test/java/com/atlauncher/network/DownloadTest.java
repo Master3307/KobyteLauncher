@@ -30,10 +30,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.atlauncher.App;
 import com.atlauncher.constants.Constants;
+import com.atlauncher.data.Settings;
 import com.atlauncher.data.modrinth.ModrinthDownloadMetadata;
 import com.atlauncher.utils.Hashing;
 
@@ -41,6 +44,16 @@ import okhttp3.Headers;
 import okhttp3.OkHttpClient;
 
 public class DownloadTest {
+    /**
+     * The network reads its timeout from them. Without this, the tests only worked after others that set them.
+     */
+    @BeforeAll
+    public static void setUp() {
+        if (App.settings == null) {
+            App.settings = new Settings();
+        }
+    }
+
     @Test
     public void curseForgeFileDownloadsIncludeApiKeyHeader() {
         Headers headers = Download.buildHeadersForUrl(

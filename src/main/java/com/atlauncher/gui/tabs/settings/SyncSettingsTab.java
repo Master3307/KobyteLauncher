@@ -1,6 +1,6 @@
 /*
  * Kobyte Launcher, a fork of ATLauncher - https://github.com/Master3307/KobyteLauncher
- * Copyright (C) 2026 Kobyte Launcher contributors
+ * Copyright (C) 2026 Korbinian Hirmer and Kobyte Launcher contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,9 +22,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,7 +50,6 @@ import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.Timer;
 
 import org.mini2Dx.gettext.GetText;
 
@@ -62,34 +58,33 @@ import com.atlauncher.FileSystem;
 import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
+import com.atlauncher.gui.SyncTexts;
 import com.atlauncher.gui.components.Page;
 import com.atlauncher.gui.components.SectionHeader;
 import com.atlauncher.gui.components.SyncProfileButton;
+import com.atlauncher.gui.components.SyncProgressBar;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.gui.panels.HierarchyPanel;
 import com.atlauncher.gui.tabs.Tab;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.SyncManager;
+import com.atlauncher.sync.BackgroundSync;
 import com.atlauncher.sync.BrowserSignIn;
 import com.atlauncher.sync.PackItem;
 import com.atlauncher.sync.SyncApi;
 import com.atlauncher.sync.SyncItem;
-import com.atlauncher.sync.SyncProgress;
 import com.atlauncher.sync.SyncRun;
 import com.atlauncher.utils.ImportPackUtils;
 import com.atlauncher.utils.OS;
+import com.atlauncher.utils.FileProgress;
 import com.atlauncher.utils.Utils;
+import com.gitlab.doomsdayrs.lib.rxswing.schedulers.SwingSchedulers;
 
 /**
  * Everything about sync. It works right away and doesn't need the save button.
  */
 public class SyncSettingsTab extends HierarchyPanel implements Tab {
-    /**
-     * The server counts like disks are sold, not in steps of 1024.
-     */
-    private static final long GB = 1_000_000_000;
-
     /**
      * An entry of a list: what the user reads and what it stands for.
      */
@@ -117,6 +112,11 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         Map<String, SyncRun.Remote> remotes;
     }
 
+    /**
+     * What the server answered last, or null while the page shows something else.
+     */
+    private Overview overview;
+
     public SyncSettingsTab() {
         setLayout(new BorderLayout());
     }
@@ -127,11 +127,30 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
     @Override
     protected void onShow() {
+        overview = null;
+        // the first value only says what is known already
+        addDisposable(BackgroundSync.getRunning().skip(1).observeOn(SwingSchedulers.edt())
+            .subscribe(running -> onSyncChanged()));
         if (SyncManager.isConnected()) {
             showMessage(GetText.tr("Loading..."));
             load();
         } else {
             showStart();
+        }
+    }
+
+    /**
+     * A sync has started or ended.
+     */
+    private void onSyncChanged() {
+        if (!SyncManager.isConnected()) {
+            // the server signed this computer out
+            showStart();
+        } else if (overview != null) {
+            showOverview();
+            if (!BackgroundSync.isRunning()) {
+                load();
+            }
         }
     }
 
@@ -171,7 +190,9 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
     /**
      * The page while sync is on.
      */
-    private void showOverview(Overview overview) {
+    private void showOverview() {
+        // most of it would change the list of what is synced, while the sync goes through it
+        boolean isRunning = BackgroundSync.isRunning();
         Page page = createPage();
 
         JPanel profile = createRow();
@@ -184,7 +205,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         page.add(createHeader(GetText.tr("What to sync")));
         JPanel kinds = createRow();
         for (String kind : new String[] { "settings", "packs", "skins", "worlds", "configs", "screenshots" }) {
-            JCheckBox box = new JCheckBox(getKindName(kind), SyncManager.getState().kinds.contains(kind));
+            JCheckBox box = new JCheckBox(SyncTexts.getKindName(kind), SyncManager.getState().kinds.contains(kind));
             box.addActionListener(e -> {
                 if (box.isSelected()) {
                     SyncManager.getState().kinds.add(kind);
@@ -193,16 +214,28 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
                 }
                 saveState();
             });
+            box.setEnabled(!isRunning);
             kinds.add(box);
         }
         page.add(kinds);
 
         long lastSync = SyncManager.getState().lastSync;
-        JPanel now = createButtons(createButton(GetText.tr("Sync Now"), this::syncNow));
-        now.add(new JLabel(lastSync == 0 ? GetText.tr("Not synced yet")
-            // #. {0} is a date and time
-            : GetText.tr("Last sync: {0}", formatDate(lastSync))));
-        page.add(now);
+        if (isRunning) {
+            page.add(SyncProgressBar.createLarge());
+            JPanel now = createButtons(createButton(GetText.tr("Stop"), BackgroundSync::stop));
+            now.add(new JLabel(GetText.tr("You can use the launcher meanwhile. Playing pauses the sync.")));
+            page.add(now);
+        } else {
+            JPanel now = createButtons(createButton(GetText.tr("Sync Now"), this::syncNow));
+            now.add(new JLabel(lastSync == 0 ? GetText.tr("Not synced yet")
+                // #. {0} is a date and time
+                : GetText.tr("Last sync: {0}", formatDate(lastSync))));
+            page.add(now);
+            if (BackgroundSync.getLast() != null) {
+                page.add(createText(SyncTexts.describe(BackgroundSync.getLast()).stream().map(SyncSettingsTab::escape)
+                    .collect(Collectors.joining("<br/>"))));
+            }
+        }
 
         page.add(createHeader(GetText.tr("On the server")));
         JProgressBar space = new JProgressBar(0, 1000);
@@ -212,8 +245,8 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         // #. {0} is the used and {1} the available space, like "1.2 of 3 GB used"
         space.setString(overview.account.quota == 0
             // #. {0} is the used space, like "1.2 GB used, no limit"
-            ? GetText.tr("{0} used, no limit", formatSize(overview.account.used))
-            : GetText.tr("{0} of {1} used", formatSize(overview.account.used), formatSize(overview.account.quota)));
+            ? GetText.tr("{0} used, no limit", FileProgress.formatSize(overview.account.used))
+            : GetText.tr("{0} of {1} used", FileProgress.formatSize(overview.account.used), FileProgress.formatSize(overview.account.quota)));
         space.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         space.setAlignmentX(Component.LEFT_ALIGNMENT);
         page.add(space);
@@ -222,10 +255,10 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         JList<Entry<SyncRun.Remote>> files = createList();
         for (SyncRun.Remote remote : overview.remotes.values()) {
             List<String> names = SyncItem.decode(remote.key);
-            String name = names.size() == 1 ? getKindName(names.get(0))
-                : getKindName(names.get(0)) + ": " + String.join(" / ", names.subList(1, names.size()));
+            String name = names.size() == 1 ? SyncTexts.getKindName(names.get(0))
+                : SyncTexts.getKindName(names.get(0)) + ": " + String.join(" / ", names.subList(1, names.size()));
             ((DefaultListModel<Entry<SyncRun.Remote>>) files.getModel()).addElement(new Entry<>(
-                name + "  (" + formatSize(remote.size) + (SyncManager.isHere(remote.key) ? ")"
+                name + "  (" + FileProgress.formatSize(remote.size) + (SyncManager.isHere(remote.key) ? ")"
                     : ", " + GetText.tr("not on this computer") + ")"),
                 remote));
         }
@@ -238,7 +271,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         delete.setEnabled(false);
         files.addListSelectionListener(e -> {
             // what is here would only be uploaded again
-            boolean selected = files.getSelectedValue() != null
+            boolean selected = !isRunning && files.getSelectedValue() != null
                 && !SyncManager.isHere(files.getSelectedValue().value.key);
             get.setEnabled(selected);
             delete.setEnabled(selected);
@@ -258,15 +291,22 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
         JButton remove = createButton(GetText.tr("Remove"), () -> removeDevice(devices.getSelectedValue().value));
         remove.setEnabled(false);
-        devices.addListSelectionListener(e -> remove
-            .setEnabled(devices.getSelectedValue() != null && !devices.getSelectedValue().value.current));
-        page.add(createButtons(remove, createButton(GetText.tr("Connect Another Computer"), this::showLinkCode)));
+        JButton rename = createButton(GetText.tr("Rename"), () -> renameDevice(devices.getSelectedValue().value));
+        rename.setEnabled(false);
+        devices.addListSelectionListener(e -> {
+            rename.setEnabled(devices.getSelectedValue() != null);
+            remove.setEnabled(devices.getSelectedValue() != null && !devices.getSelectedValue().value.current);
+        });
+        page.add(createButtons(rename, remove, createButton(GetText.tr("Connect Another Computer"), this::showLinkCode)));
 
         page.add(createHeader(GetText.tr("Turn off")));
         String current = overview.account.devices.stream().filter(d -> d.current).map(d -> d.id).findFirst()
             .orElse("");
-        page.add(createButtons(createButton(GetText.tr("Disconnect This Computer"), () -> disconnect(current)),
-            createButton(GetText.tr("Delete Everything"), this::deleteEverything)));
+        JButton disconnect = createButton(GetText.tr("Disconnect This Computer"), () -> disconnect(current));
+        JButton deleteEverything = createButton(GetText.tr("Delete Everything"), this::deleteEverything);
+        disconnect.setEnabled(!isRunning);
+        deleteEverything.setEnabled(!isRunning);
+        page.add(createButtons(disconnect, deleteEverything));
 
         showPage(page);
     }
@@ -279,7 +319,10 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
                 overview.account = SyncManager.loadAccount();
                 overview.profile = SyncManager.getProfile().blockingFirst().get();
                 overview.remotes = SyncManager.getRemotes();
-                invokeLater(() -> showOverview(overview));
+                invokeLater(() -> {
+                    this.overview = overview;
+                    showOverview();
+                });
             } catch (Exception e) {
                 invokeLater(() -> showProblem(e));
             }
@@ -297,13 +340,14 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
 
         LogManager.logStackTrace("Failed to load the synced files", e, false);
         Page page = createPage();
-        page.add(createText(getMessage(e)));
+        page.add(createText(SyncTexts.getMessage(e)));
         page.add(createButtons(createButton(GetText.tr("Try Again"), this::reload),
             createButton(GetText.tr("Disconnect This Computer"), () -> disconnect(null))));
         showPage(page);
     }
 
     private void reload() {
+        overview = null;
         showMessage(GetText.tr("Loading..."));
         load();
     }
@@ -418,46 +462,14 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
     }
 
     /**
-     * Syncs while a dialog is shown, then tells what was copied and what wasn't.
+     * Starts a sync beside everything else. The page and the bar at the bottom follow it.
      */
     private void syncNow() {
         if (App.launcher.minecraftLaunched) {
             showError(GetText.tr("Please close Minecraft first, because it is still changing its files."));
             return;
         }
-
-        SyncProgress progress = new SyncProgress();
-        work(GetText.tr("Syncing"), progress, () -> SyncManager.sync(progress), run -> {
-            String text = GetText.tr("Uploaded: {0}, downloaded: {1}", run.uploaded, run.downloaded);
-            if (progress.isCancelled()) {
-                text = GetText.tr("Stopped. The next sync goes on from here.") + "<br/><br/>" + text;
-            }
-            if (!run.conflicts.isEmpty()) {
-                text += "<br/><br/>" + GetText.tr("Changed on two computers, so both are kept:") + "<br/>"
-                    + describe(run.conflicts);
-            }
-            if (!run.failed.isEmpty()) {
-                text += "<br/><br/>" + GetText.tr("Not synced, the console says why:") + "<br/>"
-                    + describe(run.failed);
-            }
-            if (run.downloaded != 0 && SyncManager.getState().kinds.contains("settings")) {
-                text += "<br/><br/>" + GetText.tr("Some settings only change after a restart.");
-            }
-            DialogManager.okDialog().setTitle(GetText.tr("Sync")).setType(DialogManager.INFO)
-                .setContent(createHtml(text, 80, true)).show();
-            reload();
-        });
-    }
-
-    /**
-     * The names of the first ten items, one in each line.
-     */
-    private static String describe(List<String> keys) {
-        List<String> names = new ArrayList<>();
-        for (String key : keys.subList(0, Math.min(10, keys.size()))) {
-            names.add(escape(String.join(" / ", SyncItem.decode(key))));
-        }
-        return String.join("<br/>", names) + (keys.size() > 10 ? "<br/>..." : "");
+        BackgroundSync.start();
     }
 
     /**
@@ -517,6 +529,17 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
                 code));
     }
 
+    private void renameDevice(SyncApi.Device device) {
+        JTextField name = new JTextField(device.name, 20);
+        if (askFor(GetText.tr("Rename"), GetText.tr("Name of the computer"), name)
+            && !name.getText().trim().isEmpty()) {
+            work(GetText.tr("Renaming"), () -> {
+                SyncManager.getApi().renameDevice(device.id, name.getText());
+                return true;
+            }, done -> reload());
+        }
+    }
+
     private void removeDevice(SyncApi.Device device) {
         // #. {0} is the name of a computer
         if (confirm(GetText.tr("Remove"), GetText.tr("{0} will no longer sync. Its files stay on it. Remove it?",
@@ -566,7 +589,7 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         try {
             SyncManager.disconnect();
         } catch (Exception e) {
-            showError(getMessage(e));
+            showError(SyncTexts.getMessage(e));
         }
         showStart();
     }
@@ -580,19 +603,10 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
     }
 
     /**
-     * Does something slow while a dialog is shown.
+     * Does something slow while a dialog is shown. Its thread is interrupted if the user closes it.
      */
     private <T> void work(String title, Callable<T> task, Consumer<T> onSuccess) {
-        work(title, null, task, onSuccess);
-    }
-
-    /**
-     * @param progress what the task tells about itself, or null if it doesn't. With it, closing the dialog lets the task
-     *            stop at a good point, otherwise its thread is interrupted.
-     */
-    private <T> void work(String title, SyncProgress progress, Callable<T> task, Consumer<T> onSuccess) {
-        ProgressDialog<T> dialog = new ProgressDialog<>(title, 0, title, title + " was cancelled", progress == null);
-        Timer timer = progress == null ? null : follow(dialog, progress);
+        ProgressDialog<T> dialog = new ProgressDialog<>(title, 0, title, title + " was cancelled");
         Exception[] problem = { null };
         dialog.addThread(new Thread(() -> {
             try {
@@ -603,104 +617,16 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
             dialog.close();
         }));
         dialog.start();
-        if (timer != null) {
-            timer.stop();
-        }
 
         if (problem[0] instanceof SyncApi.SyncException && ((SyncApi.SyncException) problem[0]).isSignedOut()) {
-            showError(getMessage(problem[0]));
+            showError(SyncTexts.getMessage(problem[0]));
             forget();
         } else if (problem[0] != null) {
             LogManager.logStackTrace("Sync failed", problem[0], false);
-            showError(getMessage(problem[0]));
+            showError(SyncTexts.getMessage(problem[0]));
         } else if (dialog.getReturnValue() != null) {
             onSuccess.accept(dialog.getReturnValue());
         }
-    }
-
-    /**
-     * Shows in the dialog what a sync does, until the timer is stopped.
-     */
-    private static Timer follow(ProgressDialog<?> dialog, SyncProgress progress) {
-        // the dialog would close at once, while the sync still finishes what it has started
-        for (WindowListener listener : dialog.getWindowListeners()) {
-            dialog.removeWindowListener(listener);
-        }
-        dialog.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                progress.cancel();
-                dialog.setLabel(GetText.tr("Stopping..."));
-            }
-        });
-        dialog.setSize(440, 120);
-        dialog.setLocationRelativeTo(dialog.getParent());
-
-        dialog.setLabel(GetText.tr("Looking for changes..."));
-        dialog.setIndeterminate();
-        // the item that was prepared at the last look, and since how many looks
-        int[] preparing = { 0, 0 };
-        Timer timer = new Timer(200, e -> {
-            if (progress.isCancelled() || progress.getStep() == SyncProgress.Step.LOOKING
-                || progress.getKey() == null) {
-                return;
-            }
-
-            dialog.setLabel(describe(progress));
-            // packing a large world copies nothing for a while, and a bar that stands still looks stuck
-            boolean same = progress.getStep() == SyncProgress.Step.PREPARING && preparing[0] == progress.getNumber();
-            preparing[0] = progress.getNumber();
-            preparing[1] = same ? preparing[1] + 1 : 0;
-            if (progress.getTotal() == 0 || preparing[1] > 5) {
-                dialog.setIndeterminate();
-            } else {
-                dialog.setSubProgress(100.0 * progress.getDone() / progress.getTotal(), describeSize(progress));
-            }
-        });
-        timer.start();
-        return timer;
-    }
-
-    /**
-     * What is copied at the moment, like "Uploading 34 of 83: New World".
-     */
-    private static String describe(SyncProgress progress) {
-        List<String> names = SyncItem.decode(progress.getKey());
-        String name = names.size() == 1 ? getKindName(names.get(0)) : names.get(names.size() - 1);
-        switch (progress.getStep()) {
-            case UPLOADING:
-                // #. {0} and {1} are numbers, {2} is a name, like "Uploading 34 of 83: New World"
-                return GetText.tr("Uploading {0} of {1}: {2}", progress.getNumber(), progress.getCount(), name);
-            case DOWNLOADING:
-                // #. {0} and {1} are numbers, {2} is a name, like "Downloading 34 of 83: New World"
-                return GetText.tr("Downloading {0} of {1}: {2}", progress.getNumber(), progress.getCount(), name);
-            default:
-                // #. {0} and {1} are numbers, {2} is a name, like "Preparing 34 of 83: New World"
-                return GetText.tr("Preparing {0} of {1}: {2}", progress.getNumber(), progress.getCount(), name);
-        }
-    }
-
-    /**
-     * How much is copied and how long the rest takes, like "97.2 MB of 236.8 MB, about 2 minutes left".
-     */
-    private static String describeSize(SyncProgress progress) {
-        // #. {0} and {1} are sizes, like "97.2 MB of 236.8 MB"
-        String size = GetText.tr("{0} of {1}", formatSize(progress.getDone()), formatSize(progress.getTotal()));
-        long seconds = progress.getSecondsLeft();
-        if (seconds < 0) {
-            return size;
-        }
-        long minutes = (seconds + 59) / 60;
-        return size + ", " + (seconds < 60 ? GetText.tr("less than a minute left")
-            : GetText.trn("about {0} minute left", "about {0} minutes left", (int) minutes, minutes));
-    }
-
-    /**
-     * Our server's own words, or that it can't be reached.
-     */
-    private static String getMessage(Exception e) {
-        return e instanceof SyncApi.SyncException ? e.getMessage()
-            : GetText.tr("The sync server can't be reached at the moment. Please try again later.");
     }
 
     private static void showError(String text) {
@@ -727,36 +653,6 @@ public class SyncSettingsTab extends HierarchyPanel implements Tab {
         panel.add(createButton(GetText.tr("Copy"), () -> OS.copyToClipboard(code)), BorderLayout.EAST);
 
         DialogManager.okDialog().setTitle(title).setType(DialogManager.INFO).setContent(panel).show();
-    }
-
-    /**
-     * The name of a kind of file, as the user reads it.
-     */
-    private static String getKindName(String kind) {
-        switch (kind) {
-            case "settings":
-                return GetText.tr("Settings");
-            case "packs":
-                return GetText.tr("Pack lists");
-            case "skins":
-                return GetText.tr("Skins");
-            case "worlds":
-                return GetText.tr("Worlds");
-            case "configs":
-                return GetText.tr("Configs");
-            case "screenshots":
-                return GetText.tr("Screenshots");
-            default:
-                return kind;
-        }
-    }
-
-    private static String formatSize(long bytes) {
-        if (bytes >= GB) {
-            return String.format("%.1f GB", (double) bytes / GB);
-        }
-        return bytes >= 100_000 ? String.format("%.1f MB", bytes / 1_000_000.0)
-            : String.format("%d KB", (bytes + 999) / 1000);
     }
 
     private static String formatDate(long time) {

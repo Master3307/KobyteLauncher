@@ -39,10 +39,12 @@ import com.atlauncher.evnt.listener.RelocalizationListener;
 import com.atlauncher.evnt.manager.ConsoleStateManager;
 import com.atlauncher.evnt.manager.RelocalizationManager;
 import com.atlauncher.gui.AccountsDropDownRenderer;
+import com.atlauncher.gui.SyncTexts;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.AccountManager;
 import com.atlauncher.network.Analytics;
 import com.atlauncher.network.analytics.AnalyticsEvent;
+import com.atlauncher.sync.BackgroundSync;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Pair;
 
@@ -95,6 +97,15 @@ public class LauncherBottomBar extends BottomBar implements RelocalizationListen
         add(leftSide, BorderLayout.WEST);
         add(middle, BorderLayout.CENTER);
         rightSide.add(new SyncProfileButton(), 0);
+        rightSide.add(SyncProgressBar.createSmall(), 0);
+        BackgroundSync.getResults().subscribe(result -> {
+            String text = String.join(" ", SyncTexts.describe(result));
+            if (result.problem != null || !result.run.failed.isEmpty()) {
+                App.TOASTER.popError(GetText.tr("Sync") + ": " + text);
+            } else {
+                App.TOASTER.pop(GetText.tr("Sync") + ": " + text);
+            }
+        });
         RelocalizationManager.addListener(this);
         accountState.subscribe(accountsState -> reloadAccounts(accountsState.left(), accountsState.right()));
     }
