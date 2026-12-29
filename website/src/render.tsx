@@ -49,7 +49,7 @@ export const pages = LANGUAGES.flatMap(({ code: lang }) => {
       isListed: isListed(path),
       ...textsOf(lang).meta[meta],
       Content,
-      needsScript: path === '/app' || path === '/brand' || path === '/download',
+      needsScript: ['/', '/app', '/brand', '/download'].includes(path),
     })),
     ...docs.map((doc) => ({
       lang,

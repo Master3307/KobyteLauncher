@@ -361,3 +361,16 @@ describe('translations', () => {
     expect(unused).toEqual([]);
   });
 });
+
+// Without it, the build leaves the script out, and what needs it is missing on the real website but not in "pnpm dev".
+it('every page that needs JavaScript gets it', () => {
+  const code = readFileSync('src/client.tsx', 'utf8');
+  const places = [...code.matchAll(/findPlace\('([\w-]+)'\)/g)].map(([, id]) => `id="${id}"`);
+  const parts = [...code.matchAll(/querySelector\('\.([\w-]+)'\)/g)].map(([, name]) => `class="${name}`);
+  expect(places.length && parts.length).toBeTruthy();
+  for (const page of pages) {
+    const content = html(page.path);
+    const needed = [...places, ...parts].filter((place) => content.includes(place));
+    if (needed.length > 0) expect(page.needsScript, `${page.path} has ${needed.join()}`).toBe(true);
+  }
+});
