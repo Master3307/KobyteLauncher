@@ -81,6 +81,19 @@ const endTurn = (layer) => {
     show();
     endTurn(document);
   };
+  /** The bars of the tabs also move in the copy, or they would jump when it goes: after the list of languages closed, for example. */
+  let tabTwins = new Map();
+  const moveTabs = () => {
+    for (const [part, twin] of tabTwins) {
+      const style = getComputedStyle(part);
+      if (part.matches('.tab-bar, .tab-hint')) {
+        const parent = tabTwins.get(part.parentElement);
+        if (parent && parent !== twin.parentElement) parent.append(twin);
+        twin.hidden = part.hidden;
+        for (const side of ['left', 'right', 'transform']) twin.style[side] = style[side];
+      } else for (const side of ['backgroundSize', 'backgroundPosition']) twin.style[side] = style[side];
+    }
+  };
   const makeCopy = (button) => {
     const { body, documentElement: root } = document;
     const look = document.createElement('div');
@@ -102,6 +115,8 @@ const endTurn = (layer) => {
     look.scrollTop = scrollY;
     const [parts, twins] = [body, twin].map((element) => [...element.querySelectorAll('*')]);
     for (const [index, part] of parts.entries()) if (part.matches('canvas') && part.width && part.height) twins[index].getContext('2d').drawImage(part, 0, 0);
+    tabTwins = new Map(parts.map((part, index) => [part, twins[index]]).filter(([part]) => part.matches('.site-header nav :is(li > a, .dropdown-button, .tab-bar, .tab-hint)')));
+    moveTabs();
     // the logo goes on where it is, and what is over already doesn't start again
     const places = new Map(twins.map((part, index) => [part, index]));
     for (const animation of twin.getAnimations({ subtree: true })) {
@@ -156,6 +171,7 @@ const endTurn = (layer) => {
     while (waves.length > 0 && performance.now() < waves.at(-1) + waveTime) {
       own.style.clipPath = `path(evenodd, "${waves.map(cube).join('')}")`;
       own.scrollTop = scrollY;
+      moveTabs();
       await new Promise(requestAnimationFrame);
     }
     if (copy === own) endWaves();
@@ -326,6 +342,7 @@ function setUpTabs() {
     hinted = tab;
     hint.hidden = false;
     const goal = tab ?? shown;
+    goal?.prepend(hint); // so that it stays with its tab, also while that one comes in after a reload
     const movement = goal ? stretch(hint, from, getPlace(goal), 1.4) : stretch(hint, from, toPoint(from));
     hintMovement?.cancel();
     hintMovement = movement;
