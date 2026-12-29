@@ -298,21 +298,21 @@ public final class BrowserDownloadDialog extends JDialog {
 
         gbc.insets = UIConstants.LEFT_TO_RIGHT_SPACER;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        JLabel modLabel = new JLabel("Mod");
+        JLabel modLabel = new JLabel(GetText.tr("Mod"));
         modLabel.setFont(App.THEME.getBoldFont());
         this.mainPanel.add(modLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LEFT_TO_RIGHT_SPACER;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        JLabel filenameLabel = new JLabel("Filename");
+        JLabel filenameLabel = new JLabel(GetText.tr("Filename"));
         filenameLabel.setFont(App.THEME.getBoldFont());
         this.mainPanel.add(filenameLabel, gbc);
 
         gbc.gridx++;
         gbc.insets = UIConstants.LEFT_TO_RIGHT_SPACER;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        JLabel actionsLabel = new JLabel("Actions");
+        JLabel actionsLabel = new JLabel(GetText.tr("Actions"));
         actionsLabel.setFont(App.THEME.getBoldFont());
         this.mainPanel.add(actionsLabel, gbc);
 

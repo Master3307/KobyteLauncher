@@ -45,6 +45,8 @@ public final class FileSystem {
     public static final Path RUNTIMES = BASE_DIR.resolve("runtimes");
     public static final Path MINECRAFT_RUNTIMES = RUNTIMES.resolve("minecraft");
 
+    /** The guides, to read them without internet (OfflineDocs) */
+    public static final Path DOCS = BASE_DIR.resolve("docs");
     public static final Path CONFIGS = BASE_DIR.resolve("configs");
     public static final Path COMMON = CONFIGS.resolve("common");
     public static final Path IMAGES = CONFIGS.resolve("images");

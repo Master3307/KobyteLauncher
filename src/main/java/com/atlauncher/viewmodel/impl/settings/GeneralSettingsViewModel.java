@@ -25,7 +25,6 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -125,9 +124,8 @@ public class GeneralSettingsViewModel implements SettingsListener {
      *
      * @return languages
      */
-    public String[] getLanguages() {
-        return Language.locales.stream().filter(l -> l.equals(Locale.ENGLISH) || Language.languages.containsValue(l))
-                .map(Locale::getDisplayName).toArray(String[]::new);
+    public Language[] getLanguages() {
+        return Language.getAll().toArray(new Language[0]);
     }
 
     /**
@@ -142,21 +140,16 @@ public class GeneralSettingsViewModel implements SettingsListener {
      *
      * @param language language
      */
-    public void setSelectedLanguage(String language) {
-        App.settings.language = language;
+    public void setSelectedLanguage(Language language) {
+        App.settings.language = language.code;
         // first, because the page is built again in the new language and would set the old one
         pushSelectedLanguage();
-        Language.setLanguage(language);
+        Language.setLanguage(language.code);
         SettingsManager.post();
     }
 
     private void pushSelectedLanguage() {
-        String[] languages = getLanguages();
-
-        for (int index = 0; index < languages.length; index++) {
-            if (languages[index].equals(App.settings.language))
-                _addOnSelectedLanguage.onNext(index);
-        }
+        _addOnSelectedLanguage.onNext(Language.getAll().indexOf(Language.get(App.settings.language)));
     }
 
     /**

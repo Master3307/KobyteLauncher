@@ -20,7 +20,6 @@ package ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -52,20 +51,21 @@ public class LanguageUiTest extends AbstractUiTest {
         String firstTitle = settingsTitle();
 
         int count = 0;
-        for (Locale locale : new Locale[] { Locale.GERMANY, Locale.ENGLISH, Locale.GERMANY, Locale.ENGLISH }) {
+        for (String code : new String[] { "de", "en", "de", "en" }) {
+            Language language = Language.get(code);
             this.frame.comboBox(new GenericTypeMatcher<JComboBox>(JComboBox.class, true) {
                 @Override
                 protected boolean isMatching(JComboBox box) {
                     // the only list that starts with the languages, and it has to show the one that is used
-                    return Locale.ENGLISH.getDisplayName().equals(box.getItemAt(0))
+                    return Language.ENGLISH.equals(box.getItemAt(0))
                         && Language.selected.equals(box.getSelectedItem());
                 }
-            }).selectItem(locale.getDisplayName());
+            }).selectItem(language.toString());
             Pause.pause(1, TimeUnit.SECONDS);
 
-            assertEquals(locale.getDisplayName(), Language.selected);
+            assertEquals(language, Language.selected);
             assertEquals(++count, changes.get());
-            if (locale.equals(Locale.ENGLISH)) {
+            if (language == Language.ENGLISH) {
                 assertEquals(firstTitle, settingsTitle());
             } else {
                 assertNotEquals(firstTitle, settingsTitle());

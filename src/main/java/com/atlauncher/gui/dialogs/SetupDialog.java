@@ -24,7 +24,6 @@ import java.awt.GridBagLayout;
 import java.awt.event.ItemEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.util.Locale;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -50,7 +49,7 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
     private final JLabel setupLabel;
 
     private final JLabel languageLabel;
-    private final JComboBox<String> language;
+    private final JComboBox<Language> language;
 
     private final JButton saveButton;
 
@@ -87,13 +86,11 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        language = new JComboBox<>(
-                Language.locales.stream().filter(l -> l.equals(Locale.ENGLISH) || Language.languages.containsValue(l))
-                        .map(Locale::getDisplayName).toArray(String[]::new));
+        language = new JComboBox<>(Language.getAll().toArray(new Language[0]));
         language.setSelectedItem(Language.selected);
         language.addItemListener(e -> {
             if (e.getStateChange() == ItemEvent.SELECTED) {
-                Language.setLanguage((String) language.getSelectedItem());
+                Language.setLanguage(((Language) language.getSelectedItem()).code);
                 App.THEME.updateUIFonts();
             }
         });
@@ -104,8 +101,8 @@ public class SetupDialog extends JDialog implements RelocalizationListener {
         bottom.setLayout(new FlowLayout());
         saveButton = new PrimaryButton(GetText.tr("Save"));
         saveButton.addActionListener(e -> {
-            Language.setLanguage((String) language.getSelectedItem());
-            App.settings.language = (String) language.getSelectedItem();
+            Language.setLanguage(((Language) language.getSelectedItem()).code);
+            App.settings.language = Language.selected.code;
             App.settings.firstTimeRun = false;
             App.settings.save();
 

@@ -73,16 +73,21 @@ public class ATLauncherLaf extends FlatLaf {
      * On macOS always: Java can't add missing letters to our font there, so Chinese, Japanese and Korean names of worlds
      * and mods would be boxes. The headings and tabs keep our font, because they are our own texts.
      */
-    private static boolean useBaseFont() {
-        return App.settings.disableCustomFonts || OS.isMac() || Language.localesWithoutFont.contains(Language.selectedLocale);
+    private boolean useBaseFont() {
+        return App.settings.disableCustomFonts || OS.isMac() || !canShowLanguage(defaultFontName);
     }
 
     /**
      * If user has disabled custom fonts or is using a language without a tab font,
      * then we should use the base "sansserif" font to let the OS font take over.
      */
-    private static boolean useTabFont() {
-        return App.settings.disableCustomFonts || Language.localesWithoutTabFont.contains(Language.selectedLocale);
+    private boolean useTabFont() {
+        return App.settings.disableCustomFonts || !canShowLanguage(tabFontName);
+    }
+
+    /** Whether a font of ours has the letters of the language, judged by the language's own name. */
+    private static boolean canShowLanguage(String font) {
+        return Resources.makeFont(font).canDisplayUpTo(Language.selected.name) == -1;
     }
 
     public Font getNormalFont() {

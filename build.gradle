@@ -252,12 +252,86 @@ gettext {
             'main/java/com/atlauncher/evnt/**/*.java',
             'main/java/com/atlauncher/exceptions/**/*.java',
             'main/java/com/atlauncher/interfaces/**/*.java',
-            'main/java/com/atlauncher/listener/**/*.java',
-            'main/java/com/atlauncher/utils/**/*.java'
+            'main/java/com/atlauncher/listener/**/*.java'
         ]
         commentFormat = ' #. '
         outputFilename = 'translations.pot'
     }
+}
+
+// The entries of a .po or .pot file, each as its lines. A language that has none yet is an empty file for Weblate to fill.
+ext.readTexts = { File file ->
+    file.getText('UTF-8').replace('\r', '').split('\n\n').findAll { it.contains('msgid') && !(it =~ /(?m)^#~/) && !(it =~ /(?m)\Amsgid ""\nmsgstr ""/) }
+}
+
+// Collects all texts of the launcher into the template that Weblate reads: each one only once, always in the same order and
+// without line numbers, so that it only changes when a text does.
+task updateTemplate {
+    description 'Updates the template with all texts of the launcher for Weblate'
+    dependsOn generatePots
+    doLast {
+        def texts = new TreeMap()
+        readTexts(file("$buildDir/gettext/translations.pot")).each { entry ->
+            def lines = entry.trim().split('\n')
+            // the plugin always writes three plural forms, but English has two
+            def text = lines.findAll { !it.startsWith('#') && !it.startsWith('msgstr[2]') }.join('\n')
+            def found = texts.computeIfAbsent(text) { [notes: new TreeSet(), files: new TreeSet()] }
+            found.notes.addAll(lines.findAll { it.startsWith('#.') })
+            found.files.addAll(lines.findAll { it.startsWith('#:') }.collect { it.replace('\\', '/').replaceAll(/:\d+$/, '') })
+        }
+        def header = 'msgid ""\nmsgstr ""\n"Project-Id-Version: Kobyte Launcher\\n"\n"Language: \\n"\n"MIME-Version: 1.0\\n"\n' +
+            '"Content-Type: text/plain; charset=UTF-8\\n"\n"Content-Transfer-Encoding: 8bit\\n"\n' +
+            '"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\\n"\n'
+        // the texts of a page stay together, which helps whoever translates them
+        def entries = texts.entrySet().sort { a, b -> a.value.files.first() <=> b.value.files.first() ?: a.key <=> b.key }
+        file('src/main/resources/assets/lang/launcher.pot').setText(
+            header + entries.collect { '\n' + (it.value.notes + it.value.files + [it.key]).join('\n') + '\n' }.join(''), 'UTF-8')
+    }
+}
+
+// Writes down which languages there are, for Language.java: code, own name, how much is translated in percent, and the plural
+// form of each number from 0 to 199. The names are the ones the website uses.
+task listLanguages {
+    def folder = file('src/main/resources/assets/lang')
+    def names = file('website/src/locales')
+    def list = file("$buildDir/languages/assets/lang/languages.txt")
+    inputs.files(fileTree(folder), fileTree(names).matching { include '*/site.json' })
+    outputs.file(list)
+    doLast {
+        def languages = folder.listFiles().findAll { it.name.endsWith('.po') }.collect { po ->
+            def code = po.name - '.po'
+            def site = new File(names, "$code/site.json")
+            def name = site.exists() ? new groovy.json.JsonSlurper().parse(site, 'UTF-8').languageName : Locale.forLanguageTag(code).with { it.getDisplayName(it) }
+            def texts = readTexts(po)
+            def done = texts.count { !(it =~ /(?m)^#,.*fuzzy/) && !(it.trim() + '\n' =~ /(?m)^msgstr(\[\d])? ""\n(?!")/) }
+            def total = Math.max(texts.size(), readTexts(new File(folder, 'launcher.pot')).size())
+            def rule = (po.getText('UTF-8').replace('"\n"', '') =~ /plural=([^;]+);/).with { it.find() ? it.group(1) : 'n != 1' }
+            // the rule is run as code, so nothing but numbers and signs may be in it
+            if (!(rule ==~ /[n\d\s%=!<>&|?:()]+/)) throw new GradleException("$po.name has a wrong plural rule: $rule")
+            def plural = new GroovyShell().evaluate("{ n -> $rule }")
+            def plurals = (0..199).collect { n -> plural(n).with { it instanceof Boolean ? (it ? 1 : 0) : it } }.join('')
+            [code, name, (int) (done * 100 / total), plurals]
+        }
+        list.parentFile.mkdirs()
+        list.setText(languages.sort { it[1] }.collect { it.join('\t') + '\n' }.join(''), 'UTF-8')
+    }
+}
+
+// The guides for the launcher's folder. "pnpm build" in website/ makes them, and without that the launcher has none.
+task packDocs(type: Zip) {
+    from 'website/offline'
+    archiveFileName = 'docs.zip'
+    destinationDirectory = file("$buildDir/docs/assets")
+    // the same guides give the same file, so that the launcher doesn't take them for new ones
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+processResources {
+    dependsOn listLanguages, packDocs
+    from("$buildDir/languages")
+    from("$buildDir/docs")
+    exclude '**/*.pot'
 }
 
 license {

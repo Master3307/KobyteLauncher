@@ -73,7 +73,8 @@ public class Settings {
     public Point launcherPosition = null;
 
     // General
-    public String language = "English";
+    /** The code of the language, like "de". ATLauncher and our first versions saved the name of English here. */
+    public String language = Language.ENGLISH.code;
     public String theme = Constants.DEFAULT_THEME_CLASS;
     /** The logo's colours; null for those of the theme. */
     public Color cubeBlockColour = null;

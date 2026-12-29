@@ -49,6 +49,7 @@ import com.atlauncher.builders.HTMLBuilder;
 import com.atlauncher.constants.Constants;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.CheckState;
+import com.atlauncher.data.Language;
 import com.atlauncher.data.LauncherTheme;
 import com.atlauncher.data.Settings;
 import com.atlauncher.data.TrayIconColour;
@@ -93,13 +94,19 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         JPanel languagePanel = new JPanel();
         languagePanel.setLayout(new BoxLayout(languagePanel, BoxLayout.X_AXIS));
 
-        JComboBox<String> language = new JComboBox<>(viewModel.getLanguages());
+        JComboBox<Language> language = new JComboBox<>(viewModel.getLanguages());
         language.addItemListener(itemEvent -> {
             if (itemEvent.getStateChange() == ItemEvent.SELECTED)
-                viewModel.setSelectedLanguage((String) itemEvent.getItem());
+                viewModel.setSelectedLanguage((Language) itemEvent.getItem());
         });
         addDisposable(viewModel.getSelectedLanguage().subscribe(language::setSelectedIndex));
         languagePanel.add(language);
+
+        languagePanel.add(Box.createHorizontalStrut(UIConstants.SPACING_LARGE));
+
+        JButton translateButton = new JButton(GetText.tr("Help Translate"));
+        translateButton.addActionListener(e -> OS.openWebBrowser(Constants.TRANSLATE_URL));
+        languagePanel.add(translateButton);
 
         add(languagePanel, gbc);
 

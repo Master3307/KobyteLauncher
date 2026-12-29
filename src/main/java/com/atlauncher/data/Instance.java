@@ -3318,8 +3318,8 @@ public class Instance extends MinecraftVersion implements ModManagement {
                     download.downloadFile();
                 } catch (IOException e) {
                     LogManager.logStackTrace(e);
-                    DialogManager.okDialog().setType(DialogManager.ERROR).setTitle("Failed to download")
-                        .setContent("Failed to download " + file.fileName + ". Please try again later.").show();
+                    DialogManager.okDialog().setType(DialogManager.ERROR).setTitle(GetText.tr("Failed to download"))
+                        .setContent(GetText.tr("Failed to download {0}. Please try again later.", file.fileName)).show();
                     return;
                 }
             } else {
@@ -3443,8 +3443,8 @@ public class Instance extends MinecraftVersion implements ModManagement {
                 download.downloadFile();
             } catch (IOException e) {
                 LogManager.logStackTrace(e);
-                DialogManager.okDialog().setType(DialogManager.ERROR).setTitle("Failed to download")
-                    .setContent("Failed to download " + fileToDownload.filename + ". Please try again later.")
+                DialogManager.okDialog().setType(DialogManager.ERROR).setTitle(GetText.tr("Failed to download"))
+                    .setContent(GetText.tr("Failed to download {0}. Please try again later.", fileToDownload.filename))
                     .show();
                 return;
             }

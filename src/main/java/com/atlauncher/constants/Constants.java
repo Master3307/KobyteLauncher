@@ -61,6 +61,8 @@ public class Constants {
     public static final String LAUNCHER_HOMEPAGE = "https://kobyte.master3307.org";
     public static final String DONATION_URL = "https://ko-fi.com/master3307";
     public static final String LAUNCHER_DOWNLOADS_URL = LAUNCHER_HOMEPAGE + "/download";
+    /** Where everybody can translate the launcher, the website and the app. */
+    public static final String TRANSLATE_URL = "https://weblate.master3307.org/engage/kobyte/";
     public static final String LAUNCHER_SUPPORT_URL = LAUNCHER_WEBSITE + "/blob/master/SUPPORT.md";
     public static final String DEFAULT_THEME_CLASS = "com.atlauncher.themes.Dark";
     // our own server with the releases, there are no updates while the key below is empty

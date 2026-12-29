@@ -480,8 +480,8 @@ public class ModrinthVersionSelectorDialog extends JDialog {
             }
 
             if (this.versionsData == null) {
-                DialogManager.okDialog().setParent(ModrinthVersionSelectorDialog.this).setTitle("No versions found")
-                    .setContent("No versions found for this mod").setType(DialogManager.ERROR).show();
+                DialogManager.okDialog().setParent(ModrinthVersionSelectorDialog.this).setTitle(GetText.tr("No versions found"))
+                    .setContent(GetText.tr("No versions found for this mod")).setType(DialogManager.ERROR).show();
                 dispose();
                 return;
             }
@@ -576,8 +576,8 @@ public class ModrinthVersionSelectorDialog extends JDialog {
             versions.forEach(version -> versionsDropdown.addItem(version));
 
             if (versionsDropdown.getItemCount() == 0) {
-                DialogManager.okDialog().setParent(ModrinthVersionSelectorDialog.this).setTitle("No versions found")
-                    .setContent("No versions found for this mod").setType(DialogManager.ERROR).show();
+                DialogManager.okDialog().setParent(ModrinthVersionSelectorDialog.this).setTitle(GetText.tr("No versions found"))
+                    .setContent(GetText.tr("No versions found for this mod")).setType(DialogManager.ERROR).show();
                 dispose();
             }
 

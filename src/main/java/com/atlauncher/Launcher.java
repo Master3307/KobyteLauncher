@@ -45,6 +45,7 @@ import com.atlauncher.managers.LWJGLManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.managers.MinecraftManager;
 import com.atlauncher.managers.ModrinthModpackUpdateManager;
+import com.atlauncher.managers.OfflineDocs;
 import com.atlauncher.managers.PerformanceManager;
 import com.atlauncher.managers.ServerManager;
 import com.atlauncher.managers.TechnicModpackUpdateManager;
@@ -88,6 +89,8 @@ public class Launcher {
         InstanceManager.loadInstances(); // Load the users installed Instances
 
         ServerManager.loadServers(); // Load the users installed servers
+
+        App.TASKPOOL.execute(OfflineDocs::save);
 
         if (OS.isWindows() && !Java.is64Bit() && OS.is64Bit()) {
             LogManager.warn("You're using 32 bit Java on a 64 bit Windows install!");
@@ -248,7 +251,7 @@ public class Launcher {
         LogManager.debug("Checking for launcher update");
         if (launcherHasUpdate()) {
             if (App.noLauncherUpdate) {
-                int ret = DialogManager.okDialog().setTitle("Launcher Update Available")
+                int ret = DialogManager.okDialog().setTitle(GetText.tr("Launcher Update Available"))
                     .setContent(new HTMLBuilder().center().split(80).text(GetText.tr(
                             "An update to the launcher is available. Please update via your package manager or manually by visiting {0} to get the latest features and bug fixes.",
                             Constants.LAUNCHER_DOWNLOADS_URL))
@@ -265,7 +268,7 @@ public class Launcher {
             if (!App.wasUpdated) {
                 downloadUpdate(); // Update the Launcher
             } else {
-                DialogManager.okDialog().setTitle("Update Failed!")
+                DialogManager.okDialog().setTitle(GetText.tr("Update Failed!"))
                     .setContent(new HTMLBuilder().center()
                         .text(GetText.tr("Update failed. Please click Ok to close "
                             + "the launcher and open up the downloads page.<br/><br/>Download "

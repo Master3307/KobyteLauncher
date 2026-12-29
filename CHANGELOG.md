@@ -15,6 +15,8 @@ This changelog only contains the changes that are unreleased. For changes for in
 - The AppImage is also there for 64-bit ARM, such as a Raspberry Pi 5
 - Until you can sign in here, your ATLauncher instances are on the Instances page, and ATLauncher starts them
 - Import from ATLauncher: choose which settings, instances, servers and backups to copy
+- Languages: everybody can help translate, and the settings show how far each language is
+- The guides are in the launcher's folder too, under docs, to read them without internet
 
 ### Fixes
 

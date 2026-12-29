@@ -47,6 +47,7 @@ import com.atlauncher.compat.UpdateSolver;
 import com.atlauncher.compat.VersionRange;
 import com.atlauncher.data.DisableableMod;
 import com.atlauncher.data.Instance;
+import com.atlauncher.data.Language;
 import com.atlauncher.data.ModManagement;
 import com.atlauncher.data.modrinth.ModrinthDownloadMetadata;
 import com.atlauncher.data.minecraft.loaders.LoaderVersion;
@@ -426,7 +427,8 @@ public final class PackCheck {
         if (clashes > 0) {
             add(Kind.HINT, GetText.tr("Some Keys Are Used Twice"),
                 GetText.trn("{0} key does more than one thing, so a mod may not react to it.",
-                    "{0} keys do more than one thing, so a mod may not react to them.", clashes, clashes))
+                    "{0} keys do more than one thing, so a mod may not react to them.",
+                    Language.getPlural(clashes), clashes))
                         .open(GetText.tr("Change Keys"), window -> KeyBindsDialog.show(window, (Instance) pack));
         }
     }

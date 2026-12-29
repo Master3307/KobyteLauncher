@@ -695,9 +695,9 @@ public class App {
 
                 if (!settings.ignoreJavaOptionsWarning) {
                     int ret = DialogManager.yesNoDialog().addOption(GetText.tr("Don't remind me again"))
-                        .setTitle("Warning")
+                        .setTitle(GetText.tr("Warning"))
                         .setContent(new HTMLBuilder().center().text(
-                                "We've detected that you have a _JAVA_OPTIONS environment variable which may cause issues installing and playing Minecraft.<br/><br/>Do you want to fix this now so you don't have any issues in the future?")
+                                GetText.tr("We've detected that you have a _JAVA_OPTIONS environment variable which may cause issues installing and playing Minecraft.<br/><br/>Do you want to fix this now so you don't have any issues in the future?"))
                             .build())
                         .setType(DialogManager.ERROR).show();
 

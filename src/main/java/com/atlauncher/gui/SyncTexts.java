@@ -22,6 +22,7 @@ import java.util.List;
 
 import org.mini2Dx.gettext.GetText;
 
+import com.atlauncher.data.Language;
 import com.atlauncher.managers.SyncManager;
 import com.atlauncher.sync.BackgroundSync;
 import com.atlauncher.sync.SyncApi;
@@ -89,7 +90,7 @@ public final class SyncTexts {
         }
         long minutes = (seconds + 59) / 60;
         return size + ", " + (seconds < 60 ? GetText.tr("less than a minute left")
-            : GetText.trn("about {0} minute left", "about {0} minutes left", (int) minutes, minutes));
+            : GetText.trn("about {0} minute left", "about {0} minutes left", Language.getPlural(minutes), minutes));
     }
 
     /**

@@ -6,3 +6,8 @@ msgstr ""
 
 msgid "General"
 msgstr "Allgemein"
+
+msgid "{0} instance was imported."
+msgid_plural "{0} instances were imported."
+msgstr[0] "{0} Instanz wurde importiert."
+msgstr[1] "{0} Instanzen wurden importiert."

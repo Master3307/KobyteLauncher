@@ -38,6 +38,7 @@ import com.atlauncher.App;
 import com.atlauncher.constants.UIConstants;
 import com.atlauncher.data.Instance;
 import com.atlauncher.data.KobytePack;
+import com.atlauncher.data.Language;
 import com.atlauncher.gui.dialogs.InstanceInstallerDialog;
 import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.AccountManager;
@@ -95,7 +96,8 @@ public final class PackImporter {
         if (isDone) {
             int imported = packs.size() - failed.size();
             // #. {0} is how many instances were imported
-            String text = GetText.trn("{0} instance was imported.", "{0} instances were imported.", imported, imported);
+            String text = GetText.trn("{0} instance was imported.", "{0} instances were imported.",
+                Language.getPlural(imported), imported);
             if (!failed.isEmpty()) {
                 // #. {0} are the names of instances
                 text += "\n\n" + GetText.tr("These were not: {0}. The console says why.", String.join(", ", failed));

@@ -178,7 +178,7 @@ public class JavaInstanceSettingsTab extends InstanceSettingsTab {
         gbc.gridx++;
         gbc.insets = UIConstants.FIELD_INSETS;
         gbc.anchor = GridBagConstraints.BASELINE_LEADING;
-        final JLabel javaPathDummy = new JLabel("Uses Java provided by Minecraft");
+        final JLabel javaPathDummy = new JLabel(GetText.tr("Uses Java provided by Minecraft"));
         javaPathDummy.setEnabled(false);
         add(javaPathDummy, gbc);
 

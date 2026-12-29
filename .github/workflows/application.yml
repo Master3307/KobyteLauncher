@@ -41,6 +41,12 @@ jobs:
       - name: Check license headers
         run: ./gradlew checkLicenses
 
+      # Weblate only sees texts that are in it
+      - name: Check the template for translations
+        run: |
+          ./gradlew updateTemplate
+          git diff --exit-code src/main/resources/assets/lang/launcher.pot || { echo "Run ./gradlew updateTemplate and commit the file"; exit 1; }
+
   test:
     runs-on: ${{ matrix.os }}
     needs: ci
@@ -140,8 +146,28 @@ jobs:
           echo "VERSION=$(cat ./src/main/resources/version | tr -d ' \t\n\r')" >> $GITHUB_OUTPUT
           echo "CLEAN_VERSION=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' ./src/main/resources/version)" >> $GITHUB_OUTPUT
 
+      # the website's build makes the guides that come with the launcher
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: website/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: website/.node-version
+
+      - name: Make the offline guides
+        working-directory: website
+        run: pnpm install --frozen-lockfile && pnpm build
+        env:
+          # only to ask for the list of releases
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Build
-        run: ./gradlew build -x test
+        run: |
+          ./gradlew build -x test
+          unzip -l dist/*.jar | grep assets/docs.zip
 
       # the .deb, the .rpm, the AppImages and the Windows setup, each made in a container
       - name: Build packages
