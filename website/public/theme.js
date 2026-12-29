@@ -460,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const selectTab = setUpTabs();
   navigation.addEventListener('navigate', (event) => {
     const url = new URL(event.destination.url);
-    if (!event.canIntercept || event.hashChange || event.downloadRequest !== null || event.formData || event.navigationType === 'reload' || !isPage(url)) return;
+    if (byLogo || !event.canIntercept || event.hashChange || event.downloadRequest !== null || event.formData || event.navigationType === 'reload' || !isPage(url)) return;
     selectTab(url.href);
     event.intercept({
       focusReset: 'manual',
@@ -584,16 +584,19 @@ const getLogo = () => {
 // A reload shows that everything is new: what is on the screen falls out and comes in again from above, one after the other,
 // like the blocks of the logo. Another language does the same in a fraction of the time, and only with what has a language:
 // the old texts fall on the old page, the new ones come on the new page, which is hidden until then (Header.css).
-const arrival = (() => {
+const take = (name) => {
   try {
-    const saved = JSON.parse(sessionStorage.getItem('language'));
-    sessionStorage.removeItem('language');
+    const saved = JSON.parse(sessionStorage.getItem(name));
+    sessionStorage.removeItem(name);
     return saved?.path === location.pathname ? saved : null;
   } catch {
     return null; // storage is blocked: the page then opens like any other
   }
-})();
-const cameBy = arrival ? 'language' : performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'reload' : null;
+};
+const arrival = take('language');
+/** From a click on our logo on another page, which looks like a reload of the home page. */
+const logoClick = take('logo');
+const cameBy = arrival ? 'language' : logoClick || performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'reload' : null;
 document.documentElement.toggleAttribute('data-arriving', cameBy === 'language');
 /** A part of the page in pieces, and when the turn of each is. Boxes that are large come piece by piece. */
 const split = (element) => {
@@ -697,7 +700,7 @@ const slideChoice = (from, to) => {
   ];
 };
 /** How the page was when it was reloaded. Another reload before it is like that again must not write over it. */
-const before = cameBy === 'reload' ? window.navigation?.currentEntry?.getState() : null;
+const before = cameBy === 'reload' ? (logoClick ?? window.navigation?.currentEntry?.getState()) : null;
 let isRestored = cameBy !== 'reload';
 let falling = [];
 whenThere(async () => {
@@ -733,6 +736,29 @@ if (cameBy === 'language') {
   };
   whenThere(arrive);
 }
+// Our logos in the header and footer always load the home page again, from its top and with everything that belongs to a
+// reload, also from another page.
+let byLogo = false; // the navigation above leaves this one to the browser
+addEventListener('pageshow', () => {
+  byLogo = false; // the browser's "back" can bring this page back as it was left
+});
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('.brand, .footer-logo');
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  byLogo = true;
+  if (getPath(link.href) === getPath(location.href)) {
+    scrollTo({ top: 0, behavior: 'instant' });
+    location.reload();
+    return;
+  }
+  try {
+    sessionStorage.setItem('logo', JSON.stringify({ path: link.pathname, logo: { isBuilt: true, time: 0, height: '0px' } }));
+  } catch {
+    // see above
+  }
+  location.href = link.href;
+});
 let again = [];
 document.addEventListener('click', async (event) => {
   const link = event.target.closest('.languages a');
@@ -800,6 +826,12 @@ document.addEventListener('click', async (event) => {
     window.navigation?.updateCurrentEntry({ state: { ...navigation.currentEntry.getState(), logo: getLogo(), scroll: getScroll(), fallen } });
   });
 })();
+
+// Other websites open in a new tab, so ours stays. Files don't, because their tab would only appear for a moment.
+document.addEventListener('click', ({ target }) => {
+  const link = target.closest('a[href^="http"]');
+  if (link && link.origin !== location.origin && !link.download && !link.pathname.includes('/releases/download/')) link.target = '_blank';
+});
 
 /** Whether a text is under the mouse, and not only near it. */
 const isOnText = ({ target, clientX: x, clientY: y }) =>
