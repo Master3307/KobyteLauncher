@@ -31,6 +31,8 @@ export const defaults = {
 };
 
 const COOKIE = '__Host-kobyte';
+/** The dashboard's. This server can't check it and only looks whether it is there. */
+const ADMIN_COOKIE = '__Host-kobyte-admin';
 /** A code in groups of four, easier to write down. */
 const readable = (text) => text.match(/.{4}/g).join('-');
 /** What was typed, without the lines, spaces and small letters that people add. */
@@ -87,6 +89,7 @@ export function createSync(dataDir, options = {}) {
       account TEXT PRIMARY KEY REFERENCES accounts ON DELETE CASCADE, secret TEXT NOT NULL,
       last_step INTEGER NOT NULL, wrong_codes INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS numbers (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT;
   `);
   const columns = new Set(db.prepare('PRAGMA table_info(accounts)').all().map(({ name }) => name));
   const added = { unlimited: 'INTEGER NOT NULL DEFAULT 0', admin: 'INTEGER NOT NULL DEFAULT 0', name: 'TEXT COLLATE NOCASE', salt: 'BLOB', password: 'BLOB', picture: 'BLOB' };
@@ -120,12 +123,14 @@ export function createSync(dataDir, options = {}) {
   const { limit, count, clean: cleanLimits } = createLimits();
   const crashes = createCrashes(db);
 
+  /** What a device is called in the list. People choose it, so it is cut and has no control characters. */
+  const deviceName = (name) => String(name ?? '').replace(/\p{Cc}/gu, '').trim().slice(0, 60) || 'Unnamed device';
+
   /** Connects a device and returns its key. Only the hash is kept, so the key can't be read from the database. */
   function addDevice(account, name) {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
-    const clean = String(name ?? '').replace(/\p{Cc}/gu, '').trim().slice(0, 60) || 'Unnamed device';
-    run('INSERT INTO devices VALUES (?, ?, ?, ?, ?, ?)', code(10), account, hash(token), clean, now, now);
+    run('INSERT INTO devices VALUES (?, ?, ?, ?, ?, ?)', code(10), account, hash(token), deviceName(name), now, now);
     return token;
   }
 
@@ -308,6 +313,20 @@ export function createSync(dataDir, options = {}) {
       limit(request, 'crash', 30, 60);
       return crashes.receive(request);
     }
+    if (action === 'GET /sync/downloads') return { downloads: get("SELECT value FROM numbers WHERE name = 'downloads'")?.value ?? 0 };
+    if (action === 'POST /sync/downloads') {
+      // Someone started a download of the launcher. Only the number is kept. An admin's own ones don't count.
+      checkOrigin(request, config.origin);
+      const token = readCookie(request, COOKIE);
+      const isAdmin =
+        readCookie(request, ADMIN_COOKIE) ||
+        (token && get('SELECT 1 FROM devices JOIN accounts ON accounts.id = devices.account WHERE token = ? AND admin = 1', hash(token)));
+      if (isAdmin) return { counted: false };
+      // for all together, so no address is needed. A script can't make the number grow without an end.
+      count('downloads', 2000, 60);
+      run("INSERT INTO numbers VALUES ('downloads', 1) ON CONFLICT (name) DO UPDATE SET value = value + 1");
+      return { counted: true };
+    }
     if (action === 'POST /sync/account') {
       limit(request, 'account-tries', 20, 10);
       const { name, password, device } = await readJson(request);
@@ -469,6 +488,12 @@ export function createSync(dataDir, options = {}) {
       if (id === device.id) response.setHeader('Set-Cookie', cookie(COOKIE, '', 0));
       if (!changes) throw new Refused(404, 'not-found', 'There is no such device');
       return { deleted: true };
+    }
+    if (request.method === 'PUT' && path.startsWith('/sync/devices/')) {
+      const name = deviceName((await readJson(request)).name);
+      if (!run('UPDATE devices SET name = ? WHERE id = ? AND account = ?', name, path.slice(14), account.id).changes)
+        throw new Refused(404, 'not-found', 'There is no such device');
+      return { name };
     }
     if (action === 'GET /sync/files')
       return { files: all('SELECT path, size, sha256, changed FROM files WHERE account = ? ORDER BY path', account.id) };

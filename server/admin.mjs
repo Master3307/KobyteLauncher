@@ -139,6 +139,8 @@ export function createAdmin(dataDir, publicDir, options = {}) {
       return name;
     };
     const list = all('SELECT p.*, v.version, v.minecraft, v.id AS file FROM packs p JOIN versions v ON v.id = p.live ORDER BY position').map((pack) => ({
+      // stays the same when the name changes, so installed packs find their updates
+      id: pack.id,
       name: pack.name,
       version: pack.version,
       minecraft: pack.minecraft,

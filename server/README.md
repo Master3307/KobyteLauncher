@@ -54,10 +54,6 @@ node --test server/*.test.mjs
 Then start the website (`pnpm dev` in `website/`) for <http://localhost:5173/app>, and the dashboard (`pnpm dev` in `app/`)
 for <http://localhost:5174/admin/>.
 
-## Opening it
-
-Crash reports are closed to visitors in `deploy/nginx.conf`, by two lines (`allow`, `deny`) to remove when they should open.
-
 ## Sync
 
 `sync.mjs` needs only Node.js 26. The rules:
@@ -91,6 +87,8 @@ A new password for the account counts for the dashboard too. Browsers that are s
 or until you sign them out under Security.
 
 Downloads of our packs are counted without knowing whose they are: nginx sends the dashboard only the name of the file.
+For the launcher, the download page tells the sync server that there was one more (`/sync/downloads`). It keeps only the
+number, and leaves out whoever is signed in as an admin.
 
 ## Crash reports
 

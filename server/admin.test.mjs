@@ -202,7 +202,7 @@ test('a pack goes from a draft to the launcher and back', async () => {
   assert.equal((await s.call('PUT', `packs/${first.pack}/picture`, { cookie, body: png(64) })).status, 200);
   await s.call('PATCH', `packs/${first.pack}`, { cookie, body: { name: 'Better name', description: 'Text' } });
   const [entry] = online();
-  assert.deepEqual([entry.name, entry.version, entry.minecraft, entry.description], ['Better name', '1.0', '1.21', 'Text']);
+  assert.deepEqual([entry.id, entry.name, entry.version, entry.minecraft, entry.description], [first.pack, 'Better name', '1.0', '1.21', 'Text']);
   assert.deepEqual(readdirSync(s.files).sort(), [entry.file, entry.icon, 'packs.json'].sort());
 
   assert.equal((await s.call('POST', 'packs', { cookie, body: pack('1.0', { name: 'better NAME' }) })).status, 409);

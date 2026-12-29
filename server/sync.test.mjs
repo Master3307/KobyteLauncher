@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 import { appCode, newSecret } from './shared.mjs';
 import { checkPath, createSync } from './sync.mjs';
@@ -67,6 +68,7 @@ test('nobody reaches the files or devices of someone else', async () => {
   assert.equal((await s.call('GET', '/files/secret')).status, 401);
   const { devices } = await s.call('GET', '/account', { token: one.token });
   assert.equal((await s.call('DELETE', `/devices/${devices[0].id}`, { token: two.token })).status, 404);
+  assert.equal((await s.call('PUT', `/devices/${devices[0].id}`, { token: two.token, body: { name: 'Mine now' } })).status, 404);
   assert.ok(!readFileSync(join(s.folder, 'sync.db')).includes(one.token), 'tokens are only stored as hashes');
   s.close();
 });
@@ -100,6 +102,20 @@ test('a phone connects with a code that works once, and can be removed', async (
   await s.call('DELETE', `/devices/${devices.find(({ name }) => name === 'Phone').id}`, { token });
   assert.equal((await s.call('GET', '/account', { token: phone.token })).status, 401);
   assert.equal((await s.call('POST', '/recover', { body: { recoveryKey, password } })).status, 200);
+  s.close();
+});
+
+test('a device gets another name, checked like the first one', async () => {
+  const s = await start();
+  const { token } = await s.join();
+  const [{ id }] = (await s.call('GET', '/account', { token })).devices;
+  const rename = async (name) => {
+    await s.call('PUT', `/devices/${id}`, { token, body: { name } });
+    return (await s.call('GET', '/account', { token })).devices[0].name;
+  };
+  assert.equal(await rename('  Living room\n '), 'Living room');
+  assert.equal(await rename('x'.repeat(100)), 'x'.repeat(60));
+  assert.equal(await rename(' '), 'Unnamed device');
   s.close();
 });
 
@@ -235,5 +251,23 @@ test('only a small PNG can be the picture', async () => {
   assert.equal((await s.call('GET', '/picture', { token })).status, 200);
   await send(null);
   assert.equal((await s.call('GET', '/picture', { token })).status, 404);
+  s.close();
+});
+
+test('downloads are only a number, and an admin does not count', async () => {
+  const s = await start({ origin: 'https://kobyte.test' });
+  const download = async (headers) => {
+    const response = await fetch(`http://127.0.0.1:${s.server.address().port}/sync/downloads`, { method: 'POST', headers: { Origin: 'https://kobyte.test', ...headers } });
+    return (await response.json()).counted ?? response.status;
+  };
+  const { id, token } = await s.join();
+  const cookie = { Cookie: `__Host-kobyte=${token}` };
+  assert.equal(await download({}), true);
+  assert.equal(await download(cookie), true, 'someone with a normal account counts');
+  new DatabaseSync(join(s.folder, 'sync.db')).exec(`UPDATE accounts SET admin = 1 WHERE id = '${id}'`);
+  assert.equal(await download(cookie), false);
+  assert.equal(await download({ Cookie: '__Host-kobyte-admin=x' }), false, 'signed in on the dashboard');
+  assert.equal(await download({ Origin: 'https://evil.example' }), 403);
+  assert.equal((await s.call('GET', '/downloads')).downloads, 2);
   s.close();
 });
