@@ -163,7 +163,7 @@ public class App {
 
     /**
      * This is passed in by launch scripts on Linux to help the launcher know which method was used to install the
-     * launcher (deb, rpm, aur or aur-bin)
+     * launcher (deb, rpm, appimage, aur or aur-bin)
      * <p/>
      * --install-method=deb
      */

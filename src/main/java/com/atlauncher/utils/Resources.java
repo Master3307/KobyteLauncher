@@ -48,7 +48,7 @@ public final class Resources {
 
     /**
      * Our fonts have no Chinese, Japanese or Korean letters, for example. This takes those from the system's fonts.
-     * shortcut: does nothing on macOS, where Java can't combine fonts, find another way when Mac users report boxes
+     * Does nothing on macOS, where Java can't combine fonts, so ATLauncherLaf takes the system's font there.
      */
     private static Font withSystemFallback(Font font) {
         GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);
