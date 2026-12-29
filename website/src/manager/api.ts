@@ -5,9 +5,11 @@ import { hash as getHash, readSkins, type Skin, writeSkins } from './skins';
 
 /** What a platform gets back, before anything is read from it. */
 export type Answer = { status: number; text: string };
+/** How the cube and the title of the home page look (src/homeGlow.ts). */
+export type Surface = 'clean' | 'detailed';
 export type Device = { id: string; name: string; added: number; seen: number; current: boolean };
 /** A quota of null means that there is no limit. */
-export type Account = { id: string; name: string | null; picture: string | null; twoStep: boolean; admin: boolean; paidUntil: number | null; quota: number | null; used: number; files: number; devices: Device[]; hiddenNotes: string[] | null };
+export type Account = { id: string; name: string | null; picture: string | null; twoStep: boolean; admin: boolean; paidUntil: number | null; quota: number | null; used: number; files: number; devices: Device[]; hiddenNotes: string[] | null; surface: Surface | null };
 type File = { path: string; size: number; changed: number };
 
 /** Something the launcher synced. On the server it is one or more files called "kind/names/hash-part-parts". */
@@ -97,6 +99,7 @@ export function toPack(text: string): Pack {
 export async function loadAccount() {
   const account = await call<Account>('GET', '/sync/account');
   rememberNotes(account.hiddenNotes);
+  rememberSurface(account.surface);
   return account;
 }
 /**
@@ -113,6 +116,17 @@ function rememberNotes(languages: string[] | null) {
     // Storage is blocked, so there is nothing to take over
   }
 }
+/** The same for the surface, which public/theme.js applies. */
+function rememberSurface(surface: Surface | null) {
+  if (surface) return void dispatchEvent(new CustomEvent('surface', { detail: surface }));
+  try {
+    const here = localStorage.getItem('surface');
+    if (here === 'clean' || here === 'detailed') void saveSurface(here).catch(() => {});
+  } catch {
+    // as above
+  }
+}
+export const saveSurface = (surface: Surface) => call('POST', '/sync/surface', { surface });
 export const saveNotes = (languages: string[]) => call('POST', '/sync/hidden-notes', { languages });
 export const loadItems = async () => toItems((await call<{ files: File[] }>('GET', '/sync/files')).files);
 /** A pack list is small, so it is always in one part. */

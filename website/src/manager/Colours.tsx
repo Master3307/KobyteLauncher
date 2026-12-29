@@ -1,13 +1,53 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { BlockMark } from '../components/BlockMark';
 import { basics, themes } from '../colours';
 import { type Lang, textsOf } from '../text';
+import { saveSurface, type Surface } from './api';
 
 /** Empty cubes stay grey. */
 type Own = { block: string; cubes: string };
 const kobyte: Own = { block: '#f57900', cubes: '' };
 /** A colour the page has right now, set by public/theme.js. */
 const own = (name: string) => document.documentElement.style.getPropertyValue(name);
+
+const surfaces = ['detailed', 'clean'] as const;
+const isSignedIn = () => {
+  try {
+    return localStorage.getItem('signed-in') !== null;
+  } catch {
+    return false; // storage is blocked
+  }
+};
+const pickSurface = (choice: Surface) => {
+  dispatchEvent(new CustomEvent('surface', { detail: choice }));
+  if (isSignedIn()) saveSurface(choice).catch(() => {});
+};
+
+/** Whether the cube and the title of the home page glow. public/theme.js applies it, and the account remembers it. */
+function Surfaces({ lang }: { lang: Lang }) {
+  const { surface: title, surfaces: names } = textsOf(lang).brand;
+  const [surface, setSurface] = useState<Surface>(() => (document.documentElement.dataset.surface === 'clean' ? 'clean' : 'detailed'));
+  useEffect(() => {
+    // the account's choice comes later
+    const change = (event: Event) => setSurface((event as CustomEvent<Surface>).detail);
+    addEventListener('surface', change);
+    return () => removeEventListener('surface', change);
+  }, []);
+  return (
+    <>
+      <fieldset className="swatches">
+        <legend>{title}</legend>
+        {surfaces.map((choice) => (
+          <label key={choice} className="as-before">
+            <input type="radio" name="surface" checked={surface === choice} onChange={() => pickSurface(choice)} />
+            {names[choice]}
+          </label>
+        ))}
+      </fieldset>
+      <p>{textsOf(lang).manager.colours.surfaceHelp}</p>
+    </>
+  );
+}
 
 /** Saves the website's colours in this browser. public/theme.js does the work, as it also shows them on every page. */
 export function Colours({ lang }: { lang: Lang }) {
@@ -55,6 +95,7 @@ export function Colours({ lang }: { lang: Lang }) {
           </label>
         </fieldset>
       ))}
+      <Surfaces lang={lang} />
     </section>
   );
 }
