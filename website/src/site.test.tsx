@@ -10,6 +10,7 @@ import { docs } from './docs';
 import { search } from './docs/search';
 import pictures from './docs/pictures.json';
 import earlyReleases from './releases.json';
+import scenes from './brand3d/scenes.json';
 import { getLanguages, readTexts } from './languages';
 import { files as getFiles, findPage, lastChange, pages, renderPage, sitemap } from './render';
 import { listed } from './text';
@@ -61,17 +62,24 @@ describe('pages', () => {
   it('offer every brand picture in all looks and movements, and show one of them for each choice', () => {
     const versions = [...html('/brand').matchAll(/<figure class="brand-item brand-([\w-]+)">(.*?)<\/figure>/gs)].map(([, item, content]) => ({
       item,
-      all: [...content!.matchAll(/data-look="(.*?)" data-colour="(.*?)" data-motion="(.*?)" data-style="(.*?)"/g)].map(([, ...choice]) => choice.map((values) => values!.split(' '))),
+      all: [...content!.matchAll(/data-look="(.*?)" data-colour="(.*?)" data-motion="(.*?)" data-style="(.*?)" data-letters="(.*?)"/g)].map(([, ...choice]) => choice.map((values) => values!.split(' '))),
     }));
-    expect(versions).toHaveLength(13);
+    expect(versions).toHaveLength(16);
     for (const { item, all } of versions)
       for (const look of ['dark', 'light'])
         for (const colour of ['orange', 'plain'])
           for (const motion of ['still', 'float', 'build'])
-            for (const style of ['normal', 'blurred', 'nologo', 'minimal']) {
-              const choice = [look, colour, motion, style];
-              expect(all.filter((version) => choice.every((value, index) => version[index]!.includes(value))), `${item} ${choice.join(' ')}`).toHaveLength(1);
-            }
+            for (const style of ['normal', 'blurred', 'nologo', 'minimal'])
+              for (const letters of ['normal', '3d']) {
+                const choice = [look, colour, motion, style, letters];
+                expect(all.filter((version) => choice.every((value, index) => version[index]!.includes(value))), `${item} ${choice.join(' ')}`).toHaveLength(1);
+              }
+  });
+
+  it('have a 3D scene for every brand picture', () => {
+    const items = [...html('/brand').matchAll(/class="model" data-item="([^"]+)"/g)].map(([, item]) => item!);
+    expect(items).toHaveLength(16);
+    for (const item of items) expect(scenes.some((scene) => scene.item === item && scene.style === 'normal'), item).toBe(true);
   });
 
   it('get other colours on the brand page', () => {

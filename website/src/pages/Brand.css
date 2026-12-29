@@ -29,9 +29,18 @@
 .brand-page:has(#kind-two:checked) [data-part='one'],
 .brand-page:has(#kind-one:checked) :is([data-part='block'], [data-part='cubes']),
 /* browsers can't write moving WebP, and the sizes are those of the normal files */
-.brand-page:has(#colour-custom:checked) .version:not([data-motion='still']) li:has([data-type='webp']),
+.brand-page:has(#colour-custom:checked) .version:not(:has([data-type='png'])) li:has([data-type='webp']),
+/* the same for the glowing surface, which moving GIFs can't show either */
+.brand-page:has(#surface-detailed:checked) .brand-item:not(.brand-icon) .version[data-colour='orange']:not(:has([data-type='png'])) li:has(:is([data-type='webp'], [data-type='gif'])),
+.brand-page:has(#surface-detailed:checked) .brand-item:not(.brand-icon) .version[data-colour='orange'] .files small,
+/* nothing glows in one colour */
+.brand-page:is(:has(#colour-plain:checked), :has(#colour-custom:checked):has(#kind-one:checked)) .switch-surface,
+.brand-page:has(#view-3d:checked) .brand-item .version,
+.brand-page:not(:has(#view-3d:checked)) :is(.model, .switch-shading, .about-3d),
 .brand-page:has(#colour-custom:checked) .files small,
 .brand-page [hidden],
+.brand-page:has(#letters-normal:checked) .version[data-letters]:not([data-letters~='normal']),
+.brand-page:has(#letters-3d:checked) .version[data-letters]:not([data-letters~='3d']),
 .brand-page:has(#motion-still:checked) .version[data-motion]:not([data-motion~='still']),
 .brand-page:has(#motion-float:checked) .version[data-motion]:not([data-motion~='float']),
 .brand-page:has(#motion-build:checked) .version[data-motion]:not([data-motion~='build']),
@@ -44,7 +53,7 @@
 
 .brand-page {
   --button: 2.5rem;
-  --bar: 3.5rem;
+  --bar: 6rem;
 }
 .switches,
 .styled .switch {
@@ -54,11 +63,13 @@
   display: flex;
   gap: 0 2rem;
   align-items: center;
-  block-size: var(--bar);
   background: var(--page);
 }
 .switches {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
   margin-block-start: 2rem;
+  padding-block: 0.5rem;
 }
 /* the switches cover what scrolls below them */
 :root:has(.brand-page) .site-header::after {
@@ -69,6 +80,11 @@
   inset-block-start: calc(var(--header) + var(--bar));
   z-index: 1;
   gap: 0.75rem;
+  padding-block-end: 0.5rem;
+}
+.about-3d {
+  max-inline-size: 44rem;
+  color: var(--ink-soft);
 }
 .switch {
   display: flex;
@@ -187,17 +203,29 @@
     box-sizing: content-box;
   }
   /* what the pictures are made for */
-  .version[data-look='dark'] .stage {
+  .version[data-look='dark'] .stage,
+  .model .stage {
     background: #1c1c1c;
   }
-  .version[data-look='light'] .stage {
+  .version[data-look='light'] .stage,
+  .brand-page:has(#look-light:checked) & .model .stage {
     background: #e6e6e6;
   }
-  img {
+  img,
+  canvas {
     inline-size: 100%;
     block-size: 100%;
     min-block-size: 0;
     object-fit: contain;
+  }
+  canvas {
+    /* it can be turned, and the page can still be scrolled with a finger on it */
+    cursor: grab;
+    touch-action: pan-y;
+
+    &:active {
+      cursor: grabbing;
+    }
   }
   .files {
     display: flex;
@@ -210,15 +238,19 @@
     li {
       margin: 0;
     }
-    a {
+    a,
+    button {
       display: block;
       /* not behind the switches when reached with the keyboard */
-      scroll-margin-block-start: calc(2 * var(--bar) - 2rem);
+      scroll-margin-block-start: calc(var(--bar) + 4rem);
       padding: 0.3rem 0.7rem;
       background: var(--raised);
+      border: 0;
       color: var(--ink);
+      font: inherit;
       font-weight: 700;
       text-decoration: none;
+      cursor: pointer;
 
       &:hover {
         background: var(--accent);
@@ -249,6 +281,7 @@
   max-inline-size: 11rem;
 }
 .brand-logo .stage,
+.brand-logo-short .stage,
 .brand-logo-stacked .stage {
   padding: 1.25rem;
 }
@@ -293,24 +326,14 @@
 @media (width < 68rem) {
   .brand-page {
     --button: 2.1rem;
-    --bar: 2.7rem;
   }
   .switches {
     column-gap: 1rem;
-  }
-  .styled .switch {
-    block-size: calc(var(--button) + 0.4rem);
-    align-items: start;
   }
   .switch {
     > span {
       position: absolute;
       clip-path: inset(50%);
-    }
-    > div {
-      max-inline-size: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
     label {
       flex: none;
@@ -319,42 +342,23 @@
     }
   }
 }
-/* in two rows */
-@media (width < 36rem) {
-  .brand-page {
-    --bar: 5.1rem;
+/* one row that can be moved sideways, or they would cover too much */
+@media (width < 56rem) {
+  .switches,
+  .styled .switch {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter, 1rem));
+    padding-inline: var(--gutter, 1rem);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .switches {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: space-evenly;
-    justify-items: start;
-    gap: 0 0.5rem;
-
-    > :last-child {
-      grid-column: 1 / -1;
-    }
-    label {
-      padding-inline: 0.45rem;
-    }
-    .switch {
-      max-inline-size: 100%;
-    }
+  .switches .switch,
+  .styled .switch > div {
+    flex: none;
   }
 }
-/* one row each, on the smallest phones */
-@media (width < 27rem) {
-  .brand-page {
-    --bar: auto;
-  }
-  .switches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 0.5rem;
-  }
-}
-/* there, and on a phone held sideways, they would take most of the screen */
-@media (height < 30rem), (width < 27rem) {
+/* on a phone held sideways, they would take most of the screen */
+@media (height < 30rem) {
   .switches,
   .styled .switch {
     position: static;

@@ -73,6 +73,11 @@
     "intro": "Every logo, icon and banner of Kobyte Launcher, to look at and to download.",
     "allowed": "You may use everything on this page for free and without asking: in videos, posts, wikis, modpack pages, themes, on SteamGridDB or anywhere else. You may also change the size, the format or the colours.",
     "notAllowed": "Please don’t use them to make something look like it comes from Kobyte Launcher when it doesn’t.",
+    "view": "View",
+    "views": {
+      "2d": "2D",
+      "3d": "3D"
+    },
     "look": "Mode",
     "looks": {
       "dark": "Dark",
@@ -117,12 +122,29 @@
       "failed": "The picture could not be made. Please try again.",
       "done": "Done"
     },
+    "lettering": "Lettering",
+    "letterings": {
+      "normal": "Normal",
+      "3d": "Blocky"
+    },
     "motion": "Movement",
     "motions": {
       "still": "Still",
       "float": "Floating",
       "build": "With build"
     },
+    "surface": "Surface",
+    "surfaces": {
+      "clean": "Clean",
+      "detailed": "Detailed"
+    },
+    "shading": "Shading",
+    "shadings": {
+      "on": "On",
+      "off": "Off"
+    },
+    "about3d": "The models turn by themselves. Drag one to look at it from all sides, or use the arrow keys, and double-click to let it turn again. The files have the colours and everything else you chose here. Without shading, every part has one plain colour, so you can add your own light.",
+    "no3d": "3D doesn’t work in this browser, because it needs WebGL.",
     "style": "Style",
     "styles": {
       "normal": "Normal",
@@ -137,12 +159,16 @@
     "colours": "Colours",
     "formats": "Which file to take",
     "formatList": {
-      "svg": "Stays sharp at any size. The moving ones play in every browser.",
-      "png": "Works everywhere.",
+      "svg": "Stays sharp at any size. The moving ones play in every browser. With the surface “Detailed”, moving pictures only come as SVG.",
+      "png": "Works everywhere. In 3D, it shows the model the way you turned it.",
       "webp": "Looks the same as PNG but is smaller. The moving ones have clean edges and the full light effect.",
       "gif": "For chats and older programs. GIF has no half-transparent colours, so “With build” comes without the light.",
       "ico": "For Windows, with every size from 16 to 256 pixels in one file.",
-      "icns": "For macOS."
+      "icns": "For macOS.",
+      "bbmodel": "The project for Blockbench, a free 3D program. No plugin needed. The movements are in it too.",
+      "glb": "For Blender, Windows, game engines and websites. One file with the colours and the movements in it.",
+      "obj": "For most other 3D programs. The colours are in the corners of the shapes, which Blender can show. It can’t move and is always “Clean”.",
+      "stl": "For 3D printers, without colours. It lies flat on its back and is at most 20 cm wide."
     },
     "allFiles": "All files on GitHub",
     "items": {
@@ -154,9 +180,21 @@
         "name": "Logo",
         "use": "With the name in one line"
       },
+      "logo-short": {
+        "name": "Short logo",
+        "use": "Next to the cube, for small places like the top of a page"
+      },
       "logo-stacked": {
         "name": "Logo in two lines",
         "use": "With the name next to the cube"
+      },
+      "title": {
+        "name": "Title",
+        "use": "With the cube as the “O”, for videos and big headings"
+      },
+      "title-text": {
+        "name": "Title without the cube",
+        "use": "Only the words, like on the home page"
       },
       "icon": {
         "name": "Program icon",

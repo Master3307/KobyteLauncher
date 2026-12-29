@@ -1,13 +1,22 @@
 // Draws every picture of the brand page (website/src/pages/Brand.tsx) into website/public/brand, dark and light, still and
-// moving, and lists them in website/src/brand.json. Everything is made of the same few shapes, so a change here changes all.
+// moving, and lists them in website/src/brand.json. Also draws the title of the website (website/src/title.json), and writes down what is
+// where in each picture (website/src/brand3d/scenes.json), from which the page builds them in 3D. Everything is made of the same few
+// shapes, so a change here changes all.
 //   node branding/make.mjs            all of them, takes some minutes
 //   node branding/make.mjs cube grid  only these
+//   node branding/make.mjs 3d         only the versions with 3D letters (website/src/brand3d/letters.ts)
+//   node branding/make.mjs scenes     no pictures, only the title and the scenes
+//   node branding/make.mjs scenes surface   also the glowing surface (website/src/brand3d/surface.ts), which takes a few seconds
 // Needs rsvg-convert (librsvg), cwebp and webpmux (libwebp), magick (ImageMagick), ffmpeg and woff2_decompress (woff2).
 import { execFile } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { CUBE, EYE, draw as drawLetters, HEIGHT, line, TITLE } from '../website/src/brand3d/letters.ts';
+import { height, inOneColour, inOrange, LOOKS, wordColours } from '../website/src/brand3d/looks.ts';
+import { energy, SURFACE } from '../website/src/brand3d/surface.ts';
+import { BUILD, build, FALLING, FLOAT, FLOAT_HEIGHT, floating, hex, inHole, mix, OFF, rgb, round, WHOLE } from '../website/src/brand3d/motion.ts';
 
 const root = join(import.meta.dirname, '..');
 const out = join(root, 'website/public/brand');
@@ -15,28 +24,115 @@ const temporary = mkdtempSync(join(tmpdir(), 'kobyte-brand-'));
 const exec = promisify(execFile);
 /** With the lowest priority, so the computer stays usable. */
 const run = (program, ...args) => exec('nice', ['-n', '19', program, ...args.map(String)], { maxBuffer: 1e8 });
-const round = (value, digits = 2) => Number(value.toFixed(digits));
 
-// ---------------------------------------------------------------- colours
+// ---------------------------------------------------------------- the scenes for 3D
 
-const ORANGE = ['#ffa64d', '#f57900', '#a85400'];
-/** Of blocks: top, left and right side. The orange is the same everywhere. "far" is the ground at the edges. */
-const LOOKS = {
-  // plain: the one colour on a clear background, panel: behind the launcher's pictures
-  dark: { page: '#1c1c1c', ink: '#ffffff', plain: '#ffffff', panel: '#2e2e2e', soft: '#cecece', link: '#ffa64d', grey: ['#6a6a6a', '#4a4a4a', '#333333'], far: ['#242424', '#202020', '#1c1c1c'] },
-  light: { page: '#e6e6e6', ink: '#1c1c1c', plain: '#000000', panel: '#ebebeb', soft: '#3b3b3b', link: '#7a3c00', grey: ['#f7f7f7', '#d2d2d2', '#b2b2b2'], far: ['#e9e9e9', '#e0e0e0', '#d6d6d6'] },
-};
-const rgb = (colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
-const hex = (parts) => `#${parts.map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`;
-/** The colour between two others: 0 is the first, 1 the second. */
-const mix = (a, b, t) => hex(rgb(a).map((part, index) => part + (rgb(b)[index] - part) * t));
-
-/** Block, lines and links are orange, or in the colour of the text for the versions in one colour. */
-const inOrange = (look) => ({ ...look, accent: ORANGE[1], block: ORANGE, hot: [['#f57900', '#ffd9a8'], ['#a85400', '#ffb566'], ['#7a2e00', '#e07a1a']] });
-/** Shades of a single colour. The sides of the block are weaker instead of darker. */
-function inOneColour(look) {
-  const block = [1, 0.7, 0.4].map((strength) => mix(look.page, look.ink, strength));
-  return { ...look, onlyOne: true, accent: look.ink, link: look.ink, block, hot: block.map((shade) => [shade, shade]) };
+/** What the picture that is being drawn consists of, while it is written down. */
+let scene;
+/** Paths as lists of points, on a grid fine enough for the biggest pictures. "steps" is how many points a curve gets. */
+function outlines(d, steps, [toX, toY] = [0, 0], k = 1) {
+  const found = [];
+  let [x, y] = [0, 0];
+  for (const [, command, rest] of d.matchAll(/([a-z])([^a-z]*)/gi)) {
+    const numbers = [...rest.matchAll(/-?\d*\.?\d+/g)].map(Number);
+    const isNear = command === command.toLowerCase();
+    const size = { m: 2, l: 2, h: 1, v: 1, c: 6, z: 0 }[command.toLowerCase()];
+    if (size === undefined) throw new Error(`Unknown command ${command}`);
+    for (let at = 0; at < numbers.length; at += size) {
+      const [ox, oy] = isNear ? [x, y] : [0, 0];
+      const part = numbers.slice(at, at + size);
+      const from = [x, y];
+      if (size === 1) [x, y] = 'hH'.includes(command) ? [part[0] + ox, y] : [x, part[0] + oy];
+      else [x, y] = [part.at(-2) + ox, part.at(-1) + oy];
+      if ('mM'.includes(command) && at === 0) found.push([]);
+      const points = size === 6 ? [from, [part[0] + ox, part[1] + oy], [part[2] + ox, part[3] + oy], [x, y]] : undefined;
+      for (let step = 1; step <= (points ? steps : 1); step++) {
+        const t = step / steps;
+        const shares = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+        const point = points ? [0, 1].map((axis) => points.reduce((sum, each, index) => sum + each[axis] * shares[index], 0)) : [x, y];
+        const placed = [toX + point[0] * k, toY + point[1] * k].map((value) => round(value));
+        if (found.at(-1).at(-1)?.join() !== placed.join()) found.at(-1).push(placed);
+      }
+    }
+    if ('zZ'.includes(command)) {
+      const last = found.at(-1);
+      [x, y] = last[0].map((value, axis) => (value - [toX, toY][axis]) / k);
+      if (last.length > 1 && last[0].join() === last.at(-1).join()) last.pop();
+    }
+  }
+  return found.filter((points) => points.length > 2);
+}
+/**
+ * Only what can be seen of outlines that overlap: the strokes of a "K" or an "e" do that in our fonts, and nothing solid can be made
+ * of them. Cuts every line where it meets another, keeps those with something on one side only, and puts them together again.
+ */
+function unite(shape) {
+  const lines = shape.flatMap((points) => points.map((from, index) => [from, points[(index + 1) % points.length]]));
+  /** How often the outlines go around a point. */
+  const around = ([x, y]) => lines.reduce((sum, [[ax, ay], [bx, by]]) => (ay <= y === by <= y || x >= ax + ((bx - ax) * (y - ay)) / (by - ay) ? sum : sum + Math.sign(by - ay)), 0);
+  // two lines that meet have to end in the very same point, also after rounding
+  const known = lines.map(([from]) => from.map((value) => round(value)));
+  const place = (point) => {
+    const near = known.find((other) => Math.hypot(other[0] - point[0], other[1] - point[1]) < 0.03);
+    if (near) return near;
+    const own = point.map((value) => round(value));
+    known.push(own);
+    return own;
+  };
+  const kept = new Map();
+  for (const [from, to] of lines) {
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    const cuts = [0, 1];
+    for (const [c, d] of lines) {
+      const [ex, ey] = [d[0] - c[0], d[1] - c[1]];
+      const turn = dx * ey - dy * ex;
+      const long = dx * dx + dy * dy;
+      // in the same direction, they can still lie on each other
+      if (Math.abs(turn) < 1e-9) {
+        if (Math.abs((c[0] - from[0]) * dy - (c[1] - from[1]) * dx) < 1e-6) for (const point of [c, d]) cuts.push(((point[0] - from[0]) * dx + (point[1] - from[1]) * dy) / long);
+        continue;
+      }
+      const [t, u] = [((c[0] - from[0]) * ey - (c[1] - from[1]) * ex) / turn, ((c[0] - from[0]) * dy - (c[1] - from[1]) * dx) / turn];
+      if (u > -1e-9 && u < 1 + 1e-9) cuts.push(t);
+    }
+    const points = cuts.filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b).map((t) => place([from[0] + dx * t, from[1] + dy * t]));
+    for (let index = 1; index < points.length; index++) {
+      const [a, b] = [points[index - 1], points[index]];
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!long) continue;
+      const [x, y, nx, ny] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ((a[1] - b[1]) / long) * 0.02, ((b[0] - a[0]) / long) * 0.02];
+      const [left, right] = [around([x + nx, y + ny]), around([x - nx, y - ny])].map(Boolean);
+      // always with the filled side on the same side
+      if (left !== right) kept.set((left ? [a, b] : [b, a]).join('|'), left ? [a, b] : [b, a]);
+    }
+  }
+  const rest = [...kept.values()];
+  const found = [];
+  while (rest.length) {
+    const points = [];
+    for (let line = rest.pop(); line; ) {
+      points.push(line[0]);
+      const next = rest.findIndex(([start]) => start.join() === line[1].join());
+      if (next < 0 && points[0].join() !== line[1].join()) throw new Error('An outline is not closed');
+      line = next < 0 || points[0].join() === line[1].join() ? undefined : rest.splice(next, 1)[0];
+    }
+    // without the points in the middle of a straight line, which the cuts left
+    const corners = points.filter((point, index) => {
+      const [before, after] = [points.at(index - 1), points[(index + 1) % points.length]];
+      return Math.abs((point[0] - before[0]) * (after[1] - point[1]) - (point[1] - before[1]) * (after[0] - point[0])) > 0.001;
+    });
+    if (corners.length > 2) found.push(corners);
+  }
+  return found;
+}
+/** Writes down something flat that gets thick in 3D. "thick" is its depth, and "paint" its colour in looks.ts. */
+const note = (name, paint, thick, shapes) => scene?.parts.push({ name, paint, thick: round(thick), shapes: shapes.filter((shape) => shape.length) });
+/** The name of one of the look's colours. */
+const paintOf = (look, colour) => ['ink', 'accent', 'link', 'soft'].find((name) => look[name] === colour);
+/** A line or a frame, which is only a bit raised in 3D. */
+function flat(look, colour, d) {
+  note('line', paintOf(look, colour), 6, [outlines(d, 1)]);
+  return `<path fill="${colour}" fill-rule="evenodd" d="${d}"/>`;
 }
 
 // ---------------------------------------------------------------- shapes, with a block edge of 40 around the middle of the cube
@@ -60,6 +156,7 @@ function words(from, to, { x, y, size, ink, centred }) {
   const xs = some.flatMap((letter) => [...letter.d.matchAll(/[ML] (-?[\d.]+) /g)].map(([, value]) => letter.x + Number(value)));
   const [left, right] = [Math.min(...xs), Math.max(...xs)];
   const start = x - (centred ? (left + right) / 2 : left) * size;
+  note(from ? 'Launcher' : 'Kobyte', 'name', size * 14, some.map((letter) => (scene ? unite(outlines(letter.d, 4, [start + letter.x * size, y], size)) : [])));
   return `<g fill="${ink}" transform="translate(${round(start)} ${y}) scale(${size})">${some.map((letter) => `<path transform="translate(${letter.x})" d="${letter.d}"/>`).join('')}</g>`;
 }
 const twoLines = (options, gap) => words(0, 6, options) + words(6, 14, { ...options, y: options.y + gap });
@@ -74,17 +171,51 @@ for (const font of ['Oswald-Regular', 'OpenSans-Regular']) {
 }
 writeFileSync(join(fonts, 'fonts.conf'), `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>${fonts}</dir><cachedir>${fonts}/cache</cachedir></fontconfig>`);
 /** Any other text as shapes, in a font of the website. */
-async function write(text, { x, y, size, font = 'Oswald', fill, centred }) {
+async function write(text, { x, y, size, font = 'Oswald', fill, centred, paint = 'name' }) {
   const input = join(fonts, 'text.svg');
   writeFileSync(input, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4000 4000"><text x="${x}" y="${y}" font-family="${font}" font-size="${size}"${centred ? ' text-anchor="middle"' : ''}>${text}</text></svg>`);
   const { stdout } = await exec('rsvg-convert', ['-f', 'svg', input], { env: { ...process.env, FONTCONFIG_FILE: join(fonts, 'fonts.conf') }, maxBuffer: 1e8 });
-  return [...stdout.matchAll(/ d="([^"]+)"/g)].map(([, d]) => `<path fill="${fill}" d="${d.replace(/-?\d+\.\d+/g, (value) => round(Number(value), 1))}"/>`).join('');
+  const paths = [...stdout.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d);
+  note(text, paint, size * (paint === 'name' ? 0.22 : 0.12), paths.map((d) => (scene ? unite(outlines(d, paint === 'name' ? 4 : 2)) : [])));
+  return paths.map((d) => `<path fill="${fill}" d="${d.replace(/-?\d+\.\d+/g, (value) => round(Number(value), 1))}"/>`).join('');
 }
 const NAME = 'Kobyte Launcher';
 const TAGLINES = {
   en: ['Install a modpack and play. The', 'launcher takes care of the rest.'],
   de: ['Modpack installieren und losspielen.', 'Der Rest läuft von selbst.'],
 };
+
+/** The lines of the name in 3D letters. */
+function lines3d(look, first = 'KOBYTE') {
+  const [one, two] = wordColours(look);
+  return [{ text: first, ...one }, { text: 'LAUNCHER', ...two }];
+}
+/** Writes the same letters down for 3D, as they are before somebody looks at them. `at` is where their middle is in the picture. */
+function noteLines(lines, rows, at, k, isStraight) {
+  // where the viewer is, or the letters would lean less than in the picture
+  if (!isStraight) scene.eye = round(EYE * k);
+  for (const { text, second, size, bottom, thick, letters } of lines.map((each, index) => ({ ...each, ...rows[index], ...line(each.text) }))) {
+    const cut = second ? text.indexOf(' ') : letters.length;
+    const words = [[text.split(' ')[0].replace('*', ''), text === 'LAUNCHER' ? 'second' : 'first', letters.slice(0, cut)], ['LAUNCHER', 'second', letters.slice(cut)]];
+    const place = ([x, y]) => [x * size * k, -(bottom + (HEIGHT - y) * size) * k].map((value) => round(value));
+    for (const [name, paint, some] of words)
+      if (some.length) {
+        note(name, paint, thick * k, some.map(({ outlines: all }) => all.map((outline) => outline.map(place))));
+        scene.parts.at(-1).at = at.map((value) => round(value));
+      }
+  }
+}
+/** Puts these letters into a space, as big as they fit. `side` is where they are if it is too wide: 0 left, 0.5 in the middle. */
+function fit(lines, rows, space, side = 0, isStraight = true) {
+  const [left, top, width, height] = space;
+  const { shapes, x, y, w, h, cube } = drawLetters(lines, rows, isStraight);
+  const k = Math.min(width / w, height / h);
+  const [toX, toY] = [left + (width - w * k) * side - x * k, top + (height - h * k) / 2 - y * k];
+  if (scene) noteLines(lines, rows, [toX, toY], k, isStraight);
+  return { k, svg: `<g transform="translate(${round(toX)} ${round(toY)}) scale(${round(k, 4)})">${shapes}</g>`, cube: cube && [toX + cube[0] * k, toY + cube[1] * k] };
+}
+/** The name, or in 3D letters into this space. */
+const nameOr = async (look, normal, space, side) => (look.is3d ? fit(lines3d(look), TITLE, space, side).svg : normal());
 
 const DX = 34.64;
 /** The three sides of a block around cx, cy: top, left, right. "down" makes it a column. */
@@ -104,16 +235,16 @@ const paintFaces = (paths, colours) =>
 
 /** Blocks up to the edges, clearest around the one at fx, fy. That one can be missing, for the orange block above it. */
 function ground(look, { w, h, s, fx, fy, reach, dim = 0, top = 0, hole = false }) {
+  if (scene) scene.ground = { s, fx, fy, reach, dim, top, hole };
   const [dx, dy] = [s * 0.866, s * 0.5];
   const size = Math.trunc(w / dx + h / dy) + 6;
-  const height = (a, b) => Math.round(1.5 * Math.sin(a * 0.55 + 1) + 1.3 * Math.cos(b * 0.47) + 1.1 * Math.sin((a + b) * 0.31 + 0.6));
   let all = '';
   for (let row = -2 * size; row < 2 * size; row++)
     for (let a = Math.max(-size, row - size + 1); a < Math.min(size, row + size + 1); a++) {
       const b = row - a;
       const near = Math.max(Math.abs(a), Math.abs(b));
       const x = fx + (a - b) * dx;
-      const y = fy + row * dy - (near === 1 ? 0 : height(a, b) - height(0, 0)) * s;
+      const y = fy + row * dy - (near === 1 ? 0 : height(a, b)) * s;
       if (x < -dx * 2 || x > w + dx * 2 || y - s > h + s * 2 || fy + row * dy < top) continue;
       const away = Math.min(1, Math.hypot(x - fx, (y - fy) * 1.25) / reach) ** 0.8;
       const colours = look.grey.map((colour, face) => mix(mix(colour, look.far[face], away * 0.93), look.page, dim));
@@ -125,100 +256,6 @@ const place = (x, y, k, content) => `<g transform="translate(${round(x)} ${round
 
 // ---------------------------------------------------------------- movement
 
-/** Like cubic-bezier() in CSS. */
-const curve = (x1, y1, x2, y2) => (x) => {
-  const value = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  let [low, high] = [0, 1];
-  for (let step = 0; step < 30; step++) value((low + high) / 2, x1, x2) < x ? (low = (low + high) / 2) : (high = (low + high) / 2);
-  return value(low, y1, y2);
-};
-const ease = curve(0.25, 0.1, 0.25, 1);
-const easeIn = curve(0.42, 0, 1, 1);
-const easeOut = curve(0, 0, 0.58, 1);
-const linear = (t) => t;
-/** Between [time, value, curve to the next] like @keyframes. Before the first and after the last, their value stays. */
-function frames(list, time) {
-  const next = list.findIndex(([start]) => start > time);
-  if (next === 0) return list[0][1];
-  if (next < 0) return list.at(-1)[1];
-  const [start, from, how = ease] = list[next - 1];
-  const [end, to] = list[next];
-  const t = how((time - start) / (end - start));
-  return typeof from === 'string' ? mix(from, to, t) : from + (to - from) * t;
-}
-
-const FLOAT = 4.8;
-const FLOAT_HEIGHT = 3;
-/** How far the block is below its highest place. */
-const floating = (time) => (FLOAT_HEIGHT * (1 - Math.cos((2 * Math.PI * time) / FLOAT))) / 2;
-
-// The same movements as on the home page (website/src/components/BlockShow.css), as one loop: the block floats, its light fails,
-// it sinks, the blocks fly off, and everything builds up again.
-const OFF = FLOAT;
-const FLY = OFF + 1.35;
-const DROP = OFF + 3;
-const BUILD = DROP + 3.76;
-/** Starts shortly before the blocks fall, when there is nothing. The block rises by "lift". */
-const WHOLE = { start: DROP - 0.16, long: BUILD, lift: 22 };
-/** For pictures where the ground stays: starts with the block switched off in its hole. */
-const inHole = (lift) => ({ start: DROP + 0.55, long: round(BUILD - DROP - 0.55 + OFF + 1.9), lift, alone: true });
-const fall = curve(0.45, 0, 0.8, 0.7);
-/** How a block falls into its place, from 0 to 1. */
-const drop = (t) => ({
-  y: frames([[0, -80, fall], [0.75, 0, easeOut], [0.87, -1.5, easeIn], [1, 0]], t),
-  opacity: frames([[0, 0, fall], [0.25, 1]], t),
-});
-
-/** The loading animation: the blocks fall, the middle one rises, and all fall through the ground. */
-const FALLING = { start: 0, long: 2.84, lift: 22, falls: true };
-/** One moment of it. The launcher draws the same, see gui/components/LoadingIcon.java. */
-function falling(time, look, { lift }) {
-  const part = (start, long) => Math.max(0, Math.min(1, (time - start) / long));
-  const t = part(0.98, 0.5);
-  const rise = t * t * (3 - 2 * t);
-  const blocks = Array.from({ length: 8 }, (_, index) => {
-    const [into, out] = [part(index * 0.07, 0.4), part(2 + index * 0.05, 0.4)];
-    return { y: -80 * (1 - into * into) + 90 * out * out, opacity: Math.min(1, into * 3) * (1 - out) };
-  });
-  const none = { opacity: 0, scale: 1, x: 1, y: 1 };
-  return { blocks, down: lift * (1 - rise), colours: look.block.map((orange, face) => mix(look.grey[face], orange, rise)), strength: 0.35 + 0.65 * rise, glow: none, beam: none };
-}
-
-/** Where everything is at one moment of the loop, and in which colour. Times are in seconds. */
-function build(played, look, show) {
-  if (show.falls) return falling(played, look, show);
-  const { start, lift, alone } = show;
-  const time = (played + start) % BUILD;
-  const blocks = Array.from({ length: 8 }, (_, index) => {
-    if (alone) return { y: 0, opacity: 1 };
-    const wait = index * 0.09;
-    return time < DROP ? drop(1 - (time - FLY - 0.63 + wait) / 0.5) : drop((time - DROP - wait) / 0.5);
-  });
-  const down =
-    time < OFF
-      ? floating(time)
-      : frames([[OFF, 0], [OFF + 0.45, 0, curve(0.55, 0, 0.9, 0.7)], [OFF + 0.8, lift, easeOut], [OFF + 0.9, lift - 1.5, easeIn], [OFF + 1, lift], [DROP + 1.7, lift, curve(0.55, 0, 0.1, 1)], [DROP + 3.4, 0]], time);
-  const colours = look.block.map((orange, face) => {
-    const grey = look.grey[face];
-    const [hot, bright] = look.hot[face];
-    const [on, long] = [DROP + 1.35, 1.6];
-    return frames([[OFF, orange], [OFF + 0.21, mix(orange, grey, 0.65)], [OFF + 0.34, mix(orange, grey, 0.3)], [OFF + 0.75, grey], [on, grey, easeIn], [on + 0.38 * long, hot], [on + 0.52 * long, bright, easeOut], [on + long, orange]], time);
-  });
-  const [glow, beam] = [DROP + 1.35, DROP + 2];
-  return {
-    blocks,
-    down,
-    colours,
-    // the block of the logo in one colour can't turn grey, so it gets weaker
-    strength: frames([[OFF, 1], [OFF + 0.21, 0.55], [OFF + 0.34, 0.8], [OFF + 0.75, 0.35], [glow, 0.35, easeIn], [glow + 0.8, 1]], time),
-    glow: { opacity: frames([[glow, 0], [glow + 0.96, 0.65], [glow + 2.4, 0]], time), scale: frames([[glow, 0.5], [glow + 0.96, 1.1]], time) },
-    beam: {
-      opacity: time < beam ? 0 : frames([[beam, 0.6, curve(0.2, 0.6, 0.3, 1)], [beam + 0.49, 0.55], [beam + 1.4, 0]], time),
-      x: frames([[beam + 0.49, 1], [beam + 1.4, 0.6]], time),
-      y: frames([[beam, 0.001, curve(0.2, 0.6, 0.3, 1)], [beam + 0.49, 0.85]], time),
-    },
-  };
-}
 const corners = [0, 1].flatMap((z) => [[0, 0, z], [1, 0, z], [0, 1, z], [1, 1, z]]).map(([x, y, z]) => facePaths((x - y) * DX, (x + y) * 20 - z * 40));
 const lightDefs =
   '<defs><radialGradient id="glow"><stop stop-color="#ffa64d"/><stop offset=".45" stop-color="#f57900" stop-opacity=".45"/><stop offset="1" stop-color="#f57900" stop-opacity="0"/></radialGradient>' +
@@ -322,27 +359,35 @@ const blur = (content, s, id = 'blur') => `<defs><filter id="${id}" x="-30%" y="
 
 /** The styles that SteamGridDB knows: alternate, blurred, no logo and minimal. Its "white logo" is the one colour. */
 const STYLES = ['normal', 'blurred', 'nologo', 'minimal'];
+/** For pictures with the name: also in 3D letters. */
+const LETTERS = ['normal', '3d'];
 
 /** A Steam cover. "land" is the ground, "logo" the cube on it and "fadeAt" where the ground runs out below the name. */
-function capsule(look, style, { w, h, land, logo, text, gap, fadeAt, block, minimal }) {
+async function capsule(look, style, { w, h, land, logo, text, space, gap, fadeAt, block, minimal }) {
   if (style === 'minimal') return { w, h, page: true, back: '', x: w / 2, y: h / 2 + 5 * minimal, k: minimal, ...cube(look, look.ink) };
   if (style === 'nologo') {
     const back = ground(look, { w, h, s: block.s, fx: w / 2, fy: block.y, reach: Math.max(w, h) * 0.75, hole: true });
     return { w, h, page: true, back, x: w / 2, ...aboveHole(look, block.y, block.s) };
   }
   const blocks = ground(look, { w, h, dim: 0.45, ...land });
-  const back = (style === 'blurred' ? blur(blocks, land.s * 0.17) : blocks) + fade(look, ...fadeAt) + twoLines({ ...text, ink: look.ink }, gap);
+  const back = (style === 'blurred' ? blur(blocks, land.s * 0.17) : blocks) + fade(look, ...fadeAt) + (await nameOr(look, () => twoLines({ ...text, ink: look.ink }, gap), space, text.centred ? 0.5 : 0));
   return { w, h, page: true, back, ...logo, ...cube(look, look.ink) };
 }
 
 /** What chats show next to a link to the website. */
 async function linkPreview(look, lang) {
-  let back = `<path fill="${look.accent}" d="M0 616h1200v14H0z"/>`;
-  back += await write('Kobyte', { x: 80, y: 190, size: 104, fill: look.ink });
-  back += await write('Launcher', { x: 80, y: 304, size: 104, fill: look.ink });
-  for (const [index, line] of TAGLINES[lang].entries()) back += await write(line, { x: 80, y: 384 + index * 53, size: 38, font: 'Open Sans', fill: look.soft });
-  back += await write('kobyte.master3307.org', { x: 80, y: 514, size: 30, font: 'Open Sans', fill: look.link });
+  let back = flat(look, look.accent, 'M0 616h1200v14H0z');
+  const name = async () => (await write('Kobyte', { x: 80, y: 190, size: 104, fill: look.ink })) + (await write('Launcher', { x: 80, y: 304, size: 104, fill: look.ink }));
+  back += await nameOr(look, name, [80, 100, 610, 205]);
+  for (const [index, line] of TAGLINES[lang].entries()) back += await write(line, { x: 80, y: 384 + index * 53, size: 38, font: 'Open Sans', fill: look.soft, paint: 'soft' });
+  back += await write('kobyte.master3307.org', { x: 80, y: 514, size: 30, font: 'Open Sans', fill: look.link, paint: 'link' });
   return { w: 1200, h: 630, page: true, back, x: 930, y: 308, k: 2.06, ...cube(look, look.ink) };
+}
+
+/** A dot in a corner of the banner. */
+function screw(look, x, y) {
+  note('screw', 'accent', 6, [[Array.from({ length: 16 }, (_, index) => [Math.cos, Math.sin].map((way, axis) => round([x, y][axis] + 10.5 * way((index * Math.PI) / 8))))]]);
+  return `<circle cx="${x}" cy="${y}" r="10.5" fill="${look.accent}"/>`;
 }
 
 const ITEMS = {
@@ -351,31 +396,77 @@ const ITEMS = {
   icon: { still: 1024, moving: 256, icon: true, draw: (look) => ({ left: -84, top: -84, w: 168, h: 168, back: '', x: 0, y: 0, k: 1, ...cube(look) }) },
   // only as an animation, with room for the blocks above and below
   loading: { moving: 512, motions: ['fall'], draw: (look) => ({ left: -125, top: -125, w: 250, h: 250, back: '', x: 0, y: 0, k: 1, ...cube(look) }) },
-  logo: { still: 1944, moving: 972, draw: (look) => ({ left: -1, top: -1, w: 972, h: 162, room: [-1, -74, 972, 236], back: words(0, 14, { x: 169.97, y: 114.65, size: 1.35, ink: textInk(look) }), x: 69.3, y: 80, k: 1, ...cube(look) }) },
-  'logo-stacked': { still: 1500, moving: 750, draw: (look) => ({ w: 1500, h: 480, room: [0, -212, 1500, 692], back: twoLines({ x: 470, y: 225, size: 3.1, ink: textInk(look) }, 205), x: 215, y: 240, k: 2.9, ...cube(look) }) },
+  // shortcut: with 3D letters, only the logos move, because every moving set adds some 50 MB to the repository
+  title: {
+    still: 2400,
+    moving: 1200,
+    letters: ['3d'],
+    moves: true,
+    draw(look) {
+      const { svg: back, k, cube: [x, y] } = fit(lines3d(look, 'K*BYTE'), TITLE, [30, 30, 1140, 340], 0.5, false);
+      return { w: 1200, h: 400, room: [0, -130, 1200, 530], back, x, y, k: (k * CUBE.edge * Math.sqrt(2 / 3)) / 40, ...cube(look) };
+    },
+  },
+  // only the words, like at the top of the website
+  'title-text': {
+    still: 2400,
+    motions: [],
+    letters: ['3d'],
+    draw(look) {
+      const { shapes, x, y, w, h } = drawLetters(lines3d(look));
+      if (scene) noteLines(lines3d(look), TITLE, [0, 0], 1, false);
+      return { left: x - 5, top: y - 5, w: w + 10, h: h + 10, back: shapes, x: 0, y: 0, k: 1, still: '', moves: '' };
+    },
+  },
+  logo: {
+    still: 1944,
+    moving: 972,
+    letters: LETTERS,
+    moves: true,
+    draw(look) {
+      const [first, second] = lines3d(look);
+      const in3d = () => fit([{ ...first, text: 'KOBYTE LAUNCHER', second }], [TITLE[0]], [172, 10, 796, 140]).svg;
+      return { left: -1, top: -1, w: 972, h: 162, room: [-1, -74, 972, 236], back: look.is3d ? in3d() : words(0, 14, { x: 169.97, y: 114.65, size: 1.35, ink: textInk(look) }), x: 69.3, y: 80, k: 1, ...cube(look) };
+    },
+  },
+  // for small places, like the top of a page
+  'logo-short': {
+    still: 1200,
+    moving: 600,
+    letters: LETTERS,
+    moves: true,
+    draw(look) {
+      const [w, back] = look.is3d ? [600, fit([lines3d(look)[0]], [TITLE[0]], [164, 30, 434, 104]).svg] : [500, words(0, 6, { x: 169.97, y: 114.65, size: 1.35, ink: textInk(look) })];
+      return { left: -1, top: -1, w, h: 162, room: [-1, -74, w, 236], back, x: 69.3, y: 80, k: 1, ...cube(look) };
+    },
+  },
+  'logo-stacked': { still: 1500, moving: 750, letters: LETTERS, moves: true, draw: async (look) => ({ w: 1500, h: 480, room: [0, -212, 1500, 692], back: await nameOr(look, () => twoLines({ x: 470, y: 225, size: 3.1, ink: textInk(look) }, 205), [470, 60, 1010, 360]), x: 215, y: 240, k: 2.9, ...cube(look) }) },
   card: {
     still: 1280,
     moving: 1280,
-    draw: (look) => ({
+    letters: LETTERS,
+    draw: async (look) => ({
       w: 1280, h: 640, page: true, x: 302, y: 320, k: 1.9, ...cube(look, look.ink),
-      back: `<path fill="${look.accent}" fill-rule="evenodd" d="M0 0h1280v640H0zM41 41v558h1198V41z"/>${[[69, 66], [1211, 66], [71, 571], [1212, 571]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10.5" fill="${look.accent}"/>`).join('')}${twoLines({ x: 493, y: 302, size: 1.93, ink: look.ink }, 135)}`,
+      back: flat(look, look.accent, 'M0 0h1280v640H0zM41 41v558h1198V41z') + [[69, 66], [1211, 66], [71, 571], [1212, 571]].map(([x, y]) => screw(look, x, y)).join('') + (await nameOr(look, () => twoLines({ x: 493, y: 302, size: 1.93, ink: look.ink }, 135), [493, 180, 690, 280])),
     }),
   },
   splash: {
     still: 1152,
     moving: 576,
-    draw: async (look) => ({ w: 576, h: 192, page: look.panel, x: 121, y: 102, k: 0.66, ...cube(look, look.ink), back: `<path fill="${look.accent}" d="M0 188h576v4H0z"/>` + (await write(NAME, { x: 206, y: 112, size: 51, fill: look.ink })) }),
+    letters: LETTERS,
+    draw: async (look) => ({ w: 576, h: 192, page: look.panel, x: 121, y: 102, k: 0.66, ...cube(look, look.ink), back: flat(look, look.accent, 'M0 188h576v4H0z') + (await nameOr(look, () => write(NAME, { x: 206, y: 112, size: 51, fill: look.ink }), [206, 40, 340, 112])) }),
   },
   installer: {
     still: 656,
     moving: 328,
-    draw: async (look) => ({ w: 328, h: 604, page: look.panel, x: 164, y: 273, k: 1.18, ...cube(look, look.ink), back: `<path fill="${look.accent}" d="M0 589h328v15H0z"/>` + (await write(NAME, { x: 164, y: 445, size: 39, fill: look.ink, centred: true })) }),
+    letters: LETTERS,
+    draw: async (look) => ({ w: 328, h: 604, page: look.panel, x: 164, y: 273, k: 1.18, ...cube(look, look.ink), back: flat(look, look.accent, 'M0 589h328v15H0z') + (await nameOr(look, () => write(NAME, { x: 164, y: 445, size: 39, fill: look.ink, centred: true }), [24, 395, 280, 90], 0.5)) }),
   },
-  preview: { still: 1200, moving: 800, draw: (look) => linkPreview(look, 'en') },
-  'preview-de': { still: 1200, moving: 800, draw: (look) => linkPreview(look, 'de') },
-  grid: { still: 600, moving: 600, styles: STYLES, draw: (look, style) => capsule(look, style, { w: 600, h: 900, land: { s: 62, fx: 300, fy: 700, reach: 520, top: 470 }, logo: { x: 300, y: 260, k: 2.06 }, text: { x: 300, y: 560, size: 1.48, centred: true }, gap: 104, fadeAt: [380, 330], block: { s: 92, y: 520 }, minimal: 2.5 }) },
-  square: { still: 1024, moving: 512, styles: STYLES, draw: (look, style) => capsule(look, style, { w: 1024, h: 1024, land: { s: 90, fx: 512, fy: 860, reach: 800, top: 560 }, logo: { x: 512, y: 300, k: 2.69 }, text: { x: 512, y: 715, size: 2.55, centred: true }, gap: 165, fadeAt: [460, 360], block: { s: 130, y: 590 }, minimal: 4.2 }) },
-  'grid-wide': { still: 920, moving: 920, styles: STYLES, draw: (look, style) => capsule(look, style, { w: 920, h: 430, land: { s: 62, fx: 460, fy: 330, reach: 620, top: 150 }, logo: { x: 225, y: 215, k: 1.81 }, text: { x: 400, y: 200, size: 1.42 }, gap: 100, fadeAt: [60, 300], block: { s: 70, y: 262 }, minimal: 1.9 }) },
+  preview: { still: 1200, moving: 800, letters: LETTERS, draw: (look) => linkPreview(look, 'en') },
+  'preview-de': { still: 1200, moving: 800, letters: LETTERS, draw: (look) => linkPreview(look, 'de') },
+  grid: { still: 600, moving: 600, styles: STYLES, letters: LETTERS, draw: (look, style) => capsule(look, style, { w: 600, h: 900, land: { s: 62, fx: 300, fy: 700, reach: 520, top: 470 }, logo: { x: 300, y: 260, k: 2.06 }, text: { x: 300, y: 560, size: 1.48, centred: true }, space: [50, 470, 500, 200], gap: 104, fadeAt: [380, 330], block: { s: 92, y: 520 }, minimal: 2.5 }) },
+  square: { still: 1024, moving: 512, styles: STYLES, letters: LETTERS, draw: (look, style) => capsule(look, style, { w: 1024, h: 1024, land: { s: 90, fx: 512, fy: 860, reach: 800, top: 560 }, logo: { x: 512, y: 300, k: 2.69 }, text: { x: 512, y: 715, size: 2.55, centred: true }, space: [100, 580, 824, 310], gap: 165, fadeAt: [460, 360], block: { s: 130, y: 590 }, minimal: 4.2 }) },
+  'grid-wide': { still: 920, moving: 920, styles: STYLES, letters: LETTERS, draw: (look, style) => capsule(look, style, { w: 920, h: 430, land: { s: 62, fx: 460, fy: 330, reach: 620, top: 150 }, logo: { x: 225, y: 215, k: 1.81 }, text: { x: 400, y: 200, size: 1.42 }, space: [400, 120, 480, 190], gap: 100, fadeAt: [60, 300], block: { s: 70, y: 262 }, minimal: 1.9 }) },
   // Steam and SteamGridDB lay the logo over it, so it never has one
   hero: {
     still: 3840,
@@ -416,7 +507,7 @@ async function each(list, work) {
 const pageColour = ({ page }, look) => (page === true ? look.page : page);
 
 /** Only the part that moves is saved again for each frame, which keeps the files small. */
-async function moving(name, picture, look, motion, width, still) {
+async function moving(name, picture, look, motion, width, still, gif = true) {
   const isBuild = motion !== 'float';
   const view = (isBuild && picture.room) || [picture.left ?? 0, picture.top ?? 0, picture.w, picture.h];
   const scale = width / view[2];
@@ -471,7 +562,7 @@ async function moving(name, picture, look, motion, width, still) {
   await run('cwebp', '-quiet', '-lossless', '-m', 6, first, '-o', frame(0, 'webp'));
   await run('webpmux', ...list.flatMap(({ long: ms }, index) => ['-frame', frame(index, 'webp'), `+${ms}+${index ? `${x0}+${y0}` : '0+0'}+0${onTop ? '+b' : '-b'}`]), '-loop', 0, '-bgcolor', '0,0,0,0', '-o', `${name}.webp`);
 
-  if (!still.page) {
+  if (!still.page && gif) {
     const gifs = mkdtempSync(join(temporary, 'gif-'));
     const step = isBuild ? 40 : 80;
     await each(Array.from({ length: Math.ceil(total / step) }), async (_, index) => {
@@ -485,7 +576,7 @@ async function moving(name, picture, look, motion, width, still) {
     rmSync(gifs, { recursive: true });
   }
   rmSync(folder, { recursive: true });
-  return { width, height, types: ['svg', 'webp', ...(still.page ? [] : ['gif'])] };
+  return { width, height, types: ['svg', 'webp', ...(still.page || !gif ? [] : ['gif'])] };
 }
 
 /** The container of macOS icons: a name, the size and a PNG for each. */
@@ -503,24 +594,44 @@ function icns(pictures) {
 }
 
 mkdirSync(out, { recursive: true });
-const only = process.argv.slice(2);
+const only3d = process.argv.includes('3d');
+const onlyScenes = process.argv.includes('scenes');
+const only = process.argv.slice(2).filter((name) => !['3d', 'scenes', 'surface'].includes(name));
 const listFile = join(root, 'website/src/brand.json');
-const before = only.length && existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : [];
+const before = (only.length || only3d || onlyScenes) && existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : [];
 const listed = [];
-for (const [item, { still, moving: small, styles = ['normal'], motions = ['float', 'build'], icon, draw }] of Object.entries(ITEMS)) {
-  if (only.length && !only.includes(item)) {
+const scenes = [];
+for (const [item, { still, moving: small, styles = ['normal'], motions = ['float', 'build'], letters = ['normal'], moves, icon, draw }] of Object.entries(ITEMS)) {
+  // pictures without the name look the same with both letters
+  const kinds = styles.flatMap((style) => letters.filter((kind) => kind === 'normal' || ['normal', 'blurred'].includes(style)).map((kind) => [style, kind]));
+  // blurred is the same in 3D, but drawn with a blur
+  for (const [style, kind] of kinds.filter(([name]) => name !== 'blurred')) {
+    scene = { item, style, letters: kind, parts: [] };
+    const { left = 0, top = 0, w, h, x, y, k, page, still: hasCube, moves: hasBlock, hole } = await draw({ ...inOrange(LOOKS.dark), is3d: kind === '3d' }, style);
+    const { parts, ground: land, eye } = scene;
+    scene = undefined;
+    scenes.push({
+      item, style, letters: kind, left: round(left), top: round(top), w: round(w), h: round(h), page: page === true ? 'page' : page ? 'panel' : '', parts,
+      ...((hasCube || hasBlock) && { cube: { x: round(x), y: round(y), k: round(k, 4), alone: Boolean(hole) } }), ...(land && { ground: land }), ...(eye && { eye }),
+    });
+  }
+  if (onlyScenes || (only.length && !only.includes(item))) {
     listed.push(...before.filter((entry) => entry.item === item));
     continue;
   }
-  for (const style of styles)
+  for (const [style, kind] of kinds) {
+    if (only3d && kind === 'normal') {
+      listed.push(...before.filter((entry) => entry.item === item && entry.style === style && entry.letters === kind));
+      continue;
+    }
     for (const [lookName, colour] of Object.keys(LOOKS).flatMap((name) => [[name, 'orange'], [name, 'plain']])) {
-      const look = (colour === 'plain' ? inOneColour : inOrange)(LOOKS[lookName]);
+      const look = { ...(colour === 'plain' ? inOneColour : inOrange)(LOOKS[lookName]), is3d: kind === '3d' };
       const picture = await draw(look, style);
       // the ring is a bit bigger than the cube
       if (picture.symbol) picture.k *= 80 / 84;
-      const base = [item, ...(style === 'normal' ? [] : [style]), ...(colour === 'plain' ? [colour] : []), lookName].join('-');
+      const base = [item, ...(style === 'normal' ? [] : [style]), ...(kind === '3d' && letters.length > 1 ? [kind] : []), ...(colour === 'plain' ? [colour] : []), lookName].join('-');
       const add = (motion, name, { width, height, types }) =>
-        listed.push({ item, style, look: lookName, colour, motion, name, width, height, files: Object.fromEntries(types.map((type) => [type, statSync(join(out, `${name}.${type}`)).size])) });
+        listed.push({ item, style, letters: kind, look: lookName, colour, motion, name, width, height, files: Object.fromEntries(types.map((type) => [type, statSync(join(out, `${name}.${type}`)).size])) });
       const view = [picture.left ?? 0, picture.top ?? 0, picture.w, picture.h];
       const page = picture.page ? `<rect width="${picture.w}" height="${picture.h}" fill="${pageColour(picture, look)}"/>` : '';
       const file = join(out, base);
@@ -541,10 +652,44 @@ for (const [item, { still, moving: small, styles = ['normal'], motions = ['float
         }
         add('still', base, { width: still, height: Math.round((still * picture.h) / picture.w), types });
       }
-      for (const motion of motions) add(motion, `${base}-${motion}`, await moving(`${file}-${motion}`, picture, look, motion, small, picture));
+      if (kind === 'normal' || moves) for (const motion of motions) add(motion, `${base}-${motion}`, await moving(`${file}-${motion}`, picture, look, motion, small, picture, kind === 'normal'));
       console.log(base);
     }
+  }
 }
+// the title at the top of the website, whose colours change with the page
+const dark = (share) => `color-mix(in srgb, var(--accent-dark) ${share}%, #000000)`;
+// the depth of the first line has a bit of the cubes' colour, but always stands out from the page, also with own dark colours
+const depth = (side, share) => `color-mix(in srgb, var(--block-${side}) 40%, color-mix(in srgb, var(--ink) ${share}%, var(--page)))`;
+const { shapes, pieces, x, y, w, h } = drawLetters([
+  { text: 'KOBYTE', front: ['var(--ink)', 'var(--ink)'], sides: { up: depth('top', 48), left: depth('left', 42), right: depth('right', 24), down: depth('left', 34) } },
+  { text: 'LAUNCHER', front: ['var(--accent-light)', 'var(--accent)'], sides: { up: 'var(--accent-dark)', left: dark(88), right: dark(55), down: dark(73) } },
+]);
+// the same in blocks, which fly in and become the title (Home.css): from left to right and from the bottom up, but not too tidy
+const colours = [];
+const blocks = pieces().map(({ line: row, text, at, up, sides, front }, index) => {
+  const random = (index * 0.618) % 1;
+  const start = row * 0.2 + at * 0.26 + up * 0.035 + random * 0.12;
+  const paths = Object.values(Object.groupBy(sides, ({ colour }) => colour)).map((same) => {
+    if (!colours.includes(same[0].colour)) colours.push(same[0].colour);
+    return `<path class="s${colours.indexOf(same[0].colour)}" d="${same.map(({ path }) => path).join('')}"/>`;
+  });
+  return `<g style="--at:${start.toFixed(2)}s;--x:${Math.round((at - 0.5) * 70 + (random - 0.5) * 50)}px">${paths.join('')}<path fill="${row ? `url(#front-${text})` : 'var(--ink)'}" fill-rule="evenodd" d="${front}"/></g>`;
+}).join('');
+const styles = `<style>${colours.map((colour, index) => `.title-blocks .s${index}{fill:${colour};stroke:${colour};stroke-width:.25;stroke-linejoin:round}`).join('')}</style>`;
+writeFileSync(join(root, 'website/src/title.json'), `${JSON.stringify({ viewBox: [x - 1, y - 1, w + 2, h + 2].map((value) => round(value)).join(' '), shapes, blocks: styles + blocks }, null, 1)}\n`);
+// the layers of the glowing surface, next to each other
+if (process.argv.includes('surface') || !(only.length || only3d || onlyScenes)) {
+  const layers = energy();
+  const pixels = Buffer.alloc(layers.length * SURFACE ** 2);
+  for (const [place, layer] of layers.entries()) for (const [index, value] of layer.entries()) pixels[(Math.floor(index / SURFACE) * layers.length + place) * SURFACE + (index % SURFACE)] = Math.round(value * 255);
+  const input = join(temporary, 'surface.pgm');
+  writeFileSync(input, Buffer.concat([Buffer.from(`P5 ${layers.length * SURFACE} ${SURFACE} 255\n`), pixels]));
+  await run('magick', input, `${input}.png`);
+  await run('cwebp', '-quiet', '-q', 92, '-m', 6, `${input}.png`, '-o', join(root, 'website/src/brand3d/surface.webp'));
+}
+// a line for each, so that changes can be seen
+writeFileSync(join(root, 'website/src/brand3d/scenes.json'), `[\n${scenes.map((each) => JSON.stringify(each)).join(',\n')}\n]\n`);
 writeFileSync(listFile, `${JSON.stringify(listed, null, 1)}\n`);
 const known = new Set(listed.flatMap(({ name, files: types }) => Object.keys(types).map((type) => `${name}.${type}`)));
 for (const file of readdirSync(out)) if (!known.has(file)) rmSync(join(out, file));

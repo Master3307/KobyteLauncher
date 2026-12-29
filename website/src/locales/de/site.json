@@ -73,6 +73,11 @@
     "intro": "Alle Logos, Icons und Banner von Kobyte Launcher zum Ansehen und Herunterladen.",
     "allowed": "Du darfst alles auf dieser Seite kostenlos und ohne zu fragen benutzen: in Videos, Beiträgen, Wikis, auf Modpack-Seiten, in Themes, auf SteamGridDB oder sonst wo. Du darfst auch Größe, Format und Farben ändern.",
     "notAllowed": "Bitte lass damit nichts so aussehen, als käme es von Kobyte Launcher, wenn das nicht stimmt.",
+    "view": "Ansicht",
+    "views": {
+      "2d": "2D",
+      "3d": "3D"
+    },
     "look": "Modus",
     "looks": {
       "dark": "Dunkel",
@@ -117,12 +122,29 @@
       "failed": "Das Bild konnte nicht erstellt werden. Bitte versuche es noch einmal.",
       "done": "Fertig"
     },
+    "lettering": "Schrift",
+    "letterings": {
+      "normal": "Normal",
+      "3d": "Kantig"
+    },
     "motion": "Bewegung",
     "motions": {
       "still": "Keine",
       "float": "Schwebend",
       "build": "Mit Aufbau"
     },
+    "surface": "Oberfläche",
+    "surfaces": {
+      "clean": "Schlicht",
+      "detailed": "Detailliert"
+    },
+    "shading": "Schattierung",
+    "shadings": {
+      "on": "An",
+      "off": "Aus"
+    },
+    "about3d": "Die Modelle drehen sich von selbst. Zieh an einem, um es von allen Seiten anzusehen, oder nimm die Pfeiltasten. Mit einem Doppelklick dreht es sich wieder allein. Die Dateien haben die Farben und alles andere, was du hier gewählt hast. Ohne Schattierung hat jedes Teil eine einzige Farbe, damit du dein eigenes Licht setzen kannst.",
+    "no3d": "3D funktioniert in diesem Browser nicht, weil es WebGL braucht.",
     "style": "Stil",
     "styles": {
       "normal": "Normal",
@@ -137,12 +159,16 @@
     "colours": "Farben",
     "formats": "Welche Datei du brauchst",
     "formatList": {
-      "svg": "Bleibt in jeder Größe scharf. Die bewegten laufen in jedem Browser.",
-      "png": "Funktioniert überall.",
+      "svg": "Bleibt in jeder Größe scharf. Die bewegten laufen in jedem Browser. Mit der Oberfläche „Detailliert“ gibt es bewegte Bilder nur als SVG.",
+      "png": "Funktioniert überall. In 3D zeigt es das Modell so, wie du es gedreht hast.",
       "webp": "Sieht aus wie PNG, ist aber kleiner. Die bewegten haben saubere Kanten und den ganzen Lichteffekt.",
       "gif": "Für Chats und ältere Programme. GIF kennt keine halb durchsichtigen Farben, deshalb fehlt bei „Mit Aufbau“ das Licht.",
       "ico": "Für Windows, mit allen Größen von 16 bis 256 Pixel in einer Datei.",
-      "icns": "Für macOS."
+      "icns": "Für macOS.",
+      "bbmodel": "Das Projekt für Blockbench, ein kostenloses 3D-Programm. Es braucht kein Plugin. Auch die Bewegungen sind darin.",
+      "glb": "Für Blender, Windows, Spiele-Engines und Websites. Eine Datei, in der auch die Farben und die Bewegungen sind.",
+      "obj": "Für die meisten anderen 3D-Programme. Die Farben stecken in den Ecken der Formen, Blender kann sie anzeigen. Es kann sich nicht bewegen und ist immer „Schlicht“.",
+      "stl": "Für 3D-Drucker, ohne Farben. Es liegt flach auf dem Rücken und ist höchstens 20 cm breit."
     },
     "allFiles": "Alle Dateien auf GitHub",
     "items": {
@@ -154,9 +180,21 @@
         "name": "Logo",
         "use": "Mit dem Namen in einer Zeile"
       },
+      "logo-short": {
+        "name": "Kurzes Logo",
+        "use": "Neben dem Würfel, für kleine Stellen wie den Kopf einer Seite"
+      },
       "logo-stacked": {
         "name": "Logo in zwei Zeilen",
         "use": "Mit dem Namen neben dem Würfel"
+      },
+      "title": {
+        "name": "Titel",
+        "use": "Mit dem Würfel als „O“, für Videos und große Überschriften"
+      },
+      "title-text": {
+        "name": "Titel ohne Würfel",
+        "use": "Nur die Wörter, wie auf der Startseite"
       },
       "icon": {
         "name": "Programm-Icon",
