@@ -676,8 +676,10 @@ const saveGlow = () => {
   try {
     sessionStorage.removeItem('glow');
     if (!canvases[0].dataset.drawn) return;
+    const pictures = canvases.map((canvas) => canvas.toDataURL('image/webp', 0.9));
     const height = parseFloat(getLogo()?.height ?? 0);
-    sessionStorage.setItem('glow', JSON.stringify({ look: canvases[0].dataset.drawn.split(',').slice(2).join(), height, pictures: canvases.map((canvas) => canvas.toDataURL('image/webp', 0.9)) }));
+    sessionStorage.setItem('glow', JSON.stringify({ look: canvases[0].dataset.drawn.split(',').slice(2).join(), height, pictures }));
+    return pictures;
   } catch {
     // no room for it, or storage is blocked
   }
@@ -713,7 +715,7 @@ const split = (element) => {
   return [{ element, delay: (Math.min(Math.max(top, 0) / innerHeight, 1)) * 350 + (left / innerWidth) * 150 }];
 };
 /** What is on the screen. */
-const getItems = () => [...document.querySelectorAll('body > :is(.site-header, main, .site-footer)')].flatMap(split);
+const getItems = (page = document) => [...page.querySelectorAll('body > :is(.site-header, main, .site-footer)')].flatMap(split);
 // for people who want less movement, everything only fades
 const [stands, below, above] = ['0 0', '0 2.5rem', '0 -2.5rem'].map((translate, index) => ({ opacity: index ? 0 : 1, translate: wantsStill.matches ? '0 0' : translate }));
 const fallEasing = 'cubic-bezier(0.5, 0, 0.9, 0.5)';
@@ -803,14 +805,75 @@ const slideChoice = (from, to) => {
     to.animate({ backgroundColor, boxShadow: [fill(0), fill(side)], color: [ink, onAccent] }, timing),
   ];
 };
+// A new version of the website should feel like one wipe: the page as it looked before the reload falls out, and the new one comes
+// in behind it. For that, a page that is left keeps a copy of itself with its styles, which only a reload with other styles shows.
+const saveLook = (pictures = []) => {
+  // My Kobyte has things of the user in it, so it isn't written down
+  if (document.getElementById('manager')) return;
+  try {
+    const copy = document.documentElement.cloneNode(true);
+    const [fields, twins] = [document, copy].map((page) => page.querySelectorAll('input'));
+    for (const [index, field] of fields.entries()) if (twins[index]) twins[index].toggleAttribute('checked', field.checked);
+    for (const part of copy.querySelectorAll('.look, .old-page, script, head > *')) part.remove();
+    // without scripts, a canvas stays empty
+    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url(${pictures[index]}) 0 0 / 100% 100%`;
+    const styles = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n').replaceAll('(scripting: none)', '(width < 0)').replaceAll('font-display: optional', 'font-display: block');
+    copy.querySelector('head').append(Object.assign(document.createElement('style'), { textContent: styles }));
+    sessionStorage.setItem('look', JSON.stringify({ path: location.pathname, version: getVersion(document), html: `<!doctype html>${copy.outerHTML}` }));
+  } catch {
+    // no room for it, or storage is blocked
+  }
+};
+/** Lays the old page over the new one if that looks different now. Gives its document, or nothing. */
+const showOldPage = async () => {
+  const saved = take('look');
+  if (!saved || saved.version === getVersion(document)) return null;
+  const { body } = document;
+  // until the old page is there, nothing is drawn, so the browser leaves on the screen what was there
+  body.style.opacity = 0;
+  const frame = Object.assign(document.createElement('iframe'), { className: 'old-page', inert: true, tabIndex: -1, srcdoc: saved.html });
+  frame.setAttribute('sandbox', 'allow-same-origin'); // no scripts
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;inset:0;z-index:2147483647;inline-size:100%;block-size:100%;border:0;pointer-events:none';
+  const load = new Promise((done) => frame.addEventListener('load', done)).then(() => Promise.allSettled([...frame.contentDocument.fonts].map((font) => font.load())));
+  document.documentElement.append(frame);
+  const isThere = await Promise.race([load, new Promise((done) => setTimeout(done, 450))]);
+  body.style.removeProperty('opacity');
+  const page = frame.contentDocument;
+  if (!isThere || !page?.body) return hideOldPage();
+  frame.contentWindow.scrollTo({ top: before?.scroll?.y ?? 0, behavior: 'instant' });
+  // everything had come to rest there
+  for (const animation of page.getAnimations()) if (animation.animationName && animation.timeline === page.timeline) Object.assign(animation, { currentTime: 10_000 }).pause();
+  return page;
+};
+/** Without it, the new page just comes in as always. */
+const hideOldPage = () => {
+  document.querySelector('.old-page')?.remove();
+  document.body.style.removeProperty('opacity');
+};
+/** Takes it away from top to bottom, right behind what falls out of it. */
+const wipe = async (page) => {
+  const frame = page.defaultView.frameElement;
+  if (!wantsStill.matches) {
+    for (const { element, delay } of getItems(page)) element.animate([{ ...stands, easing: fallEasing }, below], { duration: 270, delay, fill: 'both' });
+    Object.assign(frame.style, { maskImage: 'linear-gradient(168deg, transparent 38%, #000 62%)', maskSize: '100% 300%' });
+  }
+  const frames = wantsStill.matches ? { opacity: [1, 0] } : { maskPosition: ['0 100%', '0 0'] };
+  await frame.animate(frames, { duration: wantsStill.matches ? 300 : 620, delay: wantsStill.matches ? 0 : 120, fill: 'both' }).finished;
+  frame.remove();
+};
+
 /** How the page was when it was reloaded. Another reload before it is like that again must not write over it. */
 const before = cameBy === 'reload' ? (logoClick ?? window.navigation?.currentEntry?.getState()) : null;
 let isRestored = cameBy !== 'reload';
 let falling = [];
+/** The page as it looked before a new version of the website. */
+let oldPage = null;
+const isReady = new Promise((done) => whenThere(() => done(cameBy === 'reload' ? showOldPage().catch(hideOldPage) : null)));
 /** When the title is there again. The logo waits for that. */
 let titleDone = 0;
 /** If the title and the logo were only being built, that goes on. Otherwise the old title falls too, and is built again. */
-const isBuilding = before?.logo?.isBuilt === false;
+let isBuilding = before?.logo?.isBuilt === false;
 document.documentElement.toggleAttribute('data-old-title', cameBy === 'reload' && !isBuilding && !wantsStill.matches);
 const isTitle = ({ element }) => !wantsStill.matches && element.matches('.hero h1');
 const land = () => document.documentElement.removeAttribute('data-old-title');
@@ -819,12 +882,19 @@ whenThere(async () => {
   // the browser does it too, but too early for what My Kobyte loads
   if (before?.scroll) restoreScroll(before.scroll);
   else await new Promise(requestAnimationFrame); // the browser is back at the place it was scrolled to
-  const frames = [{ ...stands, easing: fallEasing }, { ...below, offset: 0.38, easing: 'steps(1)' }, { ...above, offset: 0.42, easing: comeEasing }, stands];
+  oldPage = await isReady;
+  if (oldPage) {
+    // the new page starts from the beginning
+    isBuilding = false;
+    document.documentElement.toggleAttribute('data-old-title', !wantsStill.matches);
+  }
+  const old = oldPage ? below : stands; // then the old page falls, and not this one
+  const frames = [{ ...old, easing: fallEasing }, { ...below, offset: 0.38, easing: 'steps(1)' }, { ...above, offset: 0.42, easing: comeEasing }, stands];
   const items = getItems();
-  falling = items.filter((item) => !isTitle(item)).map(({ element, delay }) => element.animate(frames, { duration: 700, delay }));
+  falling = items.filter((item) => !isTitle(item)).map(({ element, delay }) => element.animate(frames, { duration: 700, delay, fill: oldPage ? 'backwards' : 'none' }));
   const title = isBuilding ? undefined : items.find(isTitle);
   if (title) {
-    const fall = title.element.animate([{ ...stands, easing: fallEasing }, below], { duration: 270, delay: title.delay });
+    const fall = title.element.animate([{ ...old, easing: fallEasing }, below], { duration: 270, delay: title.delay, fill: 'backwards' });
     fall.finished.then(land, land);
     falling.push(fall);
     titleDone = performance.now() + title.delay + 270 - (before?.fallen ?? 0) + titleTime;
@@ -835,6 +905,7 @@ whenThere(async () => {
   // reloaded in the middle of it: it goes on
   if (before?.fallen) for (const animation of falling) animation.currentTime = before.fallen;
   isRestored = true;
+  if (oldPage) void wipe(oldPage);
 });
 if (cameBy === 'language') {
   const arrive = () => {
@@ -934,9 +1005,11 @@ const startAgain = (scene, model, after) => {
     root.style.setProperty('--logo-height', logo.height);
   }
   whenThere(async () => {
+    const old = await isReady;
     const scene = document.querySelector('.hero-scene');
-    void showGlow(logo?.height);
-    if (!logo || !scene) return delete root.dataset.reload;
+    if (!old) void showGlow(logo?.height);
+    // the old logo is on the old page
+    if (!logo || !scene || old) return delete root.dataset.reload;
     const animations = scene.getAnimations({ subtree: true });
     if (logo.time) for (const animation of getBuilding()) animation.currentTime = logo.time;
     if (!logo.isBuilt) return;
@@ -952,7 +1025,7 @@ const startAgain = (scene, model, after) => {
 
   addEventListener('pagehide', () => {
     if (!isRestored) return;
-    saveGlow();
+    saveLook(saveGlow());
     const fallen = falling.find(({ playState }) => playState === 'running')?.currentTime ?? 0;
     window.navigation?.updateCurrentEntry({ state: { ...navigation.currentEntry.getState(), logo: getLogo(), scroll: getScroll(), fallen } });
   });
