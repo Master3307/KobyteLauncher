@@ -255,6 +255,30 @@ const endTurn = (layer) => {
   });
 })();
 
+// The cube of the home page glows (src/homeGlow.ts), unless somebody wants it clean, which they say in My Kobyte.
+const showSurface = (saved) => {
+  if (saved === 'clean') document.documentElement.dataset.surface = saved;
+  else delete document.documentElement.dataset.surface;
+};
+(() => {
+  try {
+    showSurface(localStorage.getItem('surface'));
+  } catch {
+    // Storage is blocked: the choice then lasts until the page is left.
+  }
+  addEventListener('surface', ({ detail }) => {
+    try {
+      localStorage.setItem('surface', detail);
+    } catch {
+      // see above
+    }
+    showSurface(detail);
+  });
+  addEventListener('storage', ({ key, newValue }) => {
+    if (key === 'surface' || key === null) showSurface(newValue);
+  });
+})();
+
 // The tabs. The orange bar stretches to the new tab and closes around it, and the grey below it runs out of the old tab and
 // into the new one. Another click on the way sends the bar elsewhere from where it is. A grey bar does the same for the tab
 // the mouse is on: it comes out from under the orange one and goes back there. Used by the navigation below.
@@ -425,7 +449,7 @@ const getVersion = (page) => [...page.querySelectorAll('link[rel=stylesheet], sc
 const showPage = (page) => {
   document.documentElement.dataset.moved = ''; // the bar of the translation doesn't fill again (TranslationNote.css)
   // its movement stopped when its page was left
-  page.main.querySelector('.hero-scene.leaving')?.replaceWith(untouched);
+  page.main.querySelector('.hero-scene.leaving')?.replaceWith(untouched.cloneNode(true));
   document.querySelector('main').replaceWith(page.main);
   document.querySelector('.site-footer').replaceWith(page.footer);
   document.title = page.title;
@@ -590,14 +614,20 @@ const addScrollbar = () => {
 };
 whenThere(addScrollbar);
 
+/** How long the title of the home page takes, and the logo after it (BlockShow.css). */
+const titleTime = 1400;
+const logoTime = 2230;
+/** What the title and the logo of the home page do. */
+const getBuilding = () => [...document.querySelectorAll('.hero h1, .hero-scene')].flatMap((part) => part.getAnimations({ subtree: true })).filter(({ animationName }) => animationName);
 /** How the logo stands. */
 const getLogo = () => {
   const block = document.querySelector('.hero-scene:not(.leaving) .block-last');
   const animation = block?.getAnimations().find(({ animationName }) => /^(float|fall)-block$/.test(animationName));
   if (!animation) return null;
-  const time = Number(animation.currentTime);
   const isFalling = animation.animationName === 'fall-block';
-  const isBuilt = isFalling || time > 1480 || block.closest('.waking') !== null;
+  // as if it had started together with the title
+  const time = Math.max(0, Number(animation.currentTime) - animation.effect.getTiming().delay + titleTime + logoTime);
+  const isBuilt = isFalling || time > titleTime + logoTime || block.closest('.waking') !== null;
   // on a page in another language it just stands there
   const now = isFalling || block.closest('.waking') ? 10_000 : time;
   return { isBuilt, now, time: isFalling || !isBuilt ? time : 0, height: getComputedStyle(block).translate.split(' ')[1] ?? '0px' };
@@ -620,6 +650,56 @@ const arrival = take('language');
 const logoClick = take('logo');
 const cameBy = arrival ? 'language' : logoClick || performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'reload' : null;
 document.documentElement.toggleAttribute('data-arriving', cameBy === 'language');
+// The glowing surface of the home page is drawn a moment after the page is there (src/homeGlow.ts). Until then, a picture shows how
+// it was before the reload.
+const glow = (() => {
+  if (!cameBy) return null;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('glow'));
+    if (!saved) return null;
+    const pictures = saved.pictures.map((source) => Object.assign(new Image(), { src: source }));
+    return { ...saved, pictures, isLoaded: Promise.all(pictures.map((picture) => picture.decode())) };
+  } catch {
+    return null; // storage is blocked
+  }
+})();
+const getGlow = () => ['.hero h1 canvas', '.hero-scene canvas'].map((name) => document.querySelector(name));
+/** The colours it is drawn in now, as src/homeGlow.ts notes them after the size. */
+const getGlowLook = () => {
+  const svg = document.querySelector('.hero h1 svg');
+  return [getComputedStyle(svg.querySelector('[fill-rule]')).fill, ...[...svg.querySelectorAll('stop')].map((stop) => getComputedStyle(stop).stopColor)].join();
+};
+const saveGlow = () => {
+  const canvases = getGlow();
+  // on other pages it stays, because our logo there leads back
+  if (!canvases[0]) return;
+  try {
+    sessionStorage.removeItem('glow');
+    if (!canvases[0].dataset.drawn) return;
+    const height = parseFloat(getLogo()?.height ?? 0);
+    sessionStorage.setItem('glow', JSON.stringify({ look: canvases[0].dataset.drawn.split(',').slice(2).join(), height, pictures: canvases.map((canvas) => canvas.toDataURL('image/webp', 0.9)) }));
+  } catch {
+    // no room for it, or storage is blocked
+  }
+};
+/** Draws it as it was, with the block at this height. */
+const showGlow = async (height = '0px') => {
+  const canvases = getGlow();
+  if (!glow || !canvases[0] || document.documentElement.dataset.surface === 'clean') return;
+  await glow.isLoaded.catch(() => {});
+  if (glow.look !== getGlowLook()) return;
+  for (const [index, canvas] of canvases.entries()) {
+    const picture = glow.pictures[index];
+    // it was faster
+    if (!picture.naturalWidth || canvas.dataset.drawn || canvas.dataset.reached > 0) continue;
+    Object.assign(canvas, { width: picture.naturalWidth, height: picture.naturalHeight });
+    const scale = index ? picture.naturalHeight / 194 : 0; // the logo is 194 units high
+    canvas.getContext('2d').drawImage(picture, 0, (parseFloat(height) - glow.height) * scale);
+    canvas.style.setProperty('--scale', canvas.clientHeight / 194);
+    if (index) canvas.dataset.old = '';
+    else canvas.dataset.drawn = `0,0,${glow.look}`; // drawn again as soon as that is possible
+  }
+};
 /** A part of the page in pieces, and when the turn of each is. Boxes that are large come piece by piece. */
 const split = (element) => {
   // hidden, this note has no height, only the small link in it
@@ -727,6 +807,13 @@ const slideChoice = (from, to) => {
 const before = cameBy === 'reload' ? (logoClick ?? window.navigation?.currentEntry?.getState()) : null;
 let isRestored = cameBy !== 'reload';
 let falling = [];
+/** When the title is there again. The logo waits for that. */
+let titleDone = 0;
+/** If the title and the logo were only being built, that goes on. Otherwise the old title falls too, and is built again. */
+const isBuilding = before?.logo?.isBuilt === false;
+document.documentElement.toggleAttribute('data-old-title', cameBy === 'reload' && !isBuilding && !wantsStill.matches);
+const isTitle = ({ element }) => !wantsStill.matches && element.matches('.hero h1');
+const land = () => document.documentElement.removeAttribute('data-old-title');
 whenThere(async () => {
   if (cameBy !== 'reload') return;
   // the browser does it too, but too early for what My Kobyte loads
@@ -734,7 +821,16 @@ whenThere(async () => {
   else await new Promise(requestAnimationFrame); // the browser is back at the place it was scrolled to
   const frames = [{ ...stands, easing: fallEasing }, { ...below, offset: 0.38, easing: 'steps(1)' }, { ...above, offset: 0.42, easing: comeEasing }, stands];
   const items = getItems();
-  falling = items.map(({ element, delay }) => element.animate(frames, { duration: 700, delay }));
+  falling = items.filter((item) => !isTitle(item)).map(({ element, delay }) => element.animate(frames, { duration: 700, delay }));
+  const title = isBuilding ? undefined : items.find(isTitle);
+  if (title) {
+    const fall = title.element.animate([{ ...stands, easing: fallEasing }, below], { duration: 270, delay: title.delay });
+    fall.finished.then(land, land);
+    falling.push(fall);
+    titleDone = performance.now() + title.delay + 270 - (before?.fallen ?? 0) + titleTime;
+    document.querySelector('.hero-scene').style.setProperty('--after', `${titleDone - performance.now()}ms`);
+  }
+  else land();
   takeAlong(items.map(({ element }) => element), performance.now() + 700 * 0.42 - (before?.fallen ?? 0), 1, 700 * 0.58);
   // reloaded in the middle of it: it goes on
   if (before?.fallen) for (const animation of falling) animation.currentTime = before.fallen;
@@ -749,7 +845,8 @@ if (cameBy === 'language') {
     takeAlong(items.map(({ element }) => element), performance.now(), 0.2, 220);
     // the logo goes on where it was
     const { logo } = arrival;
-    if (logo) for (const animation of document.querySelector('.hero-scene')?.getAnimations({ subtree: true }) ?? []) animation.currentTime = logo.now;
+    if (logo) for (const animation of getBuilding()) animation.currentTime = logo.now;
+    showGlow(logo.height);
     // and the choice of the language stays open, with the orange bar
     const button = document.querySelector('.languages > .dropdown-button');
     button.click();
@@ -819,6 +916,14 @@ document.addEventListener('click', async (event) => {
   else stand(); // another click was faster
 });
 
+/** Puts a copy of the logo in its place, whose animations start from the beginning, `after` some milliseconds. */
+const startAgain = (scene, model, after) => {
+  const copy = model.cloneNode(true);
+  copy.style.setProperty('--after', `${after}ms`);
+  for (const name of ['old', 'reached', 'grey']) delete copy.querySelector('canvas').dataset[name];
+  scene.replaceWith(copy);
+};
+
 // Reloading the home page goes on like the launcher's loading animation: the logo that stood there falls through the ground
 // before it is built up again. If it was only being built, that just continues. The browser keeps how it stood.
 (() => {
@@ -830,9 +935,10 @@ document.addEventListener('click', async (event) => {
   }
   whenThere(async () => {
     const scene = document.querySelector('.hero-scene');
+    void showGlow(logo?.height);
     if (!logo || !scene) return delete root.dataset.reload;
     const animations = scene.getAnimations({ subtree: true });
-    if (logo.time) for (const animation of animations) animation.currentTime = logo.time;
+    if (logo.time) for (const animation of getBuilding()) animation.currentTime = logo.time;
     if (!logo.isBuilt) return;
     try {
       await Promise.all(animations.map((animation) => animation.finished));
@@ -841,11 +947,12 @@ document.addEventListener('click', async (event) => {
       // another page was opened
     }
     delete root.dataset.reload;
-    scene.replaceWith(scene.cloneNode(true)); // its animations start from the beginning
+    startAgain(scene, scene, Math.max(0, titleDone - performance.now()));
   });
 
   addEventListener('pagehide', () => {
     if (!isRestored) return;
+    saveGlow();
     const fallen = falling.find(({ playState }) => playState === 'running')?.currentTime ?? 0;
     window.navigation?.updateCurrentEntry({ state: { ...navigation.currentEntry.getState(), logo: getLogo(), scroll: getScroll(), fallen } });
   });
@@ -888,36 +995,38 @@ document.addEventListener('click', async (event) => {
   const blocks = scene.getAnimations({ subtree: true }).filter((animation) => /^(drop|fall)-block$/.test(animation.animationName));
   if (blocks.some((animation) => animation.effect.getComputedTiming().progress !== null)) return;
 
-  // Finished animations don't start again by themselves, but those of a copy do. The copy starts as everything looks now.
-  untouched ??= scene;
-  const copy = scene.cloneNode(true);
+  // The page changes as little as possible, or fast clicks would stutter: the classes start other animations, from how everything
+  // looks now. Only when all of it is over, a copy takes its place, whose animations run from the beginning.
+  untouched ??= scene.cloneNode(true);
   const leaving = !scene.classList.contains('leaving');
-  copy.className = `hero-scene ${leaving ? 'leaving' : 'waking'}`;
-  const parts = '.block-last polygon, .block-glow, .block-beam, .ground-wave path';
-  const copies = copy.querySelectorAll(parts);
-  for (const [index, part] of scene.querySelectorAll(parts).entries()) {
-    const { fill, opacity, transform } = getComputedStyle(part);
-    Object.assign(copies[index].style, { opacity, transform });
-    copies[index].style.setProperty('--now', fill);
-  }
+  const lit = Number(getComputedStyle(scene.querySelector('.block-energy')).getPropertyValue('--awake') || 1);
+  const looks = [];
+  for (const part of scene.querySelectorAll('.block-last polygon')) looks.push([part, '--now', getComputedStyle(part).fill]);
+  // the other lights only have to go out once
+  if (!scene.matches('.leaving, .waking'))
+    for (const part of scene.querySelectorAll('.block-glow, .block-shine, .block-beam, .block-spark, .ground-wave path')) {
+      const { opacity, transform } = getComputedStyle(part);
+      looks.push([part, '--shown', opacity], [part, 'transform', transform]);
+    }
 
   // A moving block doesn't stop dead: it slows down for 0.3 s first. 22px is the ground.
   const height = () => parseFloat(getComputedStyle(block).translate.split(' ')[1]) || 0;
   const now = height();
   const movement = block.getAnimations().find((animation) => /launch|float|sink|wake/.test(animation.animationName));
   if (movement) movement.currentTime -= 20;
-  copy.style.setProperty('--height', `${now}px`);
-  copy.style.setProperty('--coast', `${Math.min(22, now + ((now - height()) / 20) * 150)}px`);
+  looks.push([scene, '--lit', lit], [scene, '--wait', lit ? '0s' : '0.15s'], [scene, '--height', `${now}px`]);
+  looks.push([scene, '--coast', `${Math.min(22, now + ((now - height()) / 20) * 150)}px`]);
 
-  scene.replaceWith(copy);
+  for (const [part, name, value] of looks) part.style.setProperty(name, value);
+  scene.className = `hero-scene ${leaving ? 'leaving' : 'waking'}`;
   if (!leaving) return;
   try {
-    await Promise.all(copy.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    await Promise.all(scene.getAnimations({ subtree: true }).map((animation) => animation.finished));
   } catch {
     // switched back on
     return;
   }
-  setTimeout(() => copy.replaceWith(untouched), 1130);
+  setTimeout(() => startAgain(scene, untouched, 0), 1130);
 });
 
 // Nobody sees the logo float when it is scrolled away, so it doesn't cost anything then.

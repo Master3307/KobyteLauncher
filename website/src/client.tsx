@@ -37,6 +37,8 @@ const start = () => {
   const downloads = findPlace('download-count');
   if (downloads) import('./downloads').then(({ showDownloads }) => showDownloads(downloads));
 
+  if (document.querySelector('.hero-scene')) import('./homeGlow');
+
   if (document.querySelector('.brand-page')) import('./customBrand');
 };
 start();

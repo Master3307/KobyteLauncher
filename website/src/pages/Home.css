@@ -18,13 +18,54 @@
   /* above the blocks of the ground, which make the links hard to read */
   @media (width >= 40rem) {
     .wrap > :first-child {
-      padding-block-end: 5.5rem;
+      padding-block-end: 15rem;
     }
   }
   h1 {
-    margin-block-end: 0.75rem;
-    font-size: clamp(2.75rem, 1.75rem + 4.6vw, 5rem);
-    line-height: 1.1;
+    margin-block-end: 1.25rem;
+
+    display: grid;
+
+    svg,
+    canvas {
+      grid-area: 1 / 1;
+      inline-size: min(100%, 31rem);
+    }
+    canvas {
+      block-size: 100%;
+      pointer-events: none;
+      transition: opacity 0.4s;
+
+      &:not([data-drawn]) {
+        opacity: 0;
+      }
+    }
+  }
+  /* blocks fly in and build the title, and its glowing surface comes when it is whole. Only then the logo starts (BlockShow.css). */
+  .title-blocks {
+    overflow: visible;
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    h1 svg {
+      animation: hide-part 1.12s backwards;
+    }
+    h1 .title-blocks {
+      animation: show-part 1.12s;
+
+      g {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: fly-block 0.46s cubic-bezier(0.22, 0.7, 0.3, 1) var(--at) backwards;
+      }
+    }
+    h1 canvas {
+      animation: appear-block 0.25s 1.12s backwards;
+    }
+    /* after a reload, the old one falls first (theme.js) */
+    [data-old-title] & h1 :is(svg, canvas, g) {
+      animation: none;
+    }
   }
   .tagline {
     max-inline-size: 28rem;
@@ -52,6 +93,12 @@
     inline-size: 100%;
     max-block-size: 26rem;
   }
+  /* over the logo, which gets the clicks */
+  .block-energy {
+    object-fit: contain;
+    color: var(--accent);
+    pointer-events: none;
+  }
   .block-field {
     position: relative;
     z-index: -1;
@@ -67,6 +114,17 @@
     .hero-mark {
       max-block-size: 11rem;
     }
+  }
+}
+
+@keyframes fly-block {
+  from {
+    opacity: 0;
+    translate: var(--x) -48px;
+    scale: 0.55;
+  }
+  35% {
+    opacity: 1;
   }
 }
 

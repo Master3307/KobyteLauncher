@@ -1,18 +1,29 @@
 /*
- * How the logo builds itself up on the home page, with the blocks of the launcher's loading animation (LoadingIcon.java):
+ * How the logo builds itself up on the home page, with the blocks of the launcher's loading animation (LoadingIcon.java). It starts
+ * --after the title is there, because nobody can look at both:
  * 0 s     eight grey blocks fall into place one after another
- * 0.98 s  the last one rises and gets its colour on the way, with a soft beam of light and a wave of light over the ground
- * 1.48 s  it floats, gently up and down for as long as the page is open
+ * 0.98 s  the last one rises quickly, still grey, and comes to rest softly
+ * 1.5 s   its colour and its glowing surface come over it from its front corner: --awake says how far, and src/homeGlow.ts draws it.
+ *         With them come a beam of light, a few sparks and waves of light over the ground, and some light stays on the blocks around
+ *         it. If the user wants it clean, it gets its colour and these lights 0.45 s earlier (--late), while it rises
+ * 2.23 s  it floats, gently up and down for as long as the page is open
  *
  * After a click on the orange block, public/theme.js adds "leaving", waits a moment and starts all of the above again. That
  * works at any height: --height is where the block is at the click, --coast where it comes to a stop, --now the colour of
- * each face.
- * 0 s     the light of the orange block fails
+ * each face, --lit how much of the surface is there, and --shown how strong each light is.
+ * 0 s     the light of the orange block goes out
  * 0.45 s  without it, the block drops back into its gap
  * 1 s     everything waits for 2.613 s, in case someone clicks the block again
  * 3.613 s the blocks fall through the ground, as in the launcher
  * A click before that adds "waking" instead: the block just gets its colour back, rises and floats.
  */
+@property --awake {
+  syntax: '<number>';
+  /* or every block of the ground would be looked at again in each frame */
+  inherits: false;
+  initial-value: 1;
+}
+
 .block-light,
 .block-glow,
 .ground-wave {
@@ -27,6 +38,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .hero-scene {
+    /* the block only gets its colour when the glowing surface comes, and the light around it too */
+    --late: 0.45s;
+    /* the title is built up first (Home.css); public/theme.js changes this where it is already there */
+    --after: 1.4s;
+
+    .block-energy,
+    .block-shine {
+      animation: light-block 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) calc(var(--after) + 1.5s) backwards;
+    }
+
     .block-mark {
       overflow: visible;
     }
@@ -35,19 +56,36 @@
     .ground-wave {
       display: inline;
     }
-    .block-glow,
     .block-beam,
+    .block-spark,
     .ground-wave path {
       opacity: 0;
     }
+    /* what stays is weak, and only there with the glowing surface */
+    .block-glow {
+      opacity: calc(0.2 * var(--awake));
+    }
+    .block-shine {
+      opacity: calc(0.15 * var(--awake));
+
+      polygon {
+        fill: var(--accent);
+      }
+      .left {
+        opacity: 0.45;
+      }
+      .right {
+        opacity: 0.3;
+      }
+    }
     .block {
       animation:
-        drop-block 0.4s var(--at, 0s) backwards,
-        appear-block 0.133s var(--at, 0s) backwards,
-        show-part 0.82s;
+        drop-block 0.4s calc(var(--after) + var(--at, 0s)) backwards,
+        appear-block 0.133s calc(var(--after) + var(--at, 0s)) backwards,
+        show-part 0.82s var(--after);
     }
     .block-body {
-      animation: hide-part 0.82s;
+      animation: hide-part 0.82s var(--after) backwards;
     }
     .block:nth-child(2) {
       --at: 0.07s;
@@ -71,13 +109,15 @@
       --at: 0.49s;
       cursor: pointer;
       animation:
-        drop-block 0.4s var(--at) backwards,
-        appear-block 0.133s var(--at) backwards,
-        launch-block 0.5s cubic-bezier(0.333, 0, 0.667, 1) 0.98s backwards,
-        float-block 2.8s cubic-bezier(0.37, 0, 0.63, 1) 1.48s infinite alternate;
+        drop-block 0.4s calc(var(--after) + var(--at)) backwards,
+        appear-block 0.133s calc(var(--after) + var(--at)) backwards,
+        launch-block 1.25s calc(var(--after) + 0.98s) backwards,
+        float-block 2.8s cubic-bezier(0.37, 0, 0.63, 1) calc(var(--after) + 2.23s) infinite alternate;
 
       polygon {
-        animation: colour-block 0.5s cubic-bezier(0.333, 0, 0.667, 1) 0.98s backwards;
+        /* not used here, but src/homeGlow.ts can read it as a finished colour */
+        stop-color: var(--grey);
+        animation: colour-block 0.75s linear calc(var(--after) + 1.1s + 1.6 * var(--late)) backwards;
       }
       .top {
         --grey: var(--block-top);
@@ -90,24 +130,39 @@
       }
     }
     .block-joint {
-      animation: show-part 0.09s 0.89s;
+      animation: show-part 0.12s calc(var(--after) + 0.89s);
     }
     .block-glow {
       transform-box: fill-box;
       transform-origin: center;
-      animation: glow-block 1.6s 0.98s;
+      animation:
+        glow-block 1.9s calc(var(--after) + 1.12s + var(--late)),
+        light-block 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) calc(var(--after) + 1.5s) backwards;
     }
     .block-beam {
       transform-box: fill-box;
       transform-origin: 50% 100%;
-      animation: beam-block 1.2s 1s;
+      animation: beam-block 1.5s calc(var(--after) + 1.14s + var(--late));
+    }
+    .block-spark {
+      fill: color-mix(in srgb, var(--accent-light) 60%, #ffffff);
+      animation: fly-spark 1.1s calc(var(--after) + var(--at) + var(--late)) backwards;
     }
     .ground-wave path {
       fill: none;
       stroke: var(--accent);
       transform-box: fill-box;
       transform-origin: center;
-      animation: light-ground 1.75s cubic-bezier(0.25, 0.4, 0.6, 1) 1.1s;
+      animation: light-ground 1.75s cubic-bezier(0.25, 0.4, 0.6, 1) calc(var(--after) + 1.2s + var(--late));
+    }
+  }
+  /* switched off in My Kobyte */
+  [data-surface='clean'] .hero-scene {
+    --late: 0s;
+
+    .block-glow,
+    .block-shine {
+      --awake: 0 !important;
     }
   }
   /* theme.js: the page is scrolled down */
@@ -115,10 +170,19 @@
     animation-play-state: paused;
   }
   .hero-scene:is(.leaving, .waking) {
-    .block-glow,
     .block-beam,
+    .block-spark,
     .ground-wave path {
-      animation: fade-light 0.3s forwards;
+      animation: fade-light 0.3s;
+    }
+    .block-energy {
+      animation: var(--light);
+    }
+    .block-glow,
+    .block-shine {
+      animation:
+        fade-light 0.3s,
+        var(--light);
     }
   }
   /* after a reload: what stood there falls through the ground, with the last block still up */
@@ -132,12 +196,23 @@
     .block-last {
       translate: 0 var(--logo-height, 0px);
     }
+    /* a picture of the glowing surface, from theme.js: --scale is how big one of the logo's units is */
+    .block-energy {
+      animation:
+        fall-energy 0.4s calc(0.49s * 0.714) forwards,
+        vanish-block 0.4s calc(0.49s * 0.714) forwards;
+    }
     .block-last polygon,
     .block-joint,
+    .block-shine,
     .block-glow,
     .block-beam,
+    .block-spark,
     .ground-wave path {
       animation: none;
+    }
+    .block-light {
+      animation: fade-out 0.3s forwards;
     }
     .block-body {
       visibility: hidden;
@@ -145,6 +220,8 @@
     }
   }
   .hero-scene.waking {
+    --light: light-again 1.2s cubic-bezier(0.35, 0.3, 0.4, 1) var(--wait) backwards;
+
     .block,
     .block-body,
     .block-joint {
@@ -156,23 +233,25 @@
         float-block 2.8s cubic-bezier(0.37, 0, 0.63, 1) 1.3s infinite alternate;
 
       polygon {
-        animation: warm-block 0.8s;
+        animation: warm-block 0.8s calc(1.2 * var(--late)) backwards;
       }
     }
   }
   .hero-scene.leaving {
+    --light: dim-block 0.75s forwards;
+
     /* from landing until the blocks beside it fall */
     .block-joint {
-      animation: show-part 2.85s 1s;
+      animation: show-again 2.85s 1s;
     }
     .block {
       animation:
         fall-block 0.4s calc(3.613s + var(--at, 0s) * 0.714) forwards,
         vanish-block 0.4s calc(3.613s + var(--at, 0s) * 0.714) forwards,
-        show-part 0.75s 3.613s forwards;
+        show-again 0.75s 3.613s forwards;
     }
     .block-body {
-      animation: hide-part 0.75s 3.613s forwards;
+      animation: hide-again 0.75s 3.613s forwards;
     }
     .block-last {
       animation:
@@ -211,6 +290,15 @@
   }
 }
 
+@keyframes fall-energy {
+  from {
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+  }
+  to {
+    transform: translateY(calc(90px * var(--scale, 1)));
+  }
+}
+
 @keyframes vanish-block {
   from {
     animation-timing-function: linear;
@@ -234,15 +322,81 @@
   }
 }
 
-@keyframes launch-block {
-  from {
-    translate: 0 22px;
+/* the same with other names: an animation only starts again under a new one */
+@keyframes show-again {
+  from,
+  to {
+    visibility: visible;
   }
 }
 
+@keyframes hide-again {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes launch-block {
+  0% {
+    translate: 0 22px;
+    animation-timing-function: cubic-bezier(0.62, 0, 0.12, 1);
+  }
+  72% {
+    translate: 0 -2.4px;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* to what stays of each light, which is nothing for most of them */
 @keyframes fade-light {
+  from {
+    opacity: var(--shown);
+  }
+}
+
+@keyframes fade-out {
   to {
     opacity: 0;
+  }
+}
+
+@keyframes light-block {
+  from {
+    --awake: 0;
+  }
+}
+
+@keyframes light-again {
+  from {
+    --awake: var(--lit);
+  }
+}
+
+@keyframes dim-block {
+  from {
+    --awake: var(--lit);
+  }
+  to {
+    --awake: 0;
+  }
+}
+
+@keyframes fly-spark {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--up)) scale(0.5);
   }
 }
 
@@ -292,16 +446,10 @@
 
 @keyframes cool-block {
   /* a mix too: browsers go through black between a plain and a mixed colour */
-  0% {
+  from {
     fill: color-mix(in srgb, var(--now), var(--grey) 0%);
   }
-  28% {
-    fill: color-mix(in srgb, var(--now), var(--grey) 65%);
-  }
-  45% {
-    fill: color-mix(in srgb, var(--now), var(--grey) 30%);
-  }
-  100% {
+  to {
     fill: color-mix(in srgb, var(--now), var(--grey) 100%);
   }
 }
@@ -317,6 +465,10 @@
   0% {
     fill: color-mix(in srgb, var(--grey), var(--face) 0%);
   }
+  /* brighter than it will be, and then it cools down */
+  55% {
+    fill: color-mix(in srgb, #ffffff, var(--face) 84%);
+  }
   100% {
     fill: color-mix(in srgb, var(--grey), var(--face) 100%);
   }
@@ -327,13 +479,9 @@
     opacity: 0;
     transform: scale(0.5);
   }
-  40% {
-    opacity: 0.65;
-    transform: scale(1.1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.1);
+  35% {
+    opacity: 0.75;
+    transform: scale(1.15);
   }
 }
 

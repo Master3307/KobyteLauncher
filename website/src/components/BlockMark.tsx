@@ -1,4 +1,6 @@
 // The logo: eight blocks, one for each bit in a byte. The last one has risen out of the others.
+import type { CSSProperties } from 'react';
+
 const EDGE = 40;
 const DX = EDGE * 0.866;
 const DY = EDGE * 0.5;
@@ -12,6 +14,9 @@ const blocks = [0, 1].flatMap((z) => [
   [0, 1, z],
   [1, 1, z],
 ]) as [number, number, number][];
+
+/** Small blocks of light that fly up around the last block when it rises: from where, when, how big and how high. */
+const SPARKS = [[-27, 1.32, 0.9, 62], [22, 1.4, 1.1, 78], [-12, 1.5, 0.6, 88], [31, 1.62, 0.7, 54], [-32, 1.74, 0.6, 72], [9, 1.8, 0.8, 92]] as const;
 
 /** From the front corner of the closed cube's top, in blocks: back to the left, back to the right and down. */
 type Corner = [left: number, right: number, down: number];
@@ -79,8 +84,28 @@ export function BlockMark({ className, show }: { className: string; show?: boole
             <stop offset="0.4" stopColor="var(--accent-light)" stopOpacity="0.7" />
             <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
           </linearGradient>
+          <linearGradient id="block-beam-sides">
+            <stop stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.3" stopColor="#fff" />
+            <stop offset="0.7" stopColor="#fff" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id="block-beam-soft" maskUnits="userSpaceOnUse" x={-DX} y="-170" width={2 * DX} height="180">
+            <path fill="url(#block-beam-sides)" d={`M${-DX}-170H${DX}V10H${-DX}z`} />
+          </mask>
           <circle className="block-glow" cy="-10" r="60" fill="url(#block-glow)" />
-          <path className="block-beam" fill="url(#block-beam)" d={`M${-DX}-${DY}L0 0 ${DX}-${DY}V-140H${-DX}z`} />
+          {/* the light of the block on the faces of its gap */}
+          <g className="block-shine">
+            <Faces faces={bodyFaces.slice(0, 3)} />
+          </g>
+          <g mask="url(#block-beam-soft)">
+            <path className="block-beam" fill="url(#block-beam)" d={`M${-DX}-${DY}L0 0 ${DX}-${DY}V-160H${-DX}z`} />
+          </g>
+          {SPARKS.map(([x, at, size, up], index) => (
+            <g key={index} transform={`translate(${x} ${-8 - Math.abs(x) * 0.4}) scale(${size})`}>
+              <path className="block-spark" style={{ '--at': `${at}s`, '--up': `${-up / size}px` } as CSSProperties} d="M0-2 1.73-1V1L0 2-1.73 1V-1z" />
+            </g>
+          ))}
         </g>
       )}
       {show && (

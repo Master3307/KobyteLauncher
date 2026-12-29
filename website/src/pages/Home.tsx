@@ -4,6 +4,7 @@ import { BlockMark } from '../components/BlockMark';
 import { claudeUrl, donationUrl, projectsUrl, repoUrl, siteName, translateUrl } from '../config';
 import { rich } from '../longTexts';
 import { type Lang, localPath, textsOf } from '../text';
+import title from '../title.json';
 
 /** The start page. Clicking the logo plays its animation again, which public/theme.js does. */
 export function Home({ lang }: { lang: Lang }) {
@@ -13,7 +14,15 @@ export function Home({ lang }: { lang: Lang }) {
       <div className="hero">
         <div className="wrap">
           <div>
-            <h1>{siteName}</h1>
+            <h1>
+              <span className="unseen">{siteName}</span>
+              {/* drawn by branding/make.mjs */}
+              <svg viewBox={title.viewBox} aria-hidden="true" dangerouslySetInnerHTML={{ __html: title.shapes }} />
+              {/* the same in blocks, which it is built from */}
+              <svg className="title-blocks" viewBox={title.viewBox} aria-hidden="true" dangerouslySetInnerHTML={{ __html: title.blocks }} />
+              {/* src/homeGlow.ts draws the glowing surface of the letters here, and of the block below */}
+              <canvas width="212" height="73" aria-hidden="true" />
+            </h1>
             <p className="tagline">{t.tagline}</p>
             <p>{t.status}</p>
             <p className="hero-links">
@@ -26,6 +35,7 @@ export function Home({ lang }: { lang: Lang }) {
           <div className="hero-scene">
             <BlockField className="hero-mark" />
             <BlockMark className="hero-mark" show />
+            <canvas className="hero-mark block-energy" width="148" height="194" aria-hidden="true" />
           </div>
         </div>
       </div>
