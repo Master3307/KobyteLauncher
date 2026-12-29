@@ -816,7 +816,7 @@ const saveLook = (pictures = []) => {
     for (const [index, field] of fields.entries()) if (twins[index]) twins[index].toggleAttribute('checked', field.checked);
     for (const part of copy.querySelectorAll('.look, .old-page, script, head > *')) part.remove();
     // without scripts, a canvas stays empty
-    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url(${pictures[index]}) 0 0 / 100% 100%`;
+    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url(${pictures[index]})`;
     const styles = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n').replaceAll('(scripting: none)', '(width < 0)').replaceAll('font-display: optional', 'font-display: block');
     copy.querySelector('head').append(Object.assign(document.createElement('style'), { textContent: styles }));
     sessionStorage.setItem('look', JSON.stringify({ path: location.pathname, version: getVersion(document), html: `<!doctype html>${copy.outerHTML}` }));
@@ -837,13 +837,21 @@ const showOldPage = async () => {
   frame.style.cssText = 'position:fixed;inset:0;z-index:2147483647;inline-size:100%;block-size:100%;border:0;pointer-events:none';
   const load = new Promise((done) => frame.addEventListener('load', done)).then(() => Promise.allSettled([...frame.contentDocument.fonts].map((font) => font.load())));
   document.documentElement.append(frame);
-  const isThere = await Promise.race([load, new Promise((done) => setTimeout(done, 450))]);
+  const isThere = await Promise.race([load, new Promise((done) => setTimeout(done, 1000))]);
   body.style.removeProperty('opacity');
   const page = frame.contentDocument;
   if (!isThere || !page?.body) return hideOldPage();
   frame.contentWindow.scrollTo({ top: before?.scroll?.y ?? 0, behavior: 'instant' });
+  // as large as they were drawn, like object-fit in Home.css
+  for (const canvas of page.querySelectorAll('.hero canvas')) Object.assign(canvas.style, { backgroundPosition: 'center', backgroundSize: 'contain', backgroundRepeat: 'no-repeat' });
   // everything had come to rest there
   for (const animation of page.getAnimations()) if (animation.animationName && animation.timeline === page.timeline) Object.assign(animation, { currentTime: 10_000 }).pause();
+  // but the block was floating, and the picture of its surface shows it at that height
+  const block = page.querySelector('.block-last');
+  if (block && before?.logo) {
+    for (const animation of block.getAnimations()) if (animation.animationName === 'float-block') animation.cancel();
+    block.style.translate = `0 ${before.logo.height}`;
+  }
   return page;
 };
 /** Without it, the new page just comes in as always. */
@@ -865,6 +873,11 @@ const wipe = async (page) => {
 
 /** How the page was when it was reloaded. Another reload before it is like that again must not write over it. */
 const before = cameBy === 'reload' ? (logoClick ?? window.navigation?.currentEntry?.getState()) : null;
+// restoreScroll does it. The browser goes by where a text is on the screen, and while they fall, the page could move by some pixels.
+if (before?.scroll) {
+  history.scrollRestoration = 'manual';
+  addEventListener('load', () => setTimeout(() => (history.scrollRestoration = 'auto')), { once: true });
+}
 let isRestored = cameBy !== 'reload';
 let falling = [];
 /** The page as it looked before a new version of the website. */
