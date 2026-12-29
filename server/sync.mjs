@@ -92,7 +92,7 @@ export function createSync(dataDir, options = {}) {
     CREATE TABLE IF NOT EXISTS numbers (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT;
   `);
   const columns = new Set(db.prepare('PRAGMA table_info(accounts)').all().map(({ name }) => name));
-  const added = { unlimited: 'INTEGER NOT NULL DEFAULT 0', admin: 'INTEGER NOT NULL DEFAULT 0', name: 'TEXT COLLATE NOCASE', salt: 'BLOB', password: 'BLOB', picture: 'BLOB' };
+  const added = { unlimited: 'INTEGER NOT NULL DEFAULT 0', admin: 'INTEGER NOT NULL DEFAULT 0', name: 'TEXT COLLATE NOCASE', salt: 'BLOB', password: 'BLOB', picture: 'BLOB', hidden_notes: 'TEXT' };
   for (const [name, type] of Object.entries(added)) if (!columns.has(name)) db.exec(`ALTER TABLE accounts ADD COLUMN ${name} ${type}`);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS account_names ON accounts (name)');
   if (db.prepare('PRAGMA table_info(links)').all().every(({ name }) => name !== 'challenge')) db.exec('ALTER TABLE links ADD COLUMN challenge TEXT');
@@ -401,11 +401,21 @@ export function createSync(dataDir, options = {}) {
         quota: quotaOf(account),
         used,
         files,
+        // null until somebody hides or shows one
+        hiddenNotes: account.hidden_notes === null ? null : JSON.parse(account.hidden_notes),
         devices: all('SELECT id, name, added, seen FROM devices WHERE account = ? ORDER BY added', account.id).map((row) => ({
           ...row,
           current: row.id === device.id,
         })),
       };
+    }
+    if (action === 'POST /sync/hidden-notes') {
+      // the languages whose note about the unfinished translation somebody doesn't want to see any more
+      const { languages } = await readJson(request);
+      if (!Array.isArray(languages) || languages.length > 100 || !languages.every((language) => /^[a-z]{2,3}$/.test(language)))
+        throw new Refused(400, 'bad-request', 'These are not languages');
+      run('UPDATE accounts SET hidden_notes = ? WHERE id = ?', JSON.stringify([...new Set(languages)]), account.id);
+      return { ok: true };
     }
     if (action === 'POST /sync/name') {
       limit(request, 'account-tries', 20, 10);

@@ -271,3 +271,15 @@ test('downloads are only a number, and an admin does not count', async () => {
   assert.equal((await s.call('GET', '/downloads')).downloads, 2);
   s.close();
 });
+
+test('hidden notes about unfinished languages are remembered for the account', async () => {
+  const s = await start();
+  const { token } = await s.join();
+  assert.equal((await s.call('GET', '/account', { token })).hiddenNotes, null);
+  assert.equal((await s.call('POST', '/hidden-notes', { token, body: { languages: ['fr', 'swg', 'fr'] } })).status, 200);
+  assert.deepEqual((await s.call('GET', '/account', { token })).hiddenNotes, ['fr', 'swg']);
+  for (const languages of ['fr', [1], ['<b>'], undefined]) assert.equal((await s.call('POST', '/hidden-notes', { token, body: { languages } })).status, 400);
+  assert.equal((await s.call('POST', '/hidden-notes', { body: { languages: [] } })).status, 401);
+  assert.deepEqual((await s.call('GET', '/account', { token })).hiddenNotes, ['fr', 'swg']);
+  s.close();
+});
