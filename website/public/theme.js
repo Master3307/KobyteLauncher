@@ -669,6 +669,13 @@ const getGlowLook = () => {
   const svg = document.querySelector('.hero h1 svg');
   return [getComputedStyle(svg.querySelector('[fill-rule]')).fill, ...[...svg.querySelectorAll('stop')].map((stop) => getComputedStyle(stop).stopColor)].join();
 };
+/** LibreWolf and others give back random pixels when a page reads a picture (canRead in src/brand3d/layers.ts). */
+const canRead = () => {
+  const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+  context.fillStyle = '#f57900';
+  context.fillRect(0, 0, 1, 1);
+  return context.getImageData(0, 0, 1, 1).data.every((value, index) => Math.abs(value - [245, 121, 0, 255][index]) < 8);
+};
 const saveGlow = () => {
   const canvases = getGlow();
   // on other pages it stays, because our logo there leads back
@@ -676,7 +683,9 @@ const saveGlow = () => {
   try {
     sessionStorage.removeItem('glow');
     if (!canvases[0].dataset.drawn) return;
-    const pictures = canvases.map((canvas) => canvas.toDataURL('image/webp', 0.9));
+    // if not, src/homeGlow.ts knows what it has drawn
+    const isReadable = canRead();
+    const pictures = canvases.map((canvas) => (isReadable ? canvas.toDataURL('image/webp', 0.9) : (canvas.toPicture?.() ?? '')));
     const height = parseFloat(getLogo()?.height ?? 0);
     sessionStorage.setItem('glow', JSON.stringify({ look: canvases[0].dataset.drawn.split(',').slice(2).join(), height, pictures }));
     return pictures;
@@ -816,7 +825,7 @@ const saveLook = (pictures = []) => {
     for (const [index, field] of fields.entries()) if (twins[index]) twins[index].toggleAttribute('checked', field.checked);
     for (const part of copy.querySelectorAll('.look, .old-page, script, head > *')) part.remove();
     // without scripts, a canvas stays empty
-    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url(${pictures[index]})`;
+    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url("${pictures[index]}")`;
     const styles = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n').replaceAll('(scripting: none)', '(width < 0)').replaceAll('font-display: optional', 'font-display: block');
     copy.querySelector('head').append(Object.assign(document.createElement('style'), { textContent: styles }));
     sessionStorage.setItem('look', JSON.stringify({ path: location.pathname, version: getVersion(document), html: `<!doctype html>${copy.outerHTML}` }));
@@ -872,7 +881,7 @@ const wipe = async (page) => {
 };
 
 /** How the page was when it was reloaded. Another reload before it is like that again must not write over it. */
-const before = cameBy === 'reload' ? (logoClick ?? window.navigation?.currentEntry?.getState()) : null;
+const before = cameBy === 'reload' ? (logoClick ?? take('before')) : null;
 // restoreScroll does it. The browser goes by where a text is on the screen, and while they fall, the page could move by some pixels.
 if (before?.scroll) {
   history.scrollRestoration = 'manual';
@@ -1040,7 +1049,12 @@ const startAgain = (scene, model, after) => {
     if (!isRestored) return;
     saveLook(saveGlow());
     const fallen = falling.find(({ playState }) => playState === 'running')?.currentTime ?? 0;
-    window.navigation?.updateCurrentEntry({ state: { ...navigation.currentEntry.getState(), logo: getLogo(), scroll: getScroll(), fallen } });
+    try {
+      // not in the entry of the navigation: Firefox forgets that when somebody reloads with F5
+      sessionStorage.setItem('before', JSON.stringify({ path: location.pathname, logo: getLogo(), scroll: getScroll(), fallen }));
+    } catch {
+      // storage is blocked: the next page then doesn't know how this one was
+    }
   });
 })();
 

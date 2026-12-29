@@ -13,9 +13,10 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { deflateRawSync } from 'node:zlib';
 import { CUBE, EYE, draw as drawLetters, HEIGHT, line, TITLE } from '../website/src/brand3d/letters.ts';
 import { height, inOneColour, inOrange, LOOKS, wordColours } from '../website/src/brand3d/looks.ts';
-import { energy, SURFACE } from '../website/src/brand3d/surface.ts';
+import { energy, lightFrom, STILL, SURFACE } from '../website/src/brand3d/surface.ts';
 import { BUILD, build, FALLING, FLOAT, FLOAT_HEIGHT, floating, hex, inHole, mix, OFF, rgb, round, WHOLE } from '../website/src/brand3d/motion.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -683,6 +684,18 @@ if (process.argv.includes('surface') || !(only.length || only3d || onlyScenes)) 
   writeFileSync(input, Buffer.concat([Buffer.from(`P5 ${layers.length * SURFACE} ${SURFACE} 255\n`), pixels]));
   await run('magick', input, `${input}.png`);
   await run('cwebp', '-quiet', '-q', 92, '-m', 6, `${input}.png`, '-o', join(root, 'website/src/brand3d/surface.webp'));
+
+  // how it is at the start, for the home page without a graphics card (still.ts): fewer steps of brightness, and only their
+  // differences, make it small
+  const light = lightFrom(pixels);
+  const parts = [0.25, 0.75];
+  const still = ['block', 'letters'].flatMap((on) =>
+    Array.from({ length: STILL ** 2 }, (_, index) => {
+      const near = parts.flatMap((down) => parts.map((right) => light(on, ((index % STILL) + right) / STILL, (Math.floor(index / STILL) + down) / STILL)));
+      return Math.round((near.reduce((sum, value) => sum + value) / near.length) * 63) * 4;
+    }),
+  );
+  writeFileSync(join(root, 'website/src/brand3d/still.bin'), deflateRawSync(Uint8Array.from(still, (value, index) => value - (still[index - 1] ?? 0)), { level: 9 }));
 }
 // a line for each, so that changes can be seen
 writeFileSync(join(root, 'website/src/brand3d/scenes.json'), `[\n${scenes.map((each) => JSON.stringify(each)).join(',\n')}\n]\n`);

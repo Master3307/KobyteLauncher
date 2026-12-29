@@ -156,8 +156,8 @@
       animation: light-ground 1.75s cubic-bezier(0.25, 0.4, 0.6, 1) calc(var(--after) + 1.2s + var(--late));
     }
   }
-  /* switched off in My Kobyte */
-  [data-surface='clean'] .hero-scene {
+  /* switched off in My Kobyte, or it could not be loaded (src/homeGlow.ts) */
+  :is([data-surface='clean'], [data-plain]) .hero-scene {
     --late: 0s;
 
     .block-glow,

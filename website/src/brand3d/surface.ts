@@ -71,6 +71,8 @@ function signs(random: () => number) {
 
 /** The size of each layer in surface.webp, where they are next to each other. */
 export const SURFACE = 512;
+/** The same for still.bin, which has a side of the block and the letters below it. */
+export const STILL = 256;
 /** The ground of a side of the block, the one of letters, how far each place is from the strokes of its sign, and the light that flows. */
 export const LAYERS = ['block', 'letters', 'signs', 'flow'] as const;
 /** How close to the middle of a side: at its edges, the light doesn't flow. Letters have none. */

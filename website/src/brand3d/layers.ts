@@ -2,10 +2,23 @@
 import { LAYERS, type Light, lightFrom, SURFACE } from './surface';
 import address from './surface.webp';
 
+/**
+ * Whether the browser lets a page read what is in a picture. LibreWolf and others give back random pixels, so that nobody can be
+ * recognised by how their computer draws.
+ */
+export const canRead = () => {
+  const context = Object.assign(document.createElement('canvas'), { width: 4, height: 4 }).getContext('2d')!;
+  context.fillStyle = '#f57900';
+  context.fillRect(0, 0, 4, 4);
+  const { data } = context.getImageData(0, 0, 4, 4);
+  return data.every((value, index) => Math.abs(value - [245, 121, 0, 255][index % 4]!) < 8);
+};
+
 let loading: Promise<{ pixels: Uint8Array; light: Light }> | undefined;
 /** The surface, as pixels and to read. It is only loaded once. */
 export const loadSurface = () =>
   (loading ??= (async () => {
+    if (!canRead()) throw new Error('This browser hides what is in a picture');
     const picture = new Image();
     picture.src = address;
     await picture.decode();
