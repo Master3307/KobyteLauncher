@@ -1,9 +1,10 @@
-/* Makes /sitemap.xml readable for people. Colours as in src/base.css. Each page is there in English, then in German. */
+/* Makes /sitemap.xml readable for people. Colours as in src/base.css. Each page is there in every language, one after
+   the other. render.tsx adds how many there are, their names and which one each entry has. */
 urlset {
   color-scheme: light dark;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--languages), minmax(0, 1fr));
   column-gap: 1.5rem;
   align-content: start;
   min-block-size: 100dvb;
@@ -23,7 +24,7 @@ urlset::before {
   font: 2.25rem/1.2 'Oswald', 'Arial Narrow', sans-serif;
 }
 urlset::after {
-  content: 'This list is for search engines. Every page is there in English and in German, with the day of its last change. The list with links: kobyte.master3307.org/sitemap';
+  content: 'This list is for search engines. Every page is there in every language, with the day of its last change. The list with links: kobyte.master3307.org/sitemap';
   grid-column: 1 / -1;
   margin-block: 0.5rem 1.5rem;
   color: light-dark(#3b3b3b, #cecece);
@@ -34,24 +35,14 @@ url {
   background: light-dark(#ffffff, #3b3b3b);
   overflow-wrap: anywhere;
 }
-url:nth-last-of-type(-n + 2) {
-  padding-block-end: 1rem;
-}
 /* The first page of each language carries the heading of its column. */
-url:nth-of-type(-n + 2) {
-  border-block-start: 4px solid #f57900;
-}
-url:nth-of-type(-n + 2)::before {
-  content: 'English';
+url::before {
   display: block;
   margin-block: 0.75rem 0.5rem;
   font: 1.5rem/1.2 'Oswald', 'Arial Narrow', sans-serif;
 }
-url:nth-of-type(2) {
-  border-color: #767676;
-}
-url:nth-of-type(2)::before {
-  content: 'Deutsch';
+url:first-of-type {
+  border-block-start: 4px solid #f57900;
 }
 lastmod {
   float: inline-end;
@@ -68,12 +59,9 @@ priority {
   urlset::before {
     font-size: 1.625rem;
   }
-  /* first all English pages, then all German ones */
-  url:nth-of-type(even) {
-    order: 2;
-  }
-  url:nth-of-type(2) {
-    margin-block-start: 1.5rem;
+  /* first all pages of one language, then of the next */
+  url {
+    order: var(--place);
   }
 }
 /* An XML page can't ask phones for their real width, so they show it zoomed out. Everything here is in rem and grows along. */

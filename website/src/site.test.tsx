@@ -10,10 +10,12 @@ import { docs } from './docs';
 import { search } from './docs/search';
 import pictures from './docs/pictures.json';
 import earlyReleases from './releases.json';
-import { docsFiles, findPage, lastChange, pages, renderPage, sitemap } from './render';
+import { getLanguages, readTexts } from './languages';
+import { files as getFiles, findPage, lastChange, pages, renderPage, sitemap } from './render';
+import { listed } from './text';
 
 const template = '<html lang="en"><title><!--title--></title><meta content="<!--description-->"><body><!--page--></body>';
-const guideFiles = docsFiles();
+const guideFiles = getFiles();
 const html = (path: string) => renderPage(findPage(path)!, template);
 
 /** Without line breaks and indents. */
@@ -36,8 +38,10 @@ describe('pages', () => {
   });
 
   it('have unique titles and descriptions', () => {
-    expect(new Set(pages.map((page) => page.title)).size).toBe(pages.length);
-    expect(new Set(pages.map((page) => page.description)).size).toBe(pages.length);
+    // error pages and languages that are mostly English are not listed
+    const found = pages.filter(({ isListed }) => isListed);
+    expect(new Set(found.map((page) => page.title)).size).toBe(found.length);
+    expect(new Set(found.map((page) => page.description)).size).toBe(found.length);
   });
 
   it('link to the same page in the other language', () => {
@@ -87,8 +91,8 @@ describe('pages', () => {
   });
 
   it('say which language they are in', () => {
-    expect(html('/support')).toContain('<html lang="en">');
-    expect(html('/de/support')).toContain('<html lang="de">');
+    expect(html('/support')).toContain('<html lang="en" data-languages="en ');
+    expect(html('/de/support')).toContain('<html lang="de" ');
   });
 
   it('offer the files of the newest version, and signature instructions after the first real release', () => {
@@ -111,30 +115,32 @@ describe('pages', () => {
     }
   });
 
-  it('tell search engines about both languages, but not about the error page', () => {
+  it('tell search engines about all languages that are translated far enough, but not about error pages', () => {
     const index = readFileSync('index.html', 'utf8');
     const map = sitemap();
     for (const page of pages) {
       const head = renderPage(page, index).split('</head>')[0]!;
-      const isError = page.basePath === '/404';
-      expect(head.includes('content="noindex"')).toBe(isError);
-      expect(head.includes(`rel="canonical" href="https://kobyte.master3307.org${page.path}"`)).toBe(!isError);
-      expect(map.includes(`<loc>https://kobyte.master3307.org${page.path}</loc>`)).toBe(!isError);
+      const isHidden = !page.isListed;
+      expect(isHidden).toBe(page.basePath === '/404' || !listed.some(({ code }) => code === page.lang));
+      expect(head.includes('content="noindex"')).toBe(isHidden);
+      expect(head.includes(`rel="canonical" href="https://kobyte.master3307.org${page.path}"`)).toBe(!isHidden);
+      expect(map.includes(`<loc>https://kobyte.master3307.org${page.path}</loc>`)).toBe(!isHidden);
     }
     // Google reports any other tag as an error
     const tags = new Set(sitemap({ '/': '2026-01-02' }).match(/(?<=<)[a-z][\w:]*/g));
     expect([...tags].toSorted()).toEqual(['lastmod', 'loc', 'priority', 'url', 'urlset', 'xhtml:link']);
     expect(map).toContain('"/sitemap.css"');
-    expect(existsSync('public/sitemap.css')).toBe(true);
-    for (const page of pages) expect(html('/sitemap').includes(`<a href="${page.path}" hrefLang`), page.path).toBe(page.basePath !== '/404');
+    expect(guideFiles['/sitemap.css']).toContain(`--languages: ${listed.length};`);
+    // the menu has a link to this page in every language
+    for (const page of pages.filter(({ isListed, basePath }) => isListed || basePath !== '/sitemap')) expect(html('/sitemap').includes(`<a href="${page.path}" hrefLang`), page.path).toBe(page.isListed);
     const data = renderPage(findPage('/de')!, index).match(/ld\+json">(.*?)<\/script>/)![1]!;
     expect(JSON.parse(data)).toMatchObject({ name: 'Kobyte Launcher', url: 'https://kobyte.master3307.org/de' });
     expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://kobyte.master3307.org/sitemap.xml');
   });
 
-  it('can be installed as an app, in both languages', () => {
-    for (const lang of ['en', 'de'] as const) {
-      const app = JSON.parse(readFileSync(`public/manifest-${lang}.json`, 'utf8'));
+  it('can be installed as an app, in every language', () => {
+    for (const { code: lang } of LANGUAGES) {
+      const app = JSON.parse(guideFiles[`/manifest-${lang}.json`]!);
       const home = pages.find((page) => page.lang === lang && page.basePath === '/')!;
       // the launcher is "Kobyte Launcher" and the Android app "Kobyte", and all three can be on one device
       expect(app.name).toBe('Kobyte Web');
@@ -178,6 +184,16 @@ describe('pages', () => {
     expect(guideFiles['/licence.md']).toContain('### 0. Definitions.');
     expect(guideFiles['/licence.md']).toContain('\n- a) The work must carry');
     expect(guideFiles['/licence.md']).not.toMatch(/<name of author>|<year>/);
+  });
+
+  it('say how far a language is translated, and where to help', () => {
+    for (const { code, name, percent } of LANGUAGES) {
+      const page = html(code === 'en' ? '/' : `/${code}`);
+      expect(page).toContain(name);
+      expect(page.includes('class="translation-note"'), code).toBe(percent < 100);
+      if (percent < 100) expect(page).toContain(`<progress max="100" value="${percent}"`);
+      expect(page).toContain('href="https://weblate.master3307.org/engage/kobyte/"');
+    }
   });
 
   it('switch between light and dark in a way that survives the build', () => {
@@ -245,13 +261,13 @@ describe('own colours', () => {
 
   it('have the same basic ones as the launcher', () => {
     const button = readFileSync('../src/main/java/com/atlauncher/gui/components/ColourButton.java', 'utf8');
-    expect([...button.matchAll(/0x([0-9A-F]{6})/g)].map(([, colour]) => `#${colour!.toLowerCase()}`)).toEqual(basics);
+    expect([...button.matchAll(/0x([0-9A-F]{6})/g)].map(([, colour]) => `#${colour!.toLowerCase()}`)).toEqual(basics.map(([, colour]) => colour));
   });
 });
 
 /** The pictures in the guides of one language. */
-const usedPictures = (lang: 'en' | 'de') =>
-  docs.flatMap((doc) => doc[lang].sections.flatMap(({ body }) => [...renderToStaticMarkup(body).matchAll(/pictures\/([\w-]+)-dark\.webp" (?:alt|width)/g)].map(([, name]) => name!))).toSorted();
+const usedPictures = (lang: string) =>
+  docs.flatMap((doc) => doc.in(lang).sections.flatMap(({ body }) => [...renderToStaticMarkup(body).matchAll(/pictures\/([\w-]+)-dark\.webp" (?:alt|width)/g)].map(([, name]) => name!))).toSorted();
 const find = (list: string, wanted: string) => search(JSON.parse(guideFiles[list]!), wanted).map(({ href }) => href);
 
 describe('documentation', () => {
@@ -269,7 +285,7 @@ describe('documentation', () => {
       'Import from ATLauncher...', 'Add Fabric', 'Change Fabric Version', 'Remove Fabric', 'Change Minecraft Version', 'Create Copy',
     ];
     const missing = docs
-      .flatMap((doc) => [doc.en, doc.de])
+      .flatMap((doc) => LANGUAGES.map(({ code }) => doc.in(code)))
       .flatMap(({ sections }) => sections.flatMap(({ body }) => [...renderToStaticMarkup(body).matchAll(/<strong>(.*?)<\/strong>/g)].map(([, label]) => label!.replaceAll('&amp;', '&').replaceAll('&#x27;', "'"))))
       .filter((label) => !others.includes(label) && !source.includes(`"${label}"`));
     expect([...new Set(missing)]).toEqual([]);
@@ -304,5 +320,35 @@ describe('documentation', () => {
       const [path, id] = href.split('#');
       expect(html(path)).toContain(id ? `id="${id}"` : '<h1');
     }
+  });
+});
+
+/** The links, gaps and marks of a text, in any order. */
+const marks = (text: string) => [...text.matchAll(/\]\(\w+\)|\{\{\w+\}\}|\*\*|`[^`]*`/g)].map(([mark]) => (mark.startsWith('`') ? '``' : mark)).toSorted();
+
+describe('translations', () => {
+  const english = readTexts('en');
+
+  it.each(getLanguages())('$code has only texts that exist, with the links and gaps of the English ones', ({ code }) => {
+    for (const [place, text] of readTexts(code)) {
+      // some languages have more plurals than English
+      const original = english.get(place) ?? english.get(place.replace(/_(zero|one|two|few|many)$/, '_other'));
+      expect(original, place).toBeDefined();
+      // "1 mod" can be written without the number
+      if (!/_(zero|one|two)$/.test(place)) expect(marks(text), place).toEqual(marks(original!));
+      expect(text, place).not.toMatch(/<\/?[a-z]/i);
+    }
+  });
+
+  it('are all used: no leftovers of the guides and long pages', () => {
+    const code = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+      .map((file) => readFileSync(`src/${file}`, 'utf8'))
+      .join('\n');
+    const unused = [...english.keys()]
+      .filter((place) => /^(docs|legal)\.json/.test(place) && !/\/(services|parts)\//.test(place))
+      .map((place) => place.split('/').at(-1)!)
+      .filter((key) => !code.includes(`'${key}'`) && !code.includes(`texts.${key}`) && !['title', 'description'].includes(key) && !key.endsWith('-text'));
+    expect(unused).toEqual([]);
   });
 });

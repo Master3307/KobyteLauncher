@@ -1,0 +1,117 @@
+/* How far a language is translated: a quiet strip above the page, see TranslationNote.tsx. */
+.translation-note {
+  /* for the button in its corner */
+  position: relative;
+  z-index: 1;
+  background: var(--raised);
+  border-inline-start: 4px solid var(--accent);
+  font-size: 0.9375rem;
+
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 0.75rem;
+
+    /* the text would reach the button */
+    @media (width < 76rem) {
+      padding-inline-end: 2.5rem;
+    }
+  }
+  p {
+    margin: 0;
+  }
+  .translated {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+  }
+  /* drawn as its background, which is the same in all browsers and can move */
+  progress {
+    appearance: none;
+    inline-size: 6rem;
+    block-size: 0.5rem;
+    border: 0;
+    background: linear-gradient(var(--accent) 0 0) 0 / var(--percent) 100% no-repeat var(--sunken);
+
+    &::-webkit-progress-bar,
+    &::-webkit-progress-value {
+      background: none;
+    }
+    &::-moz-progress-bar {
+      background: none;
+    }
+  }
+  span {
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font: inherit;
+    cursor: pointer;
+
+    &:is(:hover, :focus-visible) {
+      color: var(--ink);
+    }
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+  .hide {
+    /* in the middle of a single line, and beside the first one of several */
+    inset-block-start: 0.1rem;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    /* two lines that cross */
+    background: linear-gradient(currentColor 0 0) center / 1rem 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 1rem no-repeat;
+    rotate: 45deg;
+  }
+  .show {
+    display: none;
+    inset-block-start: 0;
+    padding: 0.4rem 0.75rem 0.6rem;
+    font-size: 0.75rem;
+    text-decoration: underline;
+
+    /* not its opacity, which the reload moves */
+    &:not(:hover, :focus-visible) {
+      color: color-mix(in srgb, var(--ink-soft) 50%, transparent);
+    }
+  }
+}
+/* Hidden: it takes no room, and only the small link is left where the button was. */
+[data-hide-note] .translation-note {
+  block-size: 0;
+  border: 0;
+  background: none;
+
+  p,
+  .hide {
+    display: none;
+  }
+  .show {
+    display: block;
+  }
+  .wrap {
+    padding: 0;
+  }
+}
+/* The bar fills when the website is opened, and not again on every page. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-moved]) .translation-note progress {
+    animation: translated 1.4s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+@keyframes translated {
+  from {
+    background-size: 0 100%;
+  }
+}

@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { released, releasesUrl, repoUrl, signing } from '../config';
 import { type Format, parseRelease, parseReleases, type Release, systems } from '../release';
 import earlyReleases from '../releases.json';
-import { type Lang, texts } from '../text';
+import { localeOf } from '../locale';
+import { type Lang, textsOf } from '../text';
 
 /** The early versions on GitHub, checked when the website is built. */
 const early = parseReleases(earlyReleases);
@@ -14,7 +15,7 @@ export function DownloadCard({ lang }: { lang: Lang }) {
 
 /** Before the first real release. Works without JavaScript, because the build puts the files into the page. */
 function EarlyVersion({ lang }: { lang: Lang }) {
-  const t = texts[lang].download;
+  const t = textsOf(lang).download;
   const [newest, ...older] = early;
   const later = systems
     .flatMap(({ formats }) => [...formats])
@@ -27,7 +28,7 @@ function EarlyVersion({ lang }: { lang: Lang }) {
         </p>
       </ReleaseDetails>
       <p>
-        {t.later} {later.map((format) => t.laterFormats[format] ?? t.formats[format]).join(', ')}.
+        {t.later} {later.map((format) => (t.laterFormats as Partial<typeof t.formats>)[format] ?? t.formats[format]).join(', ')}.
       </p>
       <OlderVersions lang={lang} versions={older} />
     </>
@@ -36,7 +37,7 @@ function EarlyVersion({ lang }: { lang: Lang }) {
 
 /** Without JavaScript the first state stays on the page, so it has to link to GitHub Releases. */
 function LatestRelease({ lang }: { lang: Lang }) {
-  const t = texts[lang].download;
+  const t = textsOf(lang).download;
   const [release, setRelease] = useState<Release | 'loading' | 'failed'>('loading');
 
   const [versions, setVersions] = useState<Release[]>([]);
@@ -74,11 +75,11 @@ async function getJson(url: string): Promise<unknown> {
 }
 
 const formatDate = (date: string, lang: Lang) =>
-  new Date(date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+  new Date(date).toLocaleDateString(localeOf(lang), { dateStyle: 'long', timeZone: 'UTC' });
 
 /** Every release before the newest, folded up. */
 export function OlderVersions({ lang, versions }: { lang: Lang; versions: Release[] }) {
-  const t = texts[lang].download;
+  const t = textsOf(lang).download;
   if (versions.length === 0) return null;
   return (
     <section className="older-versions" aria-labelledby="older-versions">
@@ -121,7 +122,7 @@ function FormatGrid({ lang, renderItem }: { lang: Lang; renderItem: (format: For
         return (
           items.length > 0 && (
             <section key={id} aria-labelledby={`download-${id}`}>
-              <h4 id={`download-${id}`}>{texts[lang].download.systems[id]}</h4>
+              <h4 id={`download-${id}`}>{textsOf(lang).download.systems[id]}</h4>
               <ul>
                 {items.map(({ format, content }) => (
                   <li key={format}>{content}</li>
@@ -137,8 +138,8 @@ function FormatGrid({ lang, renderItem }: { lang: Lang; renderItem: (format: For
 
 /** One release with its downloads and how to check them. */
 export function ReleaseDetails({ lang, release, children }: { lang: Lang; release: Release; children?: ReactNode }) {
-  const t = texts[lang].download;
-  const locale = lang === 'de' ? 'de-DE' : 'en-GB';
+  const t = textsOf(lang).download;
+  const locale = localeOf(lang);
   const tag = `v${release.version}`;
   return (
     <div className="download-card">

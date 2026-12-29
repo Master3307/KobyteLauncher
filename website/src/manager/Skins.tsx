@@ -9,7 +9,7 @@ import {
   addBlinking, drawLine, fill, getBlank, getBlinking, getBoxes, getGlowing, type Pixels, type Place, removeBlinking, toggleGlow, toModern,
 } from './skinPainting';
 import { addSkins, type Detail, details, readSkins, replaceSkin, type Skin, toFileName, toSkin, writeSkins } from './skins';
-import { t } from './text';
+import { count, say, t } from './text';
 
 /** Shows a question, see Manager.tsx. */
 type AskFor = (question: { title: string; text: string; action: string; wide?: boolean; fields?: ReactNode; run: (form: FormData) => Promise<unknown> }) => void;
@@ -372,8 +372,8 @@ export function Skins({ item, ask, onChange, explain, children }: {
         setSearch('');
         onChange();
       }
-      setMessage(found.length ? t.skinsAdded(found.length) : '');
-      if (failed) setError(t.noSkins(failed));
+      setMessage(found.length ? count('skinsAdded', found.length) : '');
+      if (failed) setError(count('noSkins', failed));
     } catch (problem) {
       setError(explain(problem).message);
     }
@@ -391,7 +391,7 @@ export function Skins({ item, ask, onChange, explain, children }: {
       text: '',
       action: t.save,
       wide: true,
-      fields: <SkinEditor skin={isCopy ? { ...old!, name: t.copyOf(old!.name) } : old} start={old?.image ? toModern(old.image) : getBlank()} resultRef={painting} />,
+      fields: <SkinEditor skin={isCopy ? { ...old!, name: say('copyOf', { name: old!.name }) } : old} start={old?.image ? toModern(old.image) : getBlank()} resultRef={painting} />,
       run: async (form) => {
         const { pixels: painted, changed, slim } = painting.current;
         const field = (name: string) => String(form.get(name) ?? '').trim();
@@ -419,7 +419,7 @@ export function Skins({ item, ask, onChange, explain, children }: {
   const share = () =>
     open({
       title: t.shareSkins,
-      text: t.shareText(selected.length),
+      text: count('shareText', selected.length),
       action: t.share,
       fields: details.map((detail, i) => (
         <label key={detail} className="check">
@@ -431,13 +431,13 @@ export function Skins({ item, ask, onChange, explain, children }: {
         const shared = form.getAll('detail') as Detail[];
         const name = `${selected.length === 1 && shared.includes('name') ? toFileName(skin!.name) : 'Skins'}.kobyteskins`;
         await saveFile([await writeSkins(selected, shared)], name);
-        setMessage(t.downloaded(name));
+        setMessage(say('downloaded', { name }));
       },
     });
   const remove = () => {
     const ids = new Set(selected.map(({ id }) => id));
     open({
-      title: selected.length === 1 ? t.deleteSkin(skin!.name) : t.deleteSkins(selected.length),
+      title: selected.length === 1 ? say('deleteSkin', { name: skin!.name }) : count('deleteSkins', selected.length),
       // without any skin left there is no file, and then a computer sends its own again
       text: ids.size === skins!.length ? t.deleteItemText : t.deleteSkinText,
       action: t.delete,
@@ -446,7 +446,7 @@ export function Skins({ item, ask, onChange, explain, children }: {
   };
   const savePng = () => {
     const name = `${toFileName(skin!.name)}.png`;
-    saveFile([skin!.file], name).then(() => setMessage(t.downloaded(name)), (problem) => setError(explain(problem).message));
+    saveFile([skin!.file], name).then(() => setMessage(say('downloaded', { name })), (problem) => setError(explain(problem).message));
   };
   const toggle = (id: string, isChosen: boolean) =>
     setChosen(() => {
@@ -521,7 +521,7 @@ export function Skins({ item, ask, onChange, explain, children }: {
                     {one.name}
                   </button>
                   {visible.length > 1 && (
-                    <input type="checkbox" checked={chosen.has(one.id)} aria-label={t.chooseSkin(one.name)} onChange={(event) => toggle(one.id, event.currentTarget.checked)} />
+                    <input type="checkbox" checked={chosen.has(one.id)} aria-label={say('chooseSkin', { name: one.name })} onChange={(event) => toggle(one.id, event.currentTarget.checked)} />
                   )}
                 </li>
               ))}
@@ -539,10 +539,10 @@ export function Skins({ item, ask, onChange, explain, children }: {
               ) : (
                 <p>{t.skinNotShown}</p>
               )}
-              <h3>{selected.length === 1 ? skin.name : t.skinCount(selected.length)}</h3>
+              <h3>{selected.length === 1 ? skin.name : count('skinCount', selected.length)}</h3>
               {selected.length === 1 && (
                 <>
-                  <small>{[skin.author && t.by(skin.author), ...skin.tags].filter(Boolean).join(', ')}</small>
+                  <small>{[skin.author && say('by', { name: skin.author }), ...skin.tags].filter(Boolean).join(', ')}</small>
                   {skin.notes && <p className="notes">{skin.notes}</p>}
                 </>
               )}

@@ -1,5 +1,18 @@
-// The basic colours have their names in text.ts, in this order. The launcher offers the same (gui/components/ColourButton.java).
-export const basics = ['#e02b2b', '#f57900', '#f2b600', '#1f9d45', '#0fa796', '#1aa7ec', '#2563eb', '#7c3aed', '#e0389a', '#8b5a2b', '#f0f0f0', '#262626'];
+/** The basic colours with the key of their name in site.json. The launcher offers the same (gui/components/ColourButton.java). */
+export const basics = [
+  ['red', '#e02b2b'],
+  ['orange', '#f57900'],
+  ['yellow', '#f2b600'],
+  ['green', '#1f9d45'],
+  ['teal', '#0fa796'],
+  ['lightBlue', '#1aa7ec'],
+  ['blue', '#2563eb'],
+  ['purple', '#7c3aed'],
+  ['pink', '#e0389a'],
+  ['brown', '#8b5a2b'],
+  ['white', '#f0f0f0'],
+  ['black', '#262626'],
+] as const;
 
 /** The launcher's themes with the colours of their logo, the block's first. They come from the .properties files of the themes. */
 export const themes: [name: string, file: string, block: string, cubes: string][] = [

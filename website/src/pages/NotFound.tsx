@@ -1,8 +1,8 @@
-import { type Lang, localPath, texts } from '../text';
+import { type Lang, localPath, textsOf } from '../text';
 
 /** What nginx shows for an address that doesn't exist. */
 export function NotFound({ lang }: { lang: Lang }) {
-  const t = texts[lang].notFound;
+  const t = textsOf(lang).notFound;
   return (
     <div className="wrap article">
       <h1>{t.title}</h1>

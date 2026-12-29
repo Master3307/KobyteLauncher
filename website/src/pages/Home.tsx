@@ -1,14 +1,13 @@
 import author from '../author.json';
 import { BlockField } from '../components/BlockField';
 import { BlockMark } from '../components/BlockMark';
-import { Disclaimer } from '../components/Disclaimer';
-import { claudeUrl, donationUrl, projectsUrl, repoUrl, siteName } from '../config';
-import { type Lang, localPath, texts } from '../text';
+import { claudeUrl, donationUrl, projectsUrl, repoUrl, siteName, translateUrl } from '../config';
+import { rich } from '../longTexts';
+import { type Lang, localPath, textsOf } from '../text';
 
 /** The start page. Clicking the logo plays its animation again, which public/theme.js does. */
 export function Home({ lang }: { lang: Lang }) {
-  const { home: t, footer } = texts[lang];
-  const [doubt, source, and, maker, end] = t.doubt;
+  const { home: t, footer, translation } = textsOf(lang);
   return (
     <>
       <div className="hero">
@@ -34,25 +33,19 @@ export function Home({ lang }: { lang: Lang }) {
       <div className="wrap home-sections">
         <section aria-labelledby="about-title">
           <h2 id="about-title">{t.aboutTitle}</h2>
-          {t.about.map((text) => (
+          {Object.values(t.about).map((text) => (
             <p key={text}>{text}</p>
           ))}
-          <p>
-            {doubt}
-            <a href={repoUrl}>{source}</a>
-            {and}
-            <a href="#author-title">{maker}</a>
-            {end}
-          </p>
+          <p>{rich(lang, t.doubt, { source: repoUrl, author: '#author-title' })}</p>
         </section>
 
         <section aria-labelledby="features-title">
           <h2 id="features-title">{t.featuresTitle}</h2>
           <dl className="rows">
-            {t.features.map(([name, description]) => (
-              <div key={name}>
+            {Object.entries(t.features).map(([key, { name, text }]) => (
+              <div key={key}>
                 <dt>{name}</dt>
-                <dd>{description}</dd>
+                <dd>{text}</dd>
               </div>
             ))}
           </dl>
@@ -68,6 +61,9 @@ export function Home({ lang }: { lang: Lang }) {
             </a>
             <a className="button quiet" href={repoUrl}>
               {t.viewSource}
+            </a>
+            <a className="button quiet" href={translateUrl}>
+              {translation.help}
             </a>
           </p>
         </section>
@@ -107,8 +103,6 @@ export function Home({ lang }: { lang: Lang }) {
             </div>
           </div>
         </section>
-
-        <Disclaimer lang={lang} />
       </div>
     </>
   );

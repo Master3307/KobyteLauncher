@@ -2,9 +2,6 @@
   "id": "/",
   "name": "Kobyte Web",
   "short_name": "Kobyte Web",
-  "description": "The website of Kobyte Launcher as an app: downloads, help and My Kobyte.",
-  "lang": "en",
-  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": [
@@ -16,7 +13,11 @@
     "games",
     "utilities"
   ],
-  "keywords": ["Minecraft", "Kobyte Launcher", "modpacks", "mods", "Java Edition", "downloads", "help"],
+  "keywords": [
+    "Minecraft",
+    "Kobyte Launcher",
+    "Java Edition"
+  ],
   "icons": [
     {
       "src": "/hotlink-ok/app-icon-192.png",
@@ -40,20 +41,17 @@
       "src": "/hotlink-ok/app-wide-en.png",
       "sizes": "1280x800",
       "type": "image/png",
-      "form_factor": "wide",
-      "label": "Home page"
+      "form_factor": "wide"
     },
     {
       "src": "/hotlink-ok/app-narrow-en.png",
       "sizes": "780x1560",
       "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Home page"
+      "form_factor": "narrow"
     }
   ],
   "shortcuts": [
     {
-      "name": "My Kobyte",
       "url": "/app",
       "icons": [
         {
@@ -64,7 +62,6 @@
       ]
     },
     {
-      "name": "Download",
       "url": "/download",
       "icons": [
         {
@@ -75,7 +72,6 @@
       ]
     },
     {
-      "name": "Docs",
       "url": "/docs",
       "icons": [
         {

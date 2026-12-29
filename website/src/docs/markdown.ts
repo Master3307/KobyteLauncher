@@ -2,7 +2,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { repoUrl, siteName, siteUrl } from '../config';
 import { Licence } from '../pages/Licence';
-import { type Lang, localPath, texts } from '../text';
+import { type Lang, listed, localPath, textsOf } from '../text';
 import { docs } from '.';
 import type { Doc } from './types';
 
@@ -10,7 +10,7 @@ import type { Doc } from './types';
 const fullLink = (href: string) => {
   if (!href.startsWith('/')) return href;
   const [path, id] = href.split('#') as [string, string?];
-  return `${siteUrl}${path}${/^(\/de)?\/docs(\/|$)/.test(path) && !path.includes('.') ? '.md' : ''}${id ? `#${id}` : ''}`;
+  return `${siteUrl}${path}${/^(\/[a-z]{2,3})?\/docs(\/|$)/.test(path) && !path.includes('.') ? '.md' : ''}${id ? `#${id}` : ''}`;
 };
 
 /** Only knows what the guides and the licence use. Another element throws an error, so that it isn't missing in secret. */
@@ -73,13 +73,13 @@ const guidesOf = (lang: Lang) =>
   (['start', 'guides'] as const).map((group) => {
     const list = docs
       .filter((doc) => doc.group === group)
-      .map((doc) => `- [${doc[lang].title}](${siteUrl}${localPath(lang, doc.path)}.md): ${doc[lang].description}`);
-    return `## ${texts[lang].docs.groups[group]}\n\n${list.join('\n')}\n`;
+      .map((doc) => `- [${doc.in(lang).title}](${siteUrl}${localPath(lang, doc.path)}.md): ${doc.in(lang).description}`);
+    return `## ${textsOf(lang).docs.groups[group]}\n\n${list.join('\n')}\n`;
   });
 
 /** One guide. The address of the page is in it, so an answer can name it. */
 const pageOf = (lang: Lang, doc: Doc) => {
-  const { title, description, sections } = doc[lang];
+  const { title, description, sections } = doc.in(lang);
   const parts = doc.group === 'overview' ? guidesOf(lang) : sections.map((section) => `## ${section.title}\n\n${toMarkdown(section.body).trim()}\n`);
   return `# ${title}\n\n> ${description}\n\n${siteUrl}${localPath(lang, doc.path)}\n\n${parts.join('\n')}`;
 };
@@ -98,7 +98,7 @@ const searchList = (lang: Lang) =>
   docs
     .filter((doc) => doc.group !== 'overview')
     .flatMap((doc) => {
-      const { title, description, sections } = doc[lang];
+      const { title, description, sections } = doc.in(lang);
       const path = localPath(lang, doc.path);
       return [
         { href: path, title, heading: '', text: description },
@@ -119,22 +119,21 @@ const pagesForAi = () =>
       ['/terms', 'terms'],
       ['/brand', 'brand'],
     ] as const
-  ).map(([path, meta]) => `- [${texts.en.meta[meta].title.split(' | ')[0]}](${siteUrl}${path}): ${texts.en.meta[meta].description}`);
+  ).map(([path, meta]) => `- [${textsOf('en').meta[meta].title.split(' | ')[0]}](${siteUrl}${path}): ${textsOf('en').meta[meta].description}`);
 
 /** The files by their address. prerender.js saves them, and `pnpm dev` serves them. */
 export const docsFiles = (): Record<string, string> => ({
-  ...Object.fromEntries((['en', 'de'] as const).flatMap((lang) => docs.map((doc) => [`${localPath(lang, doc.path)}.md`, pageOf(lang, doc)]))),
-  ...Object.fromEntries((['en', 'de'] as const).map((lang) => [`${localPath(lang, '/licence')}.md`, `${toMarkdown(Licence({ lang })).trim()}\n`])),
-  '/docs/search.json': JSON.stringify(searchList('en')),
-  '/de/docs/search.json': JSON.stringify(searchList('de')),
+  ...Object.fromEntries(LANGUAGES.flatMap(({ code: lang }) => docs.map((doc) => [`${localPath(lang, doc.path)}.md`, pageOf(lang, doc)]))),
+  ...Object.fromEntries(LANGUAGES.map(({ code: lang }) => [`${localPath(lang, '/licence')}.md`, `${toMarkdown(Licence({ lang })).trim()}\n`])),
+  ...Object.fromEntries(LANGUAGES.map(({ code: lang }) => [localPath(lang, '/docs/search.json'), JSON.stringify(searchList(lang))])),
   // https://llmstxt.org
   '/llms.txt': `# ${siteName}
 
-> ${texts.en.home.about[0]}
+> ${textsOf('en').home.about.what}
 
 Every guide is a Markdown file: the address of the page with .md at the end. All of them in one file: ${siteUrl}/llms-full.txt
 
-Bold words in the guides are the launcher's own labels. ${texts.en.docs.unreleased}
+Bold words in the guides are the launcher's own labels. ${textsOf('en').docs.unreleased}
 
 ${guidesOf('en').join('\n')}
 ## Pages of this website
@@ -144,7 +143,11 @@ ${pagesForAi().join('\n')}
 ## More
 
 - [Source code](${repoUrl}): the launcher, this website and its servers
-- [Guides in German](${siteUrl}/de/docs.md): the same guides in German, as every page has a German one at /de
+${listed
+  .slice(1)
+  .map(({ code }) => [code, new Intl.DisplayNames('en', { type: 'language' }).of(code)] as const)
+  .map(([code, name]) => `- [Guides in ${name}](${siteUrl}/${code}/docs.md): the same guides in ${name}, as every page has one in ${name} at /${code}`)
+  .join('\n')}
 - [Every address](${siteUrl}/sitemap.xml): with the day of its last change
 `,
   '/llms-full.txt': docs

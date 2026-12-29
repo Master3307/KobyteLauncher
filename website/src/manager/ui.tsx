@@ -1,7 +1,8 @@
 // Small parts that the manager, the Android app and the dashboard share.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { localeOf } from '../locale';
 
-const locale = document.documentElement.lang === 'de' ? 'de-DE' : 'en-GB';
+const locale = localeOf(document.documentElement.lang);
 export const showDate = (time: number) => new Date(time).toLocaleDateString(locale, { dateStyle: 'medium' });
 export const showTime = (time: number) => new Date(time).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 /** "1.2 GB", in steps of 1000, like disks are sold. */

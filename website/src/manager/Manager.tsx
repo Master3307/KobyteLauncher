@@ -6,14 +6,17 @@ import {
 } from './api';
 import { qrCode } from './qr';
 import { BlockMark } from '../components/BlockMark';
-import { t } from './text';
+import { count, say, t } from './text';
 import { Skins } from './Skins';
 import { Ask, Meter, showDate, showSize } from './ui';
 
 /** An error in the person's language. */
-const explain = (error: unknown) => new Error((error instanceof ApiError && t.errors[error.code]) || t.failed);
+const explain = (error: unknown) => new Error((error instanceof ApiError && (t.errors as Partial<Record<string, string>>)[error.code]) || t.failed);
 /** Waits for the work, and turns its error into one the person can read. */
 const orExplain = (work: Promise<unknown>) => work.then(() => {}, (error) => Promise.reject(explain(error)));
+
+/** What a synced file is. Known ones have a name in manager.json, without the end of the file's name. */
+const titleOf = (file: string) => (t.files as Partial<Record<string, string>>)[file.split('.')[0]!] ?? file;
 
 /** A field with its label. Everything else goes to the <input>. */
 function Field({ name, label, help, ...input }: { name: string; label: string; help?: string } & ComponentProps<'input'>) {
@@ -205,7 +208,7 @@ function Entry({ item, title, label, ask }: { item: Item; title: string; label: 
     setState({ busy: true });
     try {
       await downloadItem(item, file);
-      setState({ done: t.downloaded(file) });
+      setState({ done: say('downloaded', { name: file }) });
     } catch (problem) {
       setState({ error: explain(problem).message });
     }
@@ -216,7 +219,7 @@ function Entry({ item, title, label, ask }: { item: Item; title: string; label: 
         {title}
         <small>
           {label && `${label}, `}
-          {showSize(item.size)}, {t.changed(showDate(item.changed))}
+          {showSize(item.size)}, {say('changed', { date: showDate(item.changed) })}
         </small>
         <small aria-live="polite">{state.busy ? t.loading : state.done}</small>
         {state.error && <p role="alert">{state.error}</p>}
@@ -230,7 +233,7 @@ function Entry({ item, title, label, ask }: { item: Item; title: string; label: 
         type="button"
         className="plain"
         aria-label={`${t.delete}: ${title}`}
-        onClick={() => ask({ title: t.deleteItem(title), text: t.deleteItemText, action: t.delete, run: () => removeItem(item) })}
+        onClick={() => ask({ title: say('deleteItem', { name: title }), text: t.deleteItemText, action: t.delete, run: () => removeItem(item) })}
       >
         {t.delete}
       </button>
@@ -261,7 +264,7 @@ function PackCard({ folder, items, ask }: { folder: string; items: Item[]; ask: 
             type="button"
             className="plain"
             aria-label={`${t.delete}: ${name}`}
-            onClick={() => ask({ title: t.deleteItem(name), text: `${t.deletePackText} ${t.deleteItemText}`, action: t.delete, run: () => removeItem(list) })}
+            onClick={() => ask({ title: say('deleteItem', { name }), text: `${t.deletePackText} ${t.deleteItemText}`, action: t.delete, run: () => removeItem(list) })}
           >
             {t.delete}
           </button>
@@ -269,7 +272,7 @@ function PackCard({ folder, items, ask }: { folder: string; items: Item[]; ask: 
       </header>
       {pack && (
         <details>
-          <summary>{t.mods(pack.mods.length)}</summary>
+          <summary>{count('mods', pack.mods.length)}</summary>
           <ul className="mods">
             {pack.mods.map((mod) => (
               <li key={mod.name}>
@@ -289,7 +292,7 @@ function PackCard({ folder, items, ask }: { folder: string; items: Item[]; ask: 
       {files.length > 0 && (
         <ul className="items">
           {files.map((item) => (
-            <Entry key={item.key} item={item} title={t.files[item.names.at(-1)!] ?? item.names.at(-1)!} label={t.kinds[item.kind] ?? ''} ask={ask} />
+            <Entry key={item.key} item={item} title={titleOf(item.names.at(-1)!)} label={(t.kinds as Partial<Record<string, string>>)[item.kind] ?? ''} ask={ask} />
           ))}
         </ul>
       )}
@@ -323,7 +326,7 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
   };
   const askDevice = (device: Device) =>
     setQuestion({
-      title: t.removeDevice(device.current ? t.thisDevice : device.name),
+      title: say('removeDevice', { name: device.current ? t.thisDevice : device.name }),
       text: t.removeDeviceText,
       action: device.current ? t.signOut : t.remove,
       run: () => removeDevice(device.current ? 'this' : device.id),
@@ -429,11 +432,11 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
         <section>
           <h2>{t.storage}</h2>
           {account.quota === null ? (
-            <p>{t.usedUnlimited(showSize(account.used))}</p>
+            <p>{say('usedUnlimited', { used: showSize(account.used) })}</p>
           ) : (
-            <Meter used={account.used} all={account.quota} label={t.used(showSize(account.used), showSize(account.quota))} />
+            <Meter used={account.used} all={account.quota} label={say('used', { used: showSize(account.used), all: showSize(account.quota) })} />
           )}
-          {account.paidUntil && <p>{t.paidUntil(showDate(account.paidUntil))}</p>}
+          {account.paidUntil && <p>{say('paidUntil', { date: showDate(account.paidUntil) })}</p>}
           {settings && (
             <ul className="items">
               <Entry item={settings} title={t.launcherSettings} label="" ask={setQuestion} />
@@ -447,7 +450,7 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
               <li key={device.id}>
                 <div className="grow">
                   {device.name}
-                  <small>{device.current ? t.thisDevice : t.lastSeen(showDate(device.seen))}</small>
+                  <small>{device.current ? t.thisDevice : say('lastSeen', { date: showDate(device.seen) })}</small>
                 </div>
                 <button
                   type="button"
@@ -519,7 +522,7 @@ function Allow({ request, account, onChange }: { request: LauncherRequest; accou
         <Picture account={account} />
         <strong>{account.name}</strong>
       </div>
-      <p>{t.allowText(request.device)}</p>
+      <p>{say('allowText', { device: request.device })}</p>
       <p>{t.allowWarning}</p>
       {error && <p role="alert">{error}</p>}
       <div className="actions">

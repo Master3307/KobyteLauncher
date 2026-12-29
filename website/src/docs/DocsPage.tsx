@@ -1,6 +1,6 @@
 import { Dropdown } from '../components/Dropdown';
 import { released, repoUrl, siteUrl } from '../config';
-import { type Lang, localPath, texts } from '../text';
+import { fill, type Lang, localPath, textsOf } from '../text';
 import { docs } from '.';
 import type { Doc } from './types';
 
@@ -8,11 +8,11 @@ const groups = ['start', 'guides'] as const;
 
 /** One page of the documentation, or the overview with all of them. client.ts adds the search and the copying. */
 export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
-  const t = texts[lang].docs;
-  const { title, description, sections } = doc[lang];
+  const t = textsOf(lang).docs;
+  const { title, description, sections } = doc.in(lang);
   const isOverview = doc.group === 'overview';
   const address = localPath(lang, doc.path);
-  const question = encodeURIComponent(t.ai.question.replace('{0}', `${siteUrl}${isOverview ? '/llms.txt' : `${address}.md`}`));
+  const question = encodeURIComponent(fill(t.ai.question, { address: `${siteUrl}${isOverview ? '/llms.txt' : `${address}.md`}` }));
   const pages = docs.filter((entry) => entry.group !== 'overview');
   const place = pages.indexOf(doc);
 
@@ -25,7 +25,7 @@ export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
           .map((entry) => (
             <li key={entry.path}>
               <a href={localPath(lang, entry.path)} aria-current={entry === doc ? 'page' : undefined}>
-                {entry[lang].title}
+                {entry.in(lang).title}
               </a>
             </li>
           ))}
@@ -62,7 +62,7 @@ export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
       <article className="article">
         <div className="docs-head">
           <p className="docs-place">
-            {isOverview ? 'Kobyte Launcher' : <a href={localPath(lang, '/docs')}>{texts[lang].nav.docs}</a>}
+            {isOverview ? 'Kobyte Launcher' : <a href={localPath(lang, '/docs')}>{textsOf(lang).nav.docs}</a>}
             {doc.group !== 'overview' && <span>{t.groups[doc.group]}</span>}
           </p>
           <div className="docs-ai">
@@ -104,8 +104,8 @@ export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
                   .map((entry) => (
                     <li key={entry.path}>
                       <a href={localPath(lang, entry.path)}>
-                        <strong>{entry[lang].title}</strong>
-                        <span>{entry[lang].description}</span>
+                        <strong>{entry.in(lang).title}</strong>
+                        <span>{entry.in(lang).description}</span>
                       </a>
                     </li>
                   ))}
@@ -123,7 +123,7 @@ export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
         {!isOverview && (
           <>
             <p className="docs-edit">
-              <a href={`${repoUrl}/blob/master/website/src/docs/${doc.group === 'start' ? 'gettingStarted' : 'guides'}.tsx`}>{t.edit}</a>
+              <a href={`${repoUrl}/blob/master/website/src/locales/${lang}/docs.json`}>{t.edit}</a>
             </p>
             <nav aria-label={`${t.previous}, ${t.next}`} className="docs-turn">
               {([['previous', pages[place - 1]], ['next', pages[place + 1]]] as const).map(
@@ -131,7 +131,7 @@ export function DocsPage({ lang, doc }: { lang: Lang; doc: Doc }) {
                   entry && (
                     <a key={way} className={way} rel={way === 'next' ? 'next' : 'prev'} href={localPath(lang, entry.path)}>
                       <span>{t[way]}</span>
-                      {entry[lang].title}
+                      {entry.in(lang).title}
                     </a>
                   ),
               )}

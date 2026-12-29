@@ -62,7 +62,7 @@
   inset: auto;
   min-inline-size: max(10rem, anchor-size(width));
   max-inline-size: 100vw;
-  max-block-size: min(24rem, 100dvh);
+  max-block-size: min(31rem, 100dvh);
   margin: 0;
   padding: 0;
   overflow: auto;

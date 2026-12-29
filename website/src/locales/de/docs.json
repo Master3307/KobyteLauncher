@@ -1,0 +1,429 @@
+{
+  "overview": {
+    "title": "Anleitung",
+    "description": "Schritt für Schritt durch Kobyte Launcher, von der Installation bis zum eigenen Server."
+  },
+  "install": {
+    "title": "Launcher installieren",
+    "description": "Wähle den Download für dein System und folge den Schritten.",
+    "download": {
+      "title": "Herunterladen",
+      "all-files-are-on-the-download": "Alle Dateien findest du auf der [Download-Seite](download). Wenn du nicht weißt, welche du brauchst: Nimm das Setup für Windows, die .zip-Datei für macOS und das AppImage für Linux.",
+      "the-files-are-not-signed-for": "Die Dateien sind für Windows und macOS nicht signiert, weil die Zertifikate jedes Jahr Geld kosten. Beide Systeme warnen dich deshalb beim ersten Mal. Unten steht, wie du sie trotzdem öffnest. Mach das nur bei Dateien von unserer Download-Seite."
+    },
+    "windows": {
+      "title": "Windows",
+      "setup-is-the-easy-way-run": "**Setup** ist der einfache Weg. Starte die Datei und folge den Schritten. Java wird dabei gleich mit heruntergeladen.",
+      "portable-is-a-single-file-with": "**Portable** ist eine einzelne Datei ohne Installation. Leg sie zuerst in einen eigenen leeren Ordner, denn alles wird daneben gespeichert. [Java 17](java) musst du selbst installieren.",
+      "if-windows-says-that-it-protected": "Wenn Windows meldet, dass es deinen PC geschützt hat, wähle „Weitere Informationen“ und dann „Trotzdem ausführen“.",
+      "winget": "winget",
+      "installs-the-setup-and-updates-it": "Installiert das Setup und aktualisiert es zusammen mit deinen anderen Programmen:",
+      "scoop": "Scoop",
+      "installs-the-portable-file-and-keeps": "Installiert die portable Datei und behält deine Instanzen bei Updates:"
+    },
+    "macos": {
+      "title": "macOS",
+      "install-java-17": "Installiere [Java 17](java).",
+      "unpack-the-download-and-move-the": "Entpacke den Download und zieh die App in den Ordner „Programme“.",
+      "open-the-app-macos-says-that": "Öffne die App. macOS meldet, dass es sie nicht prüfen kann, und öffnet sie nicht.",
+      "open-the-system-settings-then": "Öffne die Systemeinstellungen, dann „Datenschutz & Sicherheit“, scrolle nach unten und wähle „Dennoch öffnen“. Das ist nur einmal nötig.",
+      "your-instances-are-saved-in-library": "Deine Instanzen liegen in `~/Library/Application Support/.kobytelauncher`, nicht in der App. Sie bleiben also da, wenn du sie durch eine neue Version ersetzt.",
+      "homebrew": "Homebrew",
+      "installs-java-too-and-updates-the": "Installiert auch Java und aktualisiert die App zusammen mit deinen anderen:"
+    },
+    "linux": {
+      "title": "Linux",
+      "any-distribution-appimage": "Jede Distribution: AppImage",
+      "one-file-with-everything-in-it": "Eine Datei, in der alles steckt, auch Java. Installiert wird nichts. Es gibt eine für Computer mit einem 64-Bit-Prozessor von Intel oder AMD und eine für ARM64, zum Beispiel für den Raspberry Pi 5.",
+      "download-the-appimage-file-and-put": "Lade die .AppImage-Datei herunter und lege sie dorthin, wo sie bleiben soll.",
+      "allow-it-to-run-in-your": "Erlaube, sie auszuführen: im Dateimanager unter „Eigenschaften“ oder mit `chmod +x DATEI.AppImage`.",
+      "double-click-it": "Öffne sie mit einem Doppelklick.",
+      "your-instances-are-saved-in-local": "Deine Instanzen liegen in `~/.local/share/kobytelauncher`, im selben Ordner wie bei den anderen Linux-Paketen. Der Launcher sagt dir, wenn es eine neue Version gibt. Lade dann die neue Datei herunter und lösche die alte. Programme wie Gear Lever nehmen dir das ab, und mit AppMan installierst du ihn mit `appman -e Master3307/KobyteLauncher kobytelauncher`. Wenn sich nichts öffnet, starte sie im Terminal mit `--appimage-extract-and-run` hinter ihrem Namen.",
+      "debian-and-ubuntu": "Debian und Ubuntu",
+      "download-the-deb-file-open-a": "Lade die .deb-Datei herunter, öffne in dem Ordner ein Terminal und führe das mit dem Namen deiner Datei aus. Java wird mitinstalliert.",
+      "sudo-apt-install-file-deb": "sudo apt install ./DATEI.deb",
+      "or-add-our-repository-then-it": "Oder füge unsere Paketquelle hinzu, dann wird er mit dem Rest deines Systems aktualisiert:",
+      "fedora-and-rhel": "Fedora und RHEL",
+      "do-the-same-with-the-rpm": "Genauso mit der .rpm-Datei:",
+      "sudo-dnf-install-file-rpm": "sudo dnf install ./DATEI.rpm",
+      "or-with-our-repository": "Oder mit unserer Paketquelle:",
+      "arch-linux-and-flathub": "Arch Linux und Flathub",
+      "there-is-no-package-in-the": "Im AUR und auf Flathub gibt es noch kein Paket. Nimm bis dahin das AppImage."
+    },
+    "jar": {
+      "title": "Jar-Datei, für jedes System",
+      "install-java-17-put-the-file": "Installiere [Java 17](java), leg die Datei in einen eigenen leeren Ordner und starte sie dort:",
+      "java-jar-file-jar": "java -jar DATEI.jar"
+    }
+  },
+  "sign-in": {
+    "title": "Anmelden",
+    "description": "Du brauchst ein Microsoft-Konto, dem Minecraft: Java Edition gehört.",
+    "add": {
+      "title": "Konto hinzufügen",
+      "open-the-accounts-tab-and-choose": "Öffne den Tab **Accounts** und wähle **Sign In with Microsoft**.",
+      "choose-login-with-browser-or-open": "Wähle **Login with Browser**, oder **Open Link & Copy Code**, um einen Code auf der Website von Microsoft einzugeben.",
+      "sign-in-there-and-go-back": "Melde dich dort an und geh zurück zum Launcher.",
+      "you-enter-your-password-only-on": "Dein Passwort gibst du nur auf der Website von Microsoft ein. Kobyte Launcher sieht es nie."
+    },
+    "more": {
+      "title": "Mehrere Konten nutzen",
+      "add-each-account-the-same-way": "Füge jedes Konto auf dieselbe Weise hinzu. Zum Wechseln wählst du eins aus der Liste unten im Fenster. Mit diesem spielst du als Nächstes."
+    },
+    "private": {
+      "title": "Konto schützen",
+      "your-sign-in-is-saved-in": "Deine Anmeldung liegt in `configs/accounts.json`. Schick diese Datei nie an andere, denn sie gibt Zugriff auf dein Minecraft-Konto."
+    }
+  },
+  "create-instance": {
+    "title": "Instanz erstellen",
+    "description": "Eine Instanz ist ein eigenes Minecraft mit eigenen Mods, Welten und Einstellungen.",
+    "modpack": {
+      "title": "Ein Modpack installieren",
+      "open-the-add-pack-tab-and": "Öffne den Tab **Add Pack** und wähle **Search All** oder einen Dienst.",
+      "choose-install-on-the-pack": "Wähle beim Modpack **Install**.",
+      "pick-a-name-and-version-and": "Wähle Name und Version und dann **Install**."
+    },
+    "own": {
+      "title": "Selbst zusammenstellen",
+      "open-the-add-pack-tab-choose": "Öffne den Tab **Add Pack**, wähle **Create Or Import** und gib einen Namen ein.",
+      "pick-a-minecraft-version": "Wähle eine Minecraft-Version.",
+      "pick-a-loader-if-you-want": "Wähle einen Loader, wenn du Mods willst, zum Beispiel Fabric oder NeoForge. Mit **None** spielst du ohne Mods.",
+      "choose-create-instance": "Wähle **Create Instance**.",
+      "the-page-create-or-import-with": "Die Seite „Create Or Import“ mit der Liste der Minecraft-Versionen, dem Loader und dem Knopf „Create Instance“."
+    }
+  },
+  "mods": {
+    "title": "Mods, Ressourcenpakete und Shader",
+    "description": "Erweitere eine Instanz, aktualisiere Mods oder schalte sie aus.",
+    "add": {
+      "title": "Etwas hinzufügen",
+      "choose-add-mods-on-the-instance": "Wähle bei der Instanz **Add Mods**.",
+      "pick-what-you-are-looking-for": "Wähle, was du suchst, zum Beispiel Mods, Ressourcenpakete oder Shader, und such danach.",
+      "choose-add-and-pick-a-version": "Wähle **Add** und dann eine Version.",
+      "mods-need-a-loader-and-most": "Mods brauchen einen Loader, und die meisten Shader brauchen eine Shader-Mod wie Iris."
+    },
+    "manage": {
+      "title": "Aktualisieren, ausschalten oder entfernen",
+      "choose-edit-mods-on-the-instance": "Wähle bei der Instanz **Edit Mods**. Das Häkchen in der Spalte **Enabled** schaltet eine Mod an oder aus. Für mehrere auf einmal hakst du links die Kästchen an und wählst:",
+      "the-window-edit-mods-a-list": "Das Fenster „Edit Mods“: eine Liste von sechs Mods mit ihren Versionen, eine davon ist ausgeschaltet.",
+      "check-for-updates-to-look-for": "**Check For Updates**, um nach neueren Versionen zu suchen. Der Launcher nimmt nur Versionen, die zusammenpassen, und sagt, warum er eine auslässt",
+      "disable-to-switch-mods-off-without": "**Disable**, um Mods auszuschalten, ohne sie zu löschen",
+      "remove-to-delete-them": "**Remove**, um sie zu löschen",
+      "make-a-backup-before-you-update": "Mach vorher eine Sicherung. Eine Welt kann kaputtgehen, wenn eine Mod fehlt, die sie benutzt."
+    },
+    "file": {
+      "title": "Eine vorhandene Datei hinzufügen",
+      "open-edit-mods-choose-add-files": "Öffne **Edit Mods**, wähle **Add Files** und such die Dateien aus, oder zieh sie auf das Fenster. **Share Mods** speichert die Mods als eine Datei für andere, und **Add From Pack** fügt die Mods aus so einer Datei hinzu. Nimm nur Dateien von Leuten, denen du vertraust, denn eine Mod kann auf deinem Computer alles tun, was du auch kannst."
+    }
+  },
+  "play": {
+    "title": "Spielen",
+    "description": "Starte eine Instanz, mit oder ohne Internet.",
+    "start": {
+      "title": "Minecraft starten",
+      "open-the-instances-tab-and-choose": "Öffne den Tab **Instances** und wähle **Play**. Der erste Start kann etwas dauern, weil die Dateien von Minecraft geladen werden.",
+      "the-instances-tab-with-three": "Der Tab „Instances“ mit drei Instanzen. Jede hat die Knöpfe Play, Edit Mods, Add Mods, Edit Instance, Backup und Export.",
+      "you-cant-sign-in-yet-because": "Anmelden kannst du dich noch nicht, weil Mojang das erst genehmigen muss. Bis dahin stehen Instanzen, die du schon in ATLauncher hast, darunter bei **From ATLauncher**. Mit **Play** startet ATLauncher sie, mit dem Konto, das du dort benutzt."
+    },
+    "offline": {
+      "title": "Ohne Internet spielen",
+      "open-the-menu-next-to-play": "Öffne das Menü neben **Play** und wähle **Play Offline**. Starte die Instanz vorher einmal mit Internet, damit alle Dateien da sind. Auf die meisten Online-Server kommst du so nicht."
+    },
+    "quick-play": {
+      "title": "Direkt in eine Welt oder auf einen Server",
+      "choose-settings-on-the-instance": "Wähle bei der Instanz **Settings**. Unter **Quick Play Type** kannst du eine Welt, einen Server oder ein Realm festlegen, das nach dem Start gleich aufgeht. Das geht nur mit Minecraft-Versionen, die es unterstützen."
+    },
+    "crash": {
+      "title": "Wenn das Spiel abstürzt",
+      "choose-check-pack-on-the-instance": "Wähle bei der Instanz **Check Pack**. Das sucht fehlende und doppelte Mods, kaputte Einstellungen und beschädigte Dateien, und **Fix All** repariert, was geht. **Change Keys** findet Tasten, die mehrere Mods benutzen.",
+      "the-console-window-shows-what": "Das Konsolenfenster zeigt, was passiert ist. **Copy Log** kopiert den Text. **Upload Log** stellt ihn auf eine öffentliche Website. Lies ihn also vorher und lade nichts Privates hoch."
+    }
+  },
+  "servers": {
+    "title": "Einen Server betreiben",
+    "description": "Richte auf deinem eigenen Computer einen Minecraft-Server ein und spiel mit Freunden.",
+    "create": {
+      "title": "Server erstellen",
+      "with-a-modpack-open-the-add": "**Mit Modpack:** Öffne den Tab **Add Pack** und wähle beim Modpack **Create Server**. Das gibt es nicht bei jedem.",
+      "without-a-modpack-open-the-add": "**Ohne Modpack:** Öffne den Tab **Add Pack**, wähle **Create Or Import**, Version und Loader und dann **Create Server**. Paper und Purpur sind für Plugins und gehen nur bei Servern."
+    },
+    "start": {
+      "title": "Server starten",
+      "open-the-servers-tab-and-choose": "Öffne den Tab **Servers** und wähle **Launch**.",
+      "the-first-time-the-server-stops": "Beim ersten Mal hört der Server von selbst wieder auf. Wähle **Open Folder**, öffne `eula.txt` und lies die [Regeln von Mojang](eula).",
+      "if-you-agree-change-eula-false": "Wenn du einverstanden bist, ändere `eula=false` in `eula=true`, speichere die Datei und starte den Server noch einmal.",
+      "to-stop-it-type-stop-in": "Zum Beenden tippst du `stop` in das Serverfenster. Wenn du das Fenster einfach schließt, kann die Welt beschädigt werden.",
+      "the-servers-tab-with-one-server": "Der Tab „Servers“ mit einem Server und seinem Knopf „Launch“."
+    },
+    "join": {
+      "title": "Dem Server beitreten",
+      "on-the-same-computer-use-the": "Am selben Computer nimmst du die Adresse `localhost`. Im Heimnetz nimmst du die lokale Adresse des Computers, auf dem der Server läuft. Freunde außerhalb kommen nur darauf, wenn du im Router den Port 25565 öffnest. Schalte vorher die Whitelist ein, damit nur Leute hereinkommen, die du kennst."
+    }
+  },
+  "skins": {
+    "title": "Skins sammeln, bearbeiten und anziehen",
+    "description": "Alle Skins an einem Ort: von jeder Seite ansehen, neue malen und mit anderen teilen.",
+    "add": {
+      "title": "Skins sammeln",
+      "open-the-skins-tab-and-choose": "Öffne den Tab **Skins** und wähle **Add Skins**. Du kannst Dateien, einen ganzen Ordner, Links oder den Skin eines Spielers über seinen Namen hinzufügen, oder Dateien auf die Seite ziehen. Den Skin, den du trägst, speichert der Launcher von selbst. Bei Skins aus Essential klickst du den Skin dort mit rechts an, wählst „Copy Link“ und fügst den Link hier ein.",
+      "the-skins-tab-a-player-in": "Der Tab „Skins“: links ein Spieler in 3D, rechts die gesammelten Skins."
+    },
+    "met": {
+      "title": "Skins von Spielern, die du getroffen hast",
+      "players-you-met-shows-the-skins": "**Players You Met** zeigt die Skins, die Minecraft von deinen Servern behalten hat. Jemand hat sie gemacht, also frag, bevor du einen weitergibst."
+    },
+    "wear": {
+      "title": "Skin oder Umhang anziehen",
+      "choose-a-skin-and-then-wear": "Wähle einen Skin und dann **Wear**. Unter **Cape** siehst du deine eigenen Umhänge und kannst sie wechseln. Umhänge von OptiFine, MinecraftCapes und LabyMod kannst du ansehen, ändern kann sie nur die jeweilige Mod. Zum Anziehen musst du mit deinem Minecraft-Konto angemeldet sein."
+    },
+    "edit": {
+      "title": "Malen und bearbeiten",
+      "edit-and-paint-a-new-one": "**Edit** und **Paint A New One** öffnen den Editor. Du malst auf dem Spieler oder auf dem flachen Skin und gibst jedem Skin Name, Autor, Stichwörter und Notizen. **Duplicate** öffnet eine Kopie, die gespeichert wird, sobald du etwas darauf gemalt hast. **Glow** und **Blinking Eyes** sehen Spieler mit der Mod Entity Texture Features."
+    },
+    "share": {
+      "title": "Teilen",
+      "choose-one-or-more-skins-and": "Wähle einen oder mehrere Skins und dann **Share**. Du entscheidest, was andere sehen, zum Beispiel den Namen, aber nicht deine Notizen. Heraus kommt eine .kobyteskins-Datei, die **Add Skins** öffnet. Für andere Programme gibt es **Save As PNG**."
+    },
+    "web": {
+      "title": "Im Browser",
+      "my-kobyte-has-the-same-collection": "[Mein Kobyte](app) hat dieselbe Sammlung, wenn du sie synchronisierst. Auch dort kannst du Skins hinzufügen, malen, teilen und löschen. Nur zum Anziehen brauchst du den Launcher."
+    }
+  },
+  "import-export": {
+    "title": "Instanzen importieren und exportieren",
+    "description": "Hol eine Instanz aus einem anderen Launcher oder gib eine von deinen weiter.",
+    "import": {
+      "title": "Importieren",
+      "to-copy-instances-from-a-launcher": "Um Instanzen aus einem Launcher auf diesem Computer zu kopieren, öffne den Tab **Add Pack** und wähle **Other Launchers**. Hake die gewünschten an und importiere sie. Die Originale bleiben, wo sie sind.",
+      "the-page-other-launchers-with-the": "Die Seite „Other Launchers“ mit den Instanzen, die sie in Prism Launcher und MultiMC gefunden hat.",
+      "import-from-atlauncher-on-the-same": "**Import from ATLauncher...** auf derselben Seite holt auch deine Einstellungen, Server und Backups. Du wählst jeden Teil selbst aus, am Anfang ist nichts angehakt. Die Dateien von ATLauncher bleiben, wie sie sind, und seine Konten werden nie kopiert.",
+      "for-everything-else-choose-create-or": "Für alles andere wähle dort **Create Or Import**. Dann wähle:",
+      "choose-files-or-choose-folder-for": "**Choose Files** oder **Choose Folder** für ein Kobyte- oder Modrinth-Pack (.mrpack), ein Zip von MultiMC oder Prism oder den Ordner einer Instanz. Du kannst sie auch auf die Seite ziehen",
+      "import-after-pasting-a-link-to": "**Import**, nachdem du einen Link zu einem Modpack auf Modrinth oder zu einer Datei eingefügt hast",
+      "curseforge-packs-need-access-to": "Für CurseForge-Packs braucht der Launcher Zugang zu CurseForge. Den hat er noch nicht."
+    },
+    "export": {
+      "title": "Exportieren",
+      "choose-export-on-the-instance": "Wähle bei der Instanz **Export**.",
+      "pick-a-format-the-kobyte-pack": "Wähle ein Format. Das Kobyte-Pack ist eine .mrpack-Datei, die auch andere Launcher öffnen. In diesem bringt sie dazu Bild, Arbeitsspeicher und ausgeschaltete Mods mit.",
+      "tick-the-folders-to-include-and": "Hake die Ordner an, die mit sollen, und wähle **Export**.",
+      "if-you-share-the-file-leave": "Wenn du die Datei weitergibst, lass Ordner mit Privatem weg, zum Beispiel Welten oder Screenshots. Die Formate von CurseForge und MultiMC brauchen einen Mod-Loader.",
+      "the-window-for-exporting-with-name": "Das Fenster zum Exportieren mit Name, Version, Format und den Ordnern, die mitkommen."
+    }
+  },
+  "mod-loaders": {
+    "title": "Mod-Loader ändern",
+    "description": "Der Mod-Loader sorgt dafür, dass Minecraft Mods laden kann. Du kannst ihn auch später ändern.",
+    "steps": {
+      "title": "Hinzufügen, aktualisieren oder entfernen",
+      "make-a-backup-of-the-instance": "Mach eine Sicherung der Instanz.",
+      "choose-edit-instance-on-the-instance": "Wähle bei der Instanz **Edit Instance**.",
+      "choose-what-you-want-to-do": "Wähle, was du tun willst, zum Beispiel **Add Fabric**, **Change Fabric Version** oder **Remove Fabric**.",
+      "mods-are-made-for-one-loader": "Mods sind für einen bestimmten Loader gemacht. Wechselst du zum Beispiel von Forge zu Fabric, brauchst du von jeder Mod die Fabric-Version."
+    },
+    "minecraft": {
+      "title": "Minecraft-Version ändern",
+      "choose-edit-instance-then-change": "Wähle **Edit Instance** und dann **Change Minecraft Version**.",
+      "pick-a-version-and-choose-check": "Such dir eine Version aus und wähle **Check**. Der Launcher zeigt, welche Mods dort laufen, welche vielleicht laufen und welche nicht.",
+      "choose-create-copy-your-instance-and": "Wähle **Create Copy**. Deine Instanz und ihre Welten bleiben, wie sie sind. Wenn du keine Kopie willst, setz vorher das Häkchen bei **Change this instance, without a copy**. Der Launcher speichert dann ein volles Backup, bevor er etwas ändert.",
+      "worlds-can-only-go-to-a": "Welten können nur in ein neueres Minecraft, nie zurück. Nimmst du ein älteres, bleiben neuere Welten in der alten Instanz."
+    }
+  },
+  "mod-safety": {
+    "title": "Schutz vor schädlichen Mods",
+    "description": "Eine Mod kann alles, was ein Programm kann. Der Launcher sucht vor dem Start nach Anzeichen für Schadsoftware.",
+    "scan": {
+      "title": "Was der Launcher prüft",
+      "before-a-game-starts-the-launcher": "Vor dem Start prüft der Launcher neue und geänderte Mods. Sieht etwas gefährlich aus, sagt ein rotes Fenster, was er gefunden hat, und du kannst der Mod erst nach zehn Sekunden vertrauen.",
+      "to-check-something-yourself-open": "Selbst prüfst du etwas unter **Tools** mit **Scan Mods**: deine Bibliothek oder eine Instanz, Dateien und Ordner auf deinem Computer oder einen Link, zum Beispiel die Seite einer Mod oder eines Modpacks auf Modrinth. Ein Modpack wird mit allen Mods geprüft, die es installieren würde. Dateien von einem Link werden nur gelesen, nie gestartet und danach gelöscht. Links zu CurseForge gehen noch nicht.",
+      "mods-that-are-malware-beyond-doubt": "Mods, die ohne Zweifel Schadsoftware sind, werden blockiert, und das Spiel startet nicht mit ihnen. Das änderst du in den Einstellungen unter **Mods** mit **Block Malware?**, einen guten Grund dafür gibt es aber fast nie.",
+      "no-scan-finds-everything-and-a": "Keine Prüfung findet alles, und eine Warnung kann ein Fehlalarm sein. Ein Virenschutz wird dadurch nicht ersetzt.",
+      "the-tools-tab-scan-mods-is": "Der Tab „Tools“. „Scan Mods“ ist der zweite Eintrag."
+    },
+    "habits": {
+      "title": "So vermeidest du sie",
+      "get-mods-from-modrinth-or-curseforge": "Hol dir Mods von Modrinth, CurseForge oder der Seite der Leute, die sie machen.",
+      "dont-open-mods-or-packs-that": "Öffne keine Mods oder Modpacks, die dir jemand im Chat schickt, auch nicht von Bekannten.",
+      "be-careful-if-a-mod-wants": "Sei vorsichtig, wenn du für eine Mod deinen Virenschutz ausschalten sollst."
+    },
+    "infected": {
+      "title": "Wenn du eine gestartet hast",
+      "disconnect-the-computer-from-the": "Trenn den Computer vom Internet.",
+      "change-your-passwords-on-another": "Ändere deine Passwörter auf einem anderen Gerät, zuerst für E-Mail und Microsoft-Konto, und melde dich überall ab.",
+      "reinstall-the-system-deleting-the": "Installiere das System neu. Die Mod zu löschen reicht nicht, weil sich Schadsoftware oft selbst kopiert."
+    }
+  },
+  "backups": {
+    "title": "Sicherung erstellen",
+    "description": "Speichere eine Kopie einer Instanz, damit du zurückkannst, wenn etwas kaputtgeht.",
+    "make": {
+      "title": "Eine Instanz sichern",
+      "choose-backup-on-the-instance-and": "Wähle bei der Instanz **Backup** und dann, wie viel gesichert wird:",
+      "normal-backup-worlds-mod-settings": "**Normal Backup**: Welten, Mod-Einstellungen und Spieloptionen",
+      "normal-mods-backup-the-same-and": "**Normal + Mods Backup**: dasselbe und dazu die Mods",
+      "full-backup-the-whole-instance": "**Full Backup**: der ganze Ordner der Instanz",
+      "the-zip-file-is-saved-in": "Die Zip-Datei liegt im Ordner `backups`, wenn du in den Einstellungen keinen anderen gewählt hast."
+    },
+    "auto": {
+      "title": "Automatisch sichern",
+      "open-settings-then-backups-and-turn": "Öffne **Settings**, dann **Backups**, und schalte **Enable Automatic Backup After Launch** ein.",
+      "the-backup-settings-how-much-to": "Die Einstellungen für Backups: wie viel gesichert wird, der Ordner und das automatische Backup."
+    },
+    "restore": {
+      "title": "Eine Sicherung zurückholen",
+      "there-is-no-button-for-this": "Dafür gibt es noch keinen Knopf. Schließ Minecraft, wähle bei der Instanz **Open Folder** und entpacke die Zip-Datei dort. Neuere Dateien mit demselben Namen werden dabei ersetzt."
+    }
+  },
+  "sync": {
+    "title": "Computer synchronisieren",
+    "description": "Halte Einstellungen, Modpack-Listen, Skins und Welten auf allen Computern gleich.",
+    "start": {
+      "title": "Einschalten",
+      "open-settings-then-sync-and-choose": "Öffne **Settings**, dann **Sync**, und wähle **Sign In With The Browser**.",
+      "sign-in-on-the-page-that": "Melde dich auf der Seite an, die sich öffnet. Hast du noch kein Konto, wähle „Konto erstellen“ und such dir einen Namen und ein Passwort mit mindestens 10 Zeichen aus.",
+      "write-down-the-recovery-key-you": "Schreib den Wiederherstellungsschlüssel auf. Du brauchst ihn, wenn du dein Passwort vergisst. Er wird nur einmal gezeigt, und niemand kann ihn dir noch einmal geben.",
+      "choose-allow-and-the-launcher-is": "Wähle „Erlauben“, und der Launcher ist verbunden.",
+      "pick-what-to-sync-and-choose": "Wähle, was synchronisiert wird, und dann **Sync Now**.",
+      "you-dont-need-an-email-address": "Eine E-Mail-Adresse brauchst du nicht. 3 GB sind kostenlos. Mit deinem Minecraft-Konto hat dieses Konto nichts zu tun. Das alles geht auch direkt im Launcher, ohne Browser.",
+      "the-sync-settings-before-signing-in": "Die Einstellungen für Sync vor der Anmeldung, mit dem Knopf „Sign In With The Browser“."
+    },
+    "connect": {
+      "title": "Einen weiteren Computer verbinden",
+      "open-the-same-page-there-and": "Öffne dort dieselbe Seite und wähle **Sign In With The Browser** oder **Sign In**. Wenn du dein Passwort nicht eintippen willst, holst du dir auf dem ersten Computer mit **Connect Another Computer** einen Code und wählst auf dem anderen **Use A Code From Another Computer**. Der Code gilt einmal und 10 Minuten lang."
+    },
+    "web": {
+      "title": "Im Browser oder auf dem Handy ansehen",
+      "my-kobyte-on-this-website-shows": "[Mein Kobyte](app) auf dieser Website zeigt deine Modpacks, Welten, Skins und den belegten Platz. Dort kannst du sie herunterladen oder löschen, [Skins malen und teilen](skins), Name, Passwort und Bild ändern und Geräte umbenennen oder abmelden. Die Android-App kann dasselbe."
+    },
+    "two-step": {
+      "title": "Dein Konto mit einem Code schützen",
+      "in-my-kobyte-choose-turn-on": "Wähle in [Mein Kobyte](app) „Anmeldung in zwei Schritten einschalten“ und scann den QR-Code mit einer Authenticator-App oder einem Passwortmanager. Zum Anmelden brauchst du dann nach Name und Passwort auch einen Code daraus. Nutze im Launcher **Sign In With The Browser**. Wenn du die App verlierst, schaltet dein Wiederherstellungsschlüssel das wieder aus. Hast du ihn nicht mehr, hol dir dort zuerst einen neuen."
+    },
+    "password": {
+      "title": "Wenn du dein Passwort vergessen hast",
+      "choose-i-forgot-my-password-and": "Wähle **I Forgot My Password** und gib deinen Wiederherstellungsschlüssel und ein neues Passwort ein. Alle Geräte werden abgemeldet, die Anmeldung in zwei Schritten geht aus, und du bekommst einen neuen Schlüssel. Ohne Schlüssel und ohne verbundenes Gerät kommt niemand mehr hinein."
+    },
+    "packs": {
+      "title": "Deine Modpacks holen",
+      "only-the-list-of-mods-is": "Nur die Liste der Mods wird synchronisiert, nicht die Mods selbst. Wähle das Modpack unter **On the server** und dann **Get**, und der Launcher lädt es neu herunter. Mods, die es nicht auf Modrinth gibt, musst du selbst hinzufügen."
+    },
+    "both": {
+      "title": "Wenn du auf beiden gespielt hast",
+      "nothing-is-overwritten-if-a-world": "Nichts wird überschrieben. Hat sich eine Welt auf zwei Computern geändert, bekommst du beide, und die zweite heißt „World (2)“. Wenn du spielst, wartet ein laufender Sync und geht weiter, sobald du Minecraft schließt."
+    },
+    "delete": {
+      "title": "Beenden und löschen",
+      "disconnect-this-computer-stops-sync": "**Disconnect This Computer** beendet Sync auf diesem Computer. **Delete Everything** löscht alle Dateien sofort vom Server. Die Dateien auf deinen Computern bleiben immer. Auf dem Server gibt es kein Backup, also mach [dein eigenes](backups)."
+    }
+  },
+  "java": {
+    "title": "Arbeitsspeicher und Java",
+    "description": "Gib Minecraft mehr Arbeitsspeicher oder ändere das Java, mit dem es läuft.",
+    "where": {
+      "title": "Wo du es änderst",
+      "for-all-instances-settings-tab-then": "**Für alle Instanzen:** Tab **Settings**, dann **Java/Minecraft**.",
+      "for-one-instance-settings-on-the": "**Für eine Instanz:** bei der Instanz **Settings**, dann **Java/Minecraft**. Das ersetzt für diese Instanz die allgemeine Einstellung.",
+      "the-java-settings-with-memory-window": "Die Java-Einstellungen mit Arbeitsspeicher, Fenstergröße, Java-Pfad und Java-Parametern."
+    },
+    "memory": {
+      "title": "Arbeitsspeicher",
+      "change-maximum-memory-ram-the-number": "Ändere **Maximum Memory/Ram**. Die Zahl ist in MB, 4096 sind also 4 GB. Große Modpacks brauchen oft 6 bis 8 GB. Lass genug für den Rest deines Computers übrig, denn zu viel kann das Spiel langsamer machen."
+    },
+    "version": {
+      "title": "Java-Version",
+      "leave-use-java-provided-by-minecraft": "Lass **Use Java Provided By Minecraft** eingeschaltet. Der Launcher lädt dann für jede Minecraft-Version das passende Java. Wenn du dein eigenes brauchst, schalte es aus und trag den **Java Path** ein."
+    },
+    "arguments": {
+      "title": "Java-Argumente",
+      "extra-options-go-into-java": "Weitere Optionen kommen in **Java Parameters**. Trag nur ein, was du verstehst. Wenn Minecraft nicht mehr startet, wähle **Reset** neben dem Feld."
+    }
+  },
+  "server-settings": {
+    "title": "Arbeitsspeicher und Java für Server",
+    "description": "Ein Server hat eigene Einstellungen für Arbeitsspeicher und Java. Sie stehen in seiner Startdatei.",
+    "open": {
+      "title": "Startdatei öffnen",
+      "stop-the-server-and-choose-open": "Beende den Server und wähle bei ihm **Open Folder**. Öffne unter Windows `LaunchServer.bat`, unter Linux und macOS `LaunchServer.sh` in einem Texteditor. Manche Modpacks bringen eine eigene Startdatei mit. Sieh dann auf der Hilfeseite des Modpacks nach."
+    },
+    "values": {
+      "title": "Was du ändern kannst",
+      "memory": "Arbeitsspeicher",
+      "memory-text": "`maxmemory` unter Windows, `MEMORY` unter Linux und macOS. Vorgegeben ist `2G`. Schreib `4G` für 4 GB, nicht `4GB`.",
+      "java": "Java-Version",
+      "java-text": "`javapath` oder `JAVAPATH`: der Pfad zum Java-Programm. Wenn du den Server aus dem Launcher startest, nimmt er vielleicht stattdessen das Java von Minecraft.",
+      "arguments": "Java-Argumente",
+      "arguments-text": "`jvmargs` oder `JVMARGS`: weitere Optionen, innerhalb der Anführungszeichen.",
+      "save-the-file-and-start-the": "Speichere die Datei und starte den Server neu."
+    }
+  },
+  "graphics-card": {
+    "title": "Grafikkarte auswählen",
+    "description": "Viele Laptops haben zwei Grafikkarten. So nimmt Minecraft die schnelle.",
+    "check": {
+      "title": "Nachsehen, welche benutzt wird",
+      "press-f3-in-the-game-the": "Drück im Spiel F3. Rechts steht der Name der Grafikkarte. Bei manchen Laptops musst du Fn und F3 drücken."
+    },
+    "windows": {
+      "title": "Windows",
+      "open-the-windows-settings-and-go": "Öffne die Windows-Einstellungen und geh zu System, Bildschirm, Grafik. Füge die `javaw.exe` hinzu, mit der Minecraft läuft, und stell sie auf hohe Leistung. Hat der Launcher Java geladen, liegt sie in seinem Ordner `runtimes`."
+    },
+    "linux": {
+      "title": "Linux",
+      "choose-settings-on-the-instance-then": "Wähle bei der Instanz **Settings**, dann **Commands**. Stell **Enable commands** auf **Yes** und trag für eine NVIDIA-Karte das als **Wrapper command** ein:",
+      "prime-run-has-to-be-installed": "`prime-run` muss installiert sein. Unter Arch Linux steckt es im Paket `nvidia-prime`. Bei AMD und Intel nimmst du `env DRI_PRIME=1 %command%`.",
+      "the-commands-of-an-instance-the": "Die Befehle einer Instanz. Der „Wrapper command“ ist das letzte Feld."
+    }
+  },
+  "start-options": {
+    "title": "Startoptionen",
+    "description": "Optionen für Verknüpfungen und das Terminal, zum Beispiel um eine Instanz direkt zu starten.",
+    "use": {
+      "title": "So benutzt du sie",
+      "add-them-to-the-end-of": "Häng sie hinten an den Befehl, der den Launcher startet:",
+      "java-jar-file-jar-launch-my": "java -jar DATEI.jar --launch=\"Meine Instanz\" --close-launcher"
+    },
+    "list": {
+      "title": "Die nützlichsten",
+      "launch": "Startet die Instanz mit diesem Namen.",
+      "launch-server": "Startet den Server mit diesem Namen.",
+      "close-launcher": "Schließt den Launcher, nachdem die Instanz gestartet ist.",
+      "no-console": "Blendet das Konsolenfenster aus.",
+      "working-dir": "Nimmt diesen Ordner für Instanzen, Einstellungen und alles andere.",
+      "debug": "Schreibt mehr Einzelheiten ins Log."
+    }
+  },
+  "support": {
+    "messages-in-english": "Der Launcher zeigt diese Meldungen derzeit auf Englisch an.",
+    "support": "Hilfe",
+    "do-not-contact-atlauncher-mojang-or": "**Wende dich wegen Kobyte nicht an ATLauncher, Mojang oder Microsoft.** Sie haben diesen Launcher nicht gemacht und können dir nicht helfen.",
+    "report-a-bug": "Einen Fehler melden",
+    "look-through-the-github-issues-to": "Sieh in den [GitHub Issues](issues) nach, ob der Fehler schon bekannt ist.",
+    "if-not-open-a-new-issue": "Wenn nicht, [erstelle ein neues Issue](choose). Schreib, was du getan hast, was du erwartet hast und was passiert ist. Nenne auch dein Betriebssystem und die Version des Launchers.",
+    "if-you-add-a-log-read": "Wenn du ein Log anhängst, lies es vorher durch und entferne alles Private, zum Beispiel deinen Benutzernamen in Ordnerpfaden.",
+    "no-github-account-write-to-mail": "Kein GitHub-Konto? Schreib an {{mail}}.",
+    "report-a-security-problem": "Eine Sicherheitslücke melden",
+    "send-it-by-email-to-mail": "Schick sie per E-Mail an {{mail}}. Bitte erstelle kein öffentliches Issue, damit die Lücke geschlossen werden kann, bevor andere sie ausnutzen. Schick nie Passwörter, Anmeldecodes oder deine Datei `accounts.json`.",
+    "sign-in-errors": "Fehler bei der Anmeldung",
+    "minecraft-has-not-been-purchased": "“Minecraft Has Not Been Purchased”",
+    "the-microsoft-account-you-used-does": "Das verwendete Microsoft-Konto besitzt keine Minecraft: Java Edition. Prüfe, ob du das richtige Konto gewählt hast. Mit dem Xbox Game Pass musst du dich einmal im offiziellen Minecraft Launcher anmelden und das Spiel dort starten. Dabei wird dein Spielername angelegt.",
+    "error-logging-into-xbox-live": "“Error logging into Xbox Live”",
+    "the-message-says-which-of-these": "Die Meldung nennt den Grund: Das Konto hat noch kein Xbox-Profil, es ist ein Kinderkonto ohne Familiengruppe oder Xbox Live ist im Land des Kontos nicht verfügbar. Ein Xbox-Profil kannst du anlegen, indem du dich auf [minecraft.net](minecraft) anmeldest.",
+    "failed-to-fetch-login-code-from": "“Failed to fetch login code from Microsoft”",
+    "check-your-internet-connection-or": "Prüfe deine Internetverbindung oder wähle im selben Fenster „Login with Browser“.",
+    "you-must-login-again": "“You Must Login Again”",
+    "your-saved-sign-in-has-expired": "Deine gespeicherte Anmeldung ist abgelaufen oder wurde widerrufen. Melde dich neu an.",
+    "remove-an-account": "Ein Konto entfernen",
+    "open-the-accounts-tab-choose-the": "Öffne den Tab „Accounts“, wähle das Konto und klicke auf „Delete“. Damit wird die gespeicherte Anmeldung gelöscht.",
+    "to-withdraw-the-launchers-access-as": "Um dem Launcher auch den Zugriff zu entziehen, entferne ihn bei den [Apps mit Zugriff auf dein Microsoft-Konto](consent).",
+    "where-files-are-stored": "Wo die Dateien liegen",
+    "everything-is-in-the-launchers-own": "Alles liegt im Ordner des Launchers:",
+    "instances-your-modpacks-with-their": "`instances`: deine Modpacks mit ihren Mods und Welten",
+    "servers-servers-you-created": "`servers`: Server, die du erstellt hast",
+    "backups-instance-backups": "`backups`: Sicherungen deiner Instanzen",
+    "configs-settings-and-accounts-in": "`configs`: Einstellungen, dazu die Konten in `accounts.json`",
+    "logs-log-files": "`logs`: Logdateien",
+    "docs-these-guides": "`docs`: diese Anleitungen, auch ohne Internet zu lesen. Öffne darin `index.html`",
+    "if-you-run-the-launcher-as": "Wenn du den Launcher als einzelne Datei startest, ist es der Ordner, in dem diese Datei liegt. Sonst ist es `%APPDATA%\\KobyteLauncher` unter Windows, `~/Library/Application Support/.kobytelauncher` unter macOS und `~/.local/share/kobytelauncher` unter Linux."
+  }
+}

@@ -1,6 +1,7 @@
 // Builds the dashboard and the Android app, which share the website's parts and styles.
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { getLanguages } from '../website/src/languages.ts';
 
 const path = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 
@@ -9,6 +10,7 @@ export default defineConfig(({ mode }) => ({
   root: path(mode === 'admin' ? 'admin' : 'phone'),
   base: mode === 'admin' ? '/admin/' : './',
   publicDir: path('public'),
+  define: { LANGUAGES: JSON.stringify(getLanguages()) },
   build: {
     outDir: path(`dist/${mode === 'admin' ? 'admin' : 'phone'}`),
     emptyOutDir: true,

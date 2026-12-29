@@ -1,87 +1,53 @@
 import { contactEmail, issuesUrl } from '../config';
+import { longTexts, translator } from '../longTexts';
+import type { Lang } from '../text';
 
 const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
 
-/** Where to get help. Support.de.tsx says the same in German. */
-export function Support() {
+/** Where to get help. The texts are in src/locales, in docs.json. */
+export function Support({ lang }: { lang: Lang }) {
+  const t = translator(lang, longTexts(lang).docs.support);
+  /** The launcher's messages are in English on every page. */
+  const english = lang === 'en' ? undefined : 'en';
   return (
     <div className="wrap article">
-      <h1>Support</h1>
-      <p>
-        <strong>Do not contact ATLauncher, Mojang or Microsoft for Kobyte support.</strong> They did not make this
-        launcher and cannot help with it.
-      </p>
-
-      <h2>Report a bug</h2>
+      <h1>{t('support')}</h1>
+      <p>{t('do-not-contact-atlauncher-mojang-or')}</p>
+      <h2>{t('report-a-bug')}</h2>
       <ol>
-        <li>
-          Look through the <a href={issuesUrl}>GitHub Issues</a> to see if it is already known.
-        </li>
-        <li>
-          If not, <a href={`${issuesUrl}/new/choose`}>open a new issue</a>. Say what you did, what you expected and what
-          happened, and add your operating system and launcher version.
-        </li>
-        <li>If you add a log, read it first and remove anything private, such as your user name in folder paths.</li>
+        <li>{t('look-through-the-github-issues-to', { issues: issuesUrl })}</li>
+        <li>{t('if-not-open-a-new-issue', { choose: `${issuesUrl}/new/choose` })}</li>
+        <li>{t('if-you-add-a-log-read')}</li>
       </ol>
-      <p>No GitHub account? Write to {mail}.</p>
-
-      <h2>Report a security problem</h2>
-      <p>
-        Send it by email to {mail}. Please do not open a public issue, so it can be fixed before others can use it.
-        Never send passwords, sign-in codes or your <code>accounts.json</code> file.
-      </p>
-
-      <h2>Sign-in errors</h2>
-      <h3>“Minecraft Has Not Been Purchased”</h3>
-      <p>
-        The Microsoft account you used does not own Minecraft: Java Edition. Check that you picked the right account.
-        With Xbox Game Pass, sign in to the official Minecraft Launcher and start the game there once. This creates
-        your player name.
-      </p>
-      <h3>“Error logging into Xbox Live”</h3>
-      <p>
-        The message says which of these it is: the account has no Xbox profile yet, it is a child account that is not
-        in a family group, or Xbox Live is not available in the account’s country. You can create an Xbox profile by
-        signing in at <a href="https://www.minecraft.net/login">minecraft.net</a>.
-      </p>
-      <h3>“Failed to fetch login code from Microsoft”</h3>
-      <p>Check your internet connection, or choose “Login with Browser” in the same window.</p>
-      <h3>“You Must Login Again”</h3>
-      <p>Your saved sign-in has expired or was withdrawn. Sign in again to replace it.</p>
-
-      <h2>Remove an account</h2>
+      <p>{t('no-github-account-write-to-mail', { mail })}</p>
+      <h2>{t('report-a-security-problem')}</h2>
+      <p>{t('send-it-by-email-to-mail', { mail })}</p>
+      <h2>{t('sign-in-errors')}</h2>
+      {lang !== 'en' && <p>{t('messages-in-english')}</p>}
+      <h3 lang={english}>{t('minecraft-has-not-been-purchased')}</h3>
+      <p>{t('the-microsoft-account-you-used-does')}</p>
+      <h3 lang={english}>{t('error-logging-into-xbox-live')}</h3>
+      <p>{t('the-message-says-which-of-these', { minecraft: 'https://www.minecraft.net/login' })}</p>
+      <h3 lang={english}>{t('failed-to-fetch-login-code-from')}</h3>
+      <p>{t('check-your-internet-connection-or')}</p>
+      <h3 lang={english}>{t('you-must-login-again')}</h3>
+      <p>{t('your-saved-sign-in-has-expired')}</p>
+      <h2>{t('remove-an-account')}</h2>
       <ol>
-        <li>Open the Accounts tab, choose the account and select “Delete”. This removes its saved sign-in.</li>
-        <li>
-          To withdraw the launcher’s access as well, remove it from the{' '}
-          <a href="https://account.live.com/consent/Manage">apps with access to your Microsoft account</a>.
-        </li>
+        <li>{t('open-the-accounts-tab-choose-the')}</li>
+        <li>{t('to-withdraw-the-launchers-access-as', { consent: 'https://account.live.com/consent/Manage' })}</li>
       </ol>
-
-      <h2>Where files are stored</h2>
-      <p>Everything is in the launcher’s own folder:</p>
+      <h2>{t('where-files-are-stored')}</h2>
+      <p>{t('everything-is-in-the-launchers-own')}</p>
       <ul>
-        <li>
-          <code>instances</code>: your modpacks, with their mods and worlds
-        </li>
-        <li>
-          <code>servers</code>: servers you created
-        </li>
-        <li>
-          <code>backups</code>: instance backups
-        </li>
-        <li>
-          <code>configs</code>: settings, and accounts in <code>accounts.json</code>
-        </li>
-        <li>
-          <code>logs</code>: log files
-        </li>
+        <li>{t('instances-your-modpacks-with-their')}</li>
+        <li>{t('servers-servers-you-created')}</li>
+        <li>{t('backups-instance-backups')}</li>
+        <li>{t('configs-settings-and-accounts-in')}</li>
+        <li>{t('logs-log-files')}</li>
+        <li>{t('docs-these-guides')}</li>
       </ul>
-      <p>
-        If you run the launcher as a single file, its folder is the one that file is in. Otherwise it is{' '}
-        <code>%APPDATA%\KobyteLauncher</code> on Windows, <code>~/Library/Application Support/.kobytelauncher</code> on
-        macOS and <code>~/.local/share/kobytelauncher</code> on Linux.
-      </p>
+      <p>{t('if-you-run-the-launcher-as')}</p>
     </div>
   );
 }

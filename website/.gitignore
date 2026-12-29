@@ -1,2 +1,4 @@
 node_modules/
 dist/
+# the guides for the launcher, made by the build
+offline/

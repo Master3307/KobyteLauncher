@@ -13,14 +13,17 @@ pnpm check:live # fails while the privacy page still has open points
 
 - Settings, links and the release switch: `src/config.ts`
 - Contact address and issue tracker: `bugs` in `package.json`
-- Short texts in both languages: `src/text.ts`. Long pages: `src/pages/`, German ones end in `.de.tsx`
-- English is at `/`, German at `/de`. Change both languages together
-- Documentation pages: `src/docs/`, both languages next to each other
+- All texts: `src/locales/<language>/`. `site.json` has the short ones, `manager.json` My Kobyte and the Android app, `docs.json` the
+  guides and `legal.json` the privacy page, terms and licence. English and German are ours, so change both together. The others
+  come from [Weblate](https://weblate.master3307.org/engage/kobyte/)
+- English is at `/`, the others at `/<language>`. Each folder in `src/locales` is a language, nothing else has to be changed
+- Documentation pages: `src/docs/` has what is on them and where links lead, `docs.json` the texts
+- The guides without internet: the build also writes them to `offline/`, and the launcher's build packs them into its jar
 - Discord picture: `fetch-avatar.js` saves it at build time through the profile API of the HomeSite repo, so visitors
   never connect to Discord. It changes on the website with the next build
 - Picture for shared links: `social-card.html`, saved as `public/hotlink-ok/social-en.png` and `social-de.png` (see below).
   Cloudflare lets other websites show pictures only from a folder with this name
-- Installing the website as an app: `public/manifest-en.json` and `manifest-de.json`. No service worker, because browsers no
+- Installing the website as an app: `src/manifest.json`, made for each language by `src/render.tsx`. No service worker, because browsers no
   longer need one and it could show old pages. Its name and light cube differ from the launcher and the Android app, so people
   can have all of them. `keywords` is not in the standard, but the extension "PWAs for Firefox" uses it. The pictures
   `app-wide` and `app-narrow` are screenshots of the home page.
@@ -49,8 +52,8 @@ done
 ## Web server
 
 The live site is set up in [server/](../server/README.md). Elsewhere, serve `dist/` as static files. Try `$uri`, then `$uri.html`, and use `/404.html` with status 404 for
-everything else. In nginx: `try_files $uri $uri.html $uri/ =404;` and `error_page 404 /404.html;`,
-plus `error_page 404 /de/404.html;` in a `location /de/` block with the same `try_files`.
+everything else. In nginx: `try_files $uri $uri.html =404;` and `error_page 404 /404.html;`. Each language has its own, such as
+`/de/404.html`, see `server/deploy/nginx.conf`.
 
 ## Releases
 

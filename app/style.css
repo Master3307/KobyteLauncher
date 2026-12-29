@@ -2,6 +2,7 @@
 @import '../website/src/components/Layout.css';
 @import '../website/src/components/BlockMark.css';
 @import '../website/src/components/Dropdown.css';
+@import '../website/src/components/TranslationNote.css';
 @import '../website/src/manager/style.css';
 
 h1 {

@@ -1,7 +1,7 @@
 import { type CSSProperties, useState } from 'react';
 import { BlockMark } from '../components/BlockMark';
 import { basics, themes } from '../colours';
-import { type Lang, texts } from '../text';
+import { type Lang, textsOf } from '../text';
 
 /** Empty cubes stay grey. */
 type Own = { block: string; cubes: string };
@@ -12,8 +12,8 @@ const own = (name: string) => document.documentElement.style.getPropertyValue(na
 /** Saves the website's colours in this browser. public/theme.js does the work, as it also shows them on every page. */
 export function Colours({ lang }: { lang: Lang }) {
   const [colours, setColours] = useState<Own>(() => ({ block: own('--own-block') || kobyte.block, cubes: own('--own-cubes') }));
-  const text = texts[lang].manager.colours;
-  const { basics: names, any, asBefore } = texts[lang].brand.custom;
+  const text = textsOf(lang).manager.colours;
+  const { basics: names, any, asBefore } = textsOf(lang).brand.custom;
   const pick = (choice: Own) => {
     setColours(choice);
     const isKobyte = choice.block === kobyte.block && !choice.cubes;
@@ -38,9 +38,9 @@ export function Colours({ lang }: { lang: Lang }) {
       {(['block', 'cubes'] as const).map((part) => (
         <fieldset key={part} className="swatches">
           <legend>{text[part]}</legend>
-          {basics.map((colour, index) => (
-            <label key={colour} title={names[index]} style={{ background: colour }}>
-              <input type="radio" name={part} aria-label={names[index]} checked={colours[part] === colour} onChange={() => pick({ ...colours, [part]: colour })} />
+          {basics.map(([name, colour]) => (
+            <label key={colour} title={names[name]} style={{ background: colour }}>
+              <input type="radio" name={part} aria-label={names[name]} checked={colours[part] === colour} onChange={() => pick({ ...colours, [part]: colour })} />
             </label>
           ))}
           {part === 'cubes' && (

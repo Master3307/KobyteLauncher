@@ -1,18 +1,18 @@
 import { siteName } from '../config';
-import { type Lang, localPath, texts } from '../text';
+import { type Lang, localPath, textsOf } from '../text';
 import { BlockMark } from './BlockMark';
 import { Dropdown } from './Dropdown';
-import { Emoji } from './Emoji';
+import { Emoji, hasEmoji } from './Emoji';
 
 /** The links at the top of every page. */
 const navLinks = (lang: Lang) =>
   [
-    { path: '/', label: texts[lang].nav.home },
-    { path: '/download', label: texts[lang].nav.download },
-    { path: '/docs', label: texts[lang].nav.docs },
-    { path: '/app', label: texts[lang].nav.manager },
-    { path: '/privacy', label: texts[lang].nav.privacy },
-    { path: '/support', label: texts[lang].nav.support },
+    { path: '/', label: textsOf(lang).nav.home },
+    { path: '/download', label: textsOf(lang).nav.download },
+    { path: '/docs', label: textsOf(lang).nav.docs },
+    { path: '/app', label: textsOf(lang).nav.manager },
+    { path: '/privacy', label: textsOf(lang).nav.privacy },
+    { path: '/support', label: textsOf(lang).nav.support },
   ].map((link) => ({ ...link, href: localPath(lang, link.path) }));
 
 /** `path` is the page's address in English, which marks its link and finds the other languages. */
@@ -26,7 +26,7 @@ export function Header({ lang, path }: { lang: Lang; path: string }) {
           <BlockMark className="brand-mark" />
           {siteName}
         </a>
-        <nav aria-label={texts[lang].nav.label}>
+        <nav aria-label={textsOf(lang).nav.label}>
           <ul>
             {navLinks(lang).map((link) => (
               <li key={link.path}>
@@ -39,19 +39,16 @@ export function Header({ lang, path }: { lang: Lang; path: string }) {
             <li>
               <Dropdown
                 className="languages"
-                label={texts[lang].language}
-                icon={<Emoji name={lang === 'de' ? 'german' : 'english'} />}
+                label={textsOf(lang).language}
+                icon={hasEmoji(lang) ? <Emoji name={lang} /> : lang.toUpperCase()}
                 value={lang}
-                options={[
-                  { value: 'en', label: 'English', emoji: 'english', href: localPath('en', page), lang: 'en' },
-                  { value: 'de', label: 'Deutsch', emoji: 'german', href: localPath('de', page), lang: 'de' },
-                ]}
+                options={LANGUAGES.map(({ code, name }) => ({ value: code, label: name, emoji: hasEmoji(code) ? code : undefined, href: localPath(code, page), lang: code }))}
               />
             </li>
           </ul>
         </nav>
         {/* public/theme.js makes it work. Without JavaScript it is hidden, and the page follows the device. */}
-        <button type="button" className="theme-switch" role="switch" aria-checked="false" aria-label={texts[lang].dark} title={texts[lang].dark}>
+        <button type="button" className="theme-switch" role="switch" aria-checked="false" aria-label={textsOf(lang).dark} title={textsOf(lang).dark}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <g className="sun" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />

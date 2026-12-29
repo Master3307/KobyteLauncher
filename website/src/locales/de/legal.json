@@ -1,0 +1,188 @@
+{
+  "privacy": {
+    "your-data-plainly-explained": "Deine Daten, einfach erklärt",
+    "this-is-a-hobby-project-i": "Das hier ist ein Hobbyprojekt. Ich speichere nur, was dafür nötig ist, verkaufe nichts und zeige keine Werbung. Hier steht alles in einfachen Worten.",
+    "in-short-your-instances-settings-and": "**Kurz gesagt:** Deine Instanzen, Einstellungen und Konten bleiben auf deinem Computer, außer du schaltest Sync ein. Auch dann bleibt dein Minecraft-Konto bei dir. Der Launcher hat keine Statistik und kein Tracking, und Absturzberichte sind aus, bis du sie einschaltest. Diese Website setzt nur ein Cookie, und nur wenn du dich mit deinem Kobyte-Konto anmeldest. Du kannst jederzeit alles selbst löschen.",
+    "there-is-only-an-early-version": "Von Kobyte Launcher gibt es bisher nur eine frühe Version. Sie kann dich nicht bei Microsoft anmelden und verbindet sich nicht mit CurseForge.",
+    "who-is-responsible": "[Wer verantwortlich ist](responsible)",
+    "launcher": "[Launcher](launcher)",
+    "sync": "[Sync](sync)",
+    "website": "[Website](website)",
+    "downloads": "[Downloads](downloads)",
+    "deleting-your-data": "[Deine Daten löschen](delete)",
+    "your-rights": "[Deine Rechte](rights)",
+    "good-to-know": "[Gut zu wissen](more)",
+    "who-is-responsible-2": "Wer verantwortlich ist",
+    "name-makes-the-launcher-runs-this": "{{name}} macht den Launcher, betreibt diese Website und ist für deine Daten verantwortlich. Bei Fragen, für eine Kopie deiner Daten oder für alles andere schreib an {{mail}}.",
+    "this-is-a-gmail-address-so": "Das ist eine Gmail-Adresse. Google verarbeitet also die Nachrichten, die du schickst. Ich nutze sie nur, um dir zu antworten (Artikel 6 Absatz 1 Buchstabe f DSGVO), und lösche sie, wenn du das möchtest.",
+    "launcher-2": "Launcher",
+    "what-is-stored-on-your-computer": "Was auf deinem Computer gespeichert wird",
+    "all-of-this-is-in-the": "All das liegt im Ordner des Launchers auf deinem Computer. Es verlässt ihn nur, wenn du [Sync](sync) einschaltest.",
+    "your-instances-mods-worlds": "**Deine Instanzen:** jeweils mit Mods, Welten, Screenshots und Einstellungen, dazu die Backups, die du machst.",
+    "your-settings-theme-language-memory": "**Deine Einstellungen:** Design, Sprache, Arbeitsspeicher, Ordner und alles andere, was du einstellst.",
+    "your-accounts-your-player-name-and": "**Deine Konten:** dein Spielername und deine ID sowie die Tokens, mit denen du angemeldet bleibst.",
+    "logs-what-the-launcher-and-the": "**Logs:** was der Launcher und das Spiel getan haben, um Probleme zu finden.",
+    "microsoft-sign-in": "Anmeldung mit Microsoft",
+    "you-sign-in-on-microsofts-own": "Du meldest dich auf der Website von Microsoft an. Der Launcher sieht dein Passwort also nie. Er bittet um zwei Berechtigungen:",
+    "xboxlive-signin-to-sign-in-to": "`XboxLive.signin`, um dich bei Xbox Live anzumelden, was Minecraft voraussetzt",
+    "offline-access-to-keep-you-signed": "`offline_access`, damit du angemeldet bleibst",
+    "the-resulting-microsoft-xbox-and": "Die Zugangsdaten (Tokens) von Microsoft, Xbox und Minecraft werden mit deinem Spielernamen und deiner Spieler-ID in `configs/accounts.json` gespeichert. Diese Datei ist **nicht verschlüsselt**. Wer sie lesen kann, könnte dein Konto in Minecraft benutzen. Gib sie deshalb nie weiter.",
+    "statistics-and-crash-reports": "Statistik und Absturzberichte",
+    "the-launcher-has-no-usage-statistics": "Der Launcher erstellt keine Nutzungsstatistik und verfolgt dich nicht. Was er getan hat, zum Beispiel Prüfungen, Updates und Sicherungen, schreibt er auf deinem Computer in `logs/activity`. Diese Dateien werden nie gesendet.",
+    "crash-reports-are-off-unless-you": "Absturzberichte sind aus, solange du nicht in den Einstellungen unter „Logging“ die Option „Send Crash Reports Automatically“ einschaltest (deine Einwilligung, Artikel 6 Absatz 1 Buchstabe a DSGVO). Dort kannst du sie jederzeit wieder ausschalten.",
+    "a-report-contains-the-error-message": "Ein Bericht enthält die Fehlermeldung, die Stelle im Code und die Versionen von Launcher, Java und Betriebssystem. Benutzernamen in Ordnernamen, E-Mail-Adressen und IP-Adressen entfernt mein Server aus der Meldung, bevor er den Bericht speichert. Eine Kennung, die dich identifiziert, enthält der Bericht nicht.",
+    "reports-go-to-my-own-server": "Die Berichte gehen über Cloudflare an meinen eigenen Server und werden nach 90 Tagen gelöscht. Weil nicht darin steht, von wem sie sind, kann ich deine nicht heraussuchen.",
+    "services-the-launcher-contacts": "Dienste, mit denen sich der Launcher verbindet",
+    "every-service-the-launcher-connects": "Jeder dieser Dienste erhält deine IP-Adresse sowie Name und Version des Launchers. Es gilt jeweils die Datenschutzerklärung des Dienstes.",
+    "services": {
+      "microsoft": {
+        "name": "Microsoft und Xbox Live",
+        "why": "Anmeldung"
+      },
+      "mojang": {
+        "name": "Mojang",
+        "why": "Deine Spiellizenz, dein Spielername und Skin, die Dateien des Spiels und die Skins von Spielern, deren Namen du eingibst"
+      },
+      "modrinth": {
+        "name": "Modrinth",
+        "why": "Mods und Modpacks suchen und herunterladen, und mit Fingerabdrücken (Hashes) deiner Mod-Dateien nach Updates suchen"
+      },
+      "curseforge": {
+        "name": "CurseForge",
+        "why": "Mods und Modpacks suchen und herunterladen"
+      },
+      "ftb": {
+        "name": "Feed The Beast",
+        "why": "Modpacks suchen und herunterladen"
+      },
+      "technic": {
+        "name": "Technic",
+        "why": "Modpacks suchen und herunterladen"
+      },
+      "loaders": {
+        "name": "Mod-Loader",
+        "why": "Versionslisten, und den gewählten Loader oder Server herunterladen"
+      },
+      "kobyte": {
+        "name": "Mein eigener Server",
+        "why": "Unsere eigenen Modpacks, einige Dateien für sehr alte Minecraft-Versionen, die Liste bekannter Schadsoftware für den Mod-Scan (immer die ganze Liste, ich erfahre also nie, welche Mods du hast), und Sync und Absturzberichte, wenn du sie einschaltest"
+      },
+      "capes": {
+        "name": "OptiFine, MinecraftCapes und LabyMod",
+        "why": "Nur wenn du dort den Umhang eines Spielers nachschlägst. Sie bekommen dessen Namen oder ID"
+      },
+      "paste": {
+        "name": "mclo.gs",
+        "why": "Nur wenn du selbst ein Log hochlädst"
+      }
+    },
+    "modpacks-and-server-software-can": "Modpacks und Serversoftware können auch von anderen Adressen kommen, die ihre Autoren oder Hersteller festgelegt haben. Prüfst du einen Link mit **Scan Mods**, lädt der Launcher die Datei von dort herunter und bei einem Modpack auch dessen Mods. Dasselbe gilt für Links zu Skins und Modpacks, die du einfügst.",
+    "sync-2": "Sync",
+    "sync-is-optional-and-off-until": "Sync ist freiwillig und aus, bis du es einschaltest.",
+    "you-choose-what-is-synced-settings": "Du wählst, was synchronisiert wird: Einstellungen, die Listen deiner Modpacks, deine Skins, Welten, Configs mit deiner Serverliste und Screenshots. Diese Dateien liegen auf meinem eigenen Server, damit deine anderen Computer sie holen können (Artikel 6 Absatz 1 Buchstabe b DSGVO). Sie gehen wie diese Website über Cloudflare.",
+    "your-account-a-name-you-choose": "**Dein Konto:** ein Name, den du dir aussuchst und der nicht dein echter sein muss, und ein Bild, wenn du eins hinzufügst. Nur du und ich können beides sehen. Nach einer E-Mail-Adresse frage ich nicht.",
+    "your-password-and-recovery-key-i": "**Passwort und Wiederherstellungsschlüssel:** Ich speichere nur Fingerabdrücke davon. Lesen kann ich sie nicht, und sagen kann ich sie dir auch nicht, wenn du sie verlierst.",
+    "two-step-sign-in-only-if": "**Anmeldung in zwei Schritten:** Nur wenn du sie einschaltest, speichere ich den Schlüssel, aus dem deine Authenticator-App die Codes macht. Der Server braucht ihn, um sie zu prüfen. Beim Ausschalten wird er gelöscht.",
+    "also-stored-the-names-and-sizes": "**Außerdem gespeichert:** Namen und Größen der Dateien, wann sie geändert wurden, die Namen deiner Computer, und wann jeder hinzugefügt und zuletzt benutzt wurde. Meldest du dich über den Browser an, ist der Name nur dein Betriebssystem, zum Beispiel „Linux“. Solange du angemeldet bist, lädt der Launcher beim Start deinen Namen und dein Bild. Damit niemand Passwörter durchprobiert, zählt der Server außerdem Versuche pro IP-Adresse. Das steht nur in seinem Arbeitsspeicher und ist nach spätestens zwei Tagen weg.",
+    "never-synced-your-minecraft-account": "**Nie synchronisiert:** dein Minecraft-Konto und seine Tokens.",
+    "not-end-to-end-encrypted-i": "**Nicht Ende-zu-Ende-verschlüsselt:** Ich betreibe den Server und könnte die Dateien technisch gesehen öffnen. Synchronisiere nichts, was niemand sonst je sehen darf.",
+    "delete-everything-removes-all-of-it": "„Delete Everything“ löscht alles sofort vom Server. Es gibt kein Backup, also lässt es sich nicht zurückholen, und auch eine kaputte Festplatte würde es löschen. Wird es ein Jahr lang nicht benutzt, wird es automatisch gelöscht.",
+    "website-2": "Website",
+    "the-website-has-no-advertising": "Die Website hat keine Werbung, verfolgt nicht, was du tust, und lädt nichts von anderen Websites. Gezählt werden nur [Downloads](downloads). Außer „Mein Kobyte“ kannst du alles ohne Konto benutzen.",
+    "my-kobyte-shows-what-you-synced": "„Mein Kobyte“ zeigt, was du synchronisiert hast. Wenn du dich dort anmeldest, bekommt dein Browser ein Cookie, `__Host-kobyte`. Es hält dich bis zu einem Jahr angemeldet und tut sonst nichts. Deshalb ist dafür keine Einwilligung nötig (§ 25 Absatz 2 TDDDG). Beim Abmelden wird es gelöscht.",
+    "light-or-dark-mode-follows-your": "Ob sie hell oder dunkel erscheint, richtet sich nach deinem Gerät. Wählst du oben mit dem Schalter das andere, merkt sich dein Browser diese Wahl („light“ oder „dark“, sonst nichts). Sie wird nie an mich gesendet. Schaltest du zurück, wird sie gelöscht. Für eigene Farben aus „Mein Kobyte“ gilt dasselbe: Dein Browser merkt sich nur die Farben, bis du wieder „Kobyte“ wählst. Wenn du eine Seite neu lädst oder die Sprache wechselst, merkt er sich kurz, wie weit du gescrollt hattest. Nichts davon wird an mich gesendet. Wenn du den Hinweis ausblendest, dass eine Sprache noch in Arbeit ist, merkt sich dein Browser diese Sprache. Bist du angemeldet, merkt sie sich auch dein Konto.",
+    "it-runs-on-my-own-server": "Die Website läuft auf meinem eigenen Server, und alle Zugriffe gehen über Cloudflare. Um eine Seite auszuliefern, verarbeiten beide deine IP-Adresse, die Uhrzeit, die aufgerufene Adresse und die Angaben deines Browsers über sich selbst. Das ist nötig, um die Website anzuzeigen und zu schützen (Artikel 6 Absatz 1 Buchstabe f DSGVO).",
+    "if-your-browser-cant-reach-the": "Wenn dein Browser die Website nicht erreicht, kann er diesen Fehler an Cloudflare melden. Cloudflare ist ein Unternehmen in den USA. Nach eigenen Angaben ist es nach dem Datenschutzrahmen EU-USA zertifiziert. Mehr dazu in der [Datenschutzerklärung von Cloudflare](cloudflare).",
+    "my-server-doesnt-write-down-visits": "Mein Server schreibt Besuche nicht mit. Nur wenn etwas schiefgeht, wird der Fehler mit deiner IP-Adresse protokolliert und nach 7 Tagen gelöscht. Backups des Servers gibt es nicht.",
+    "downloads-2": "Downloads",
+    "the-launchers-files-are-on-github": "Die Dateien des Launchers liegen auf GitHub Releases. Diese Website verbindet sich nicht mit GitHub, nur dein Browser tut das, wenn du etwas herunterlädst. GitHub verarbeitet deine Daten dann nach der [Datenschutzerklärung von GitHub](github). Ein Konto brauchst du nicht.",
+    "when-it-starts-the-launcher-checks": "Beim Start sucht der Launcher nach Updates. Dafür lädt er von meinem eigenen Server die Liste der Versionen, ohne eine ID oder andere Angaben über dich.",
+    "for-our-own-packs-i-count": "Bei unseren eigenen Modpacks zähle ich, wie oft jede Version heruntergeladen wurde, und beim Launcher, wie oft auf dieser Website ein Download gestartet wurde. Gespeichert werden nur diese Zahlen, nicht wer es war oder wann.",
+    "donations": "Spenden",
+    "the-donation-links-in-the-launcher": "Die Links zum Spenden im Launcher und auf dieser Website führen zu Ko-fi. Erst wenn du einen öffnest, wird etwas dorthin übertragen. Was du dort eingibst, verarbeiten Ko-fi und der Zahlungsdienst, den du auswählst, siehe die [Datenschutzerklärung von Ko-fi](kofi). Ko-fi zeigt mir den Namen und die Nachricht, die du eingibst, den Betrag und manchmal auch deine E-Mail-Adresse. Spenden ist freiwillig und schaltet nichts frei.",
+    "deleting-your-data-2": "Deine Daten löschen",
+    "you-dont-need-to-ask-me": "Dafür musst du mich nicht fragen, und es wirkt sofort.",
+    "a-minecraft-account-open-the": "**Ein Minecraft-Konto:** Öffne den Tab „Accounts“, wähle es aus und klicke auf „Delete“. Damit sind auch seine Tokens weg. Den Zugriff bei Microsoft entziehst du unter [Apps mit Zugriff auf dein Microsoft-Konto](consent).",
+    "an-instance-select-delete-on-it": "**Eine Instanz:** Klicke bei ihr auf „Delete“. Damit werden auch ihre Welten gelöscht.",
+    "everything-delete-the-launchers": "**Alles:** Lösche den Ordner des Launchers. Ohne Backup sind dann auch deine Welten weg.",
+    "your-kobyte-account-and-synced-files": "**Dein Kobyte-Konto und synchronisierte Dateien:** Öffne „Settings“, dann „Sync“, und wähle „Delete Everything“, oder auf dieser Website „Mein Kobyte“ und dann „Alles löschen“. Die Dateien auf deinen Computern bleiben.",
+    "emails-to-me-ask-and-i": "**E-Mails an mich:** Sag Bescheid, und ich lösche sie.",
+    "some-things-stay-because-they-are": "Manches bleibt, weil es nicht bei mir liegt: was du auf GitHub geschrieben hast, Logs, die du hochgeladen hast, und was Microsoft, Mojang und die anderen Dienste oben über dich speichern. Wende dich dafür an sie.",
+    "your-rights-2": "Deine Rechte",
+    "under-the-gdpr-you-can-ask": "Nach der DSGVO kannst du Auskunft über deine Daten verlangen, sie berichtigen, löschen oder übertragen lassen und ihre Verarbeitung einschränken lassen. Du kannst der Verarbeitung widersprechen. Wenn du in etwas eingewilligt hast, zum Beispiel in Absturzberichte, kannst du das jederzeit zurücknehmen. Außerdem kannst du dich bei einer [Datenschutzbehörde](authorities) beschweren.",
+    "good-to-know-2": "Gut zu wissen",
+    "i-dont-sell-your-data-show": "Ich verkaufe deine Daten nicht, zeige keine Werbung und nehme kein Geld.",
+    "i-pass-data-on-only-to": "Ich gebe Daten nur an die hier genannten Dienste weiter oder wenn das Gesetz es verlangt.",
+    "github-issues-are-public-dont-write": "GitHub Issues sind öffentlich. Schreib dort nichts Privates.",
+    "are-you-under-16-ask-a": "Du bist unter 16? Frag deine Eltern, bevor du Absturzberichte einschaltest (Artikel 8 DSGVO).",
+    "links-on-this-website-lead-to": "Links auf dieser Website führen zu anderen Websites mit eigenen Datenschutzregeln.",
+    "last-changed-on-date-questions-write": "Zuletzt geändert am {{date}}. Fragen? Schreib an {{mail}}."
+  },
+  "terms": {
+    "terms": "Nutzungsbedingungen",
+    "last-updated-date": "Zuletzt geändert: {{date}}",
+    "this-is-what-you-should-know": "Das solltest du wissen, bevor du Kobyte Launcher oder diese Website benutzt. Ein Kobyte-Konto brauchst du nur für Sync.",
+    "the-launcher-is-free-software": "Der Launcher ist freie Software",
+    "you-may-use-it-for-anything": "Du darfst ihn für alles benutzen, ihn verändern und weitergeben. Wenn du eine veränderte Version weitergibst, musst du auch ihren Quellcode unter derselben Lizenz weitergeben. Genau steht das in der [GPL-3.0-Lizenz](licence). Wenn diese Seite ihr widerspricht, gilt die Lizenz.",
+    "you-need-your-own-minecraft": "Du brauchst dein eigenes Minecraft",
+    "the-game-is-not-included-mojangs": "Das Spiel ist nicht enthalten. Für Minecraft gelten die [Regeln von Mojang (EULA)](eula).",
+    "mods-and-modpacks-belong-to-their": "Mods und Modpacks gehören ihren Autoren",
+    "the-launcher-downloads-them-from": "Der Launcher lädt sie von anderen Diensten wie Modrinth. Es gelten die Regeln dieser Dienste und der Autoren. Ich prüfe die Inhalte nicht. Mods sind Programme und können auf deinem Computer alles tun, was du auch kannst. Installiere nur Mods, denen du vertraust.",
+    "what-i-cant-promise": "Was ich nicht versprechen kann",
+    "the-launcher-and-the-website-are": "Launcher und Website sind kostenlos, und du bekommst sie so, wie sie sind. Ich kann nicht versprechen, dass sie fehlerfrei oder immer erreichbar sind. Sichere Welten, die dir wichtig sind.",
+    "the-licence-limits-my-liability-for": "Die Lizenz begrenzt meine Haftung für Schäden. Wo das Gesetz das nicht erlaubt, hafte ich trotzdem, zum Beispiel bei Vorsatz, grober Fahrlässigkeit oder wenn Menschen verletzt werden.",
+    "play-fair": "Fair bleiben",
+    "please-dont-attack-or-overload-the": "Bitte greif die Website nicht an und überlaste sie nicht. Wenn du eine Sicherheitslücke findest, schreib an {{mail}}.",
+    "ideas-and-code": "Ideen und Code",
+    "what-you-write-on-github-is": "Was du auf GitHub schreibst, ist öffentlich. Code, den du beiträgst, steht unter derselben Lizenz wie der Launcher.",
+    "emojis": "Emojis",
+    "the-emojis-on-this-website-are": "Die Emojis auf dieser Website sind von [Twemoji](twemoji), © Twitter, Inc. und andere, unter der Lizenz [CC BY 4.0](ccBy).",
+    "questions-and-complaints": "Fragen und Beschwerden",
+    "do-you-have-a-question-or": "Du hast eine Frage oder findest, dass hier etwas deine Rechte verletzt? Schreib an {{mail}}."
+  },
+  "licence": {
+    "title": "Lizenz",
+    "intro": "Kobyte Launcher ist freie Software unter der GNU General Public License, Version 3 (GPL-3.0) oder jeder späteren Version. Hier steht in einfachen Worten, was das heißt. Das ist nur eine Zusammenfassung: Es gilt der ganze Text darunter.",
+    "parts": {
+      "may": {
+        "title": "Du darfst",
+        "use-the-launcher-for-anything-also": "den Launcher für alles benutzen, auch bei der Arbeit und um Geld zu verdienen",
+        "read-its-code-and-learn-from": "seinen Code lesen und daraus lernen",
+        "change-it-as-long-as-you": "ihn verändern. Solange du deine Version für dich behältst, musst du sonst nichts tun",
+        "share-it-changed-or-not": "ihn weitergeben, verändert oder nicht",
+        "take-money-for-a-copy-or": "für eine Kopie oder für deine Hilfe damit Geld nehmen."
+      },
+      "must": {
+        "title": "Wenn du ihn weitergibst, musst du",
+        "keep-it-under-the-gpl-3": "ihn unter der GPL-3.0 lassen, auch mit deinen Änderungen, damit alle von dir dieselben Rechte bekommen",
+        "give-people-its-source-code-or": "den Quellcode mitgeben oder sagen, wo man ihn kostenlos bekommt",
+        "include-this-licence-and-leave-the": "diese Lizenz beilegen und die Namen der Autoren und die Hinweise auf die Lizenz drin lassen",
+        "say-that-you-changed-it-and": "dazusagen, dass du ihn verändert hast und wann."
+      },
+      "mayNot": {
+        "title": "Du darfst nicht",
+        "share-it-or-something-you-made": "ihn, oder etwas, das du aus seinem Code gemacht hast, ohne Quellcode oder unter strengeren Regeln weitergeben",
+        "take-a-fee-for-the-rights": "für die Rechte aus dieser Lizenz eine Gebühr verlangen",
+        "remove-the-authors-or-pass-a": "die Autoren entfernen oder eine veränderte Version als das Original ausgeben",
+        "stop-others-by-law-or-by": "andere rechtlich oder mit technischen Sperren daran hindern, diese Rechte zu nutzen",
+        "keep-using-these-rights-if-you": "die Rechte weiter nutzen, wenn du gegen die Regeln verstößt. Hörst du rechtzeitig damit auf, bekommst du sie zurück."
+      },
+      "know": {
+        "title": "Gut zu wissen",
+        "there-is-no-warranty-you-use": "Es gibt keine Garantie. Du benutzt ihn auf eigenes Risiko, soweit das Gesetz das erlaubt.",
+        "the-code-comes-from-atlauncher-and": "Der Code kommt von ATLauncher und allen, die daran mitgearbeitet haben, und von uns. Jeder behält das Urheberrecht an seinem Teil.",
+        "minecraft-mods-and-modpacks-are-not": "Minecraft, Mods und Modpacks gehören nicht dazu. Für sie gelten eigene Regeln.",
+        "if-you-publish-your-own-version": "Wenn du deine eigene Version veröffentlichst, gib ihr bitte einen eigenen Namen und ein eigenes Logo, damit niemand sie verwechselt."
+      }
+    },
+    "notice": "Unser Hinweis",
+    "full": "Die ganzen Bedingungen",
+    "source": "Es gibt sie offiziell nur auf Englisch. Sie stehen hier Wort für Wort wie in [der Lizenz beim Quellcode](licence)."
+  },
+  "disclaimer": {
+    "required": "KEIN OFFIZIELLES MINECRAFT-PRODUKT. NICHT VON MOJANG ODER MICROSOFT GENEHMIGT ODER MIT IHNEN VERBUNDEN.",
+    "title": "Rechtlicher Hinweis",
+    "fork": "Kobyte Launcher ist ein veränderter Fork von [ATLauncher](upstream). ATLauncher unterstützt oder empfiehlt ihn nicht.",
+    "game": "Das Spiel ist nicht enthalten. Zum Spielen brauchst du deine eigene Minecraft: Java Edition auf einem Microsoft-Konto."
+  }
+}

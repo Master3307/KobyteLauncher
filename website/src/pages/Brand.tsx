@@ -1,7 +1,8 @@
 import { basics } from '../colours';
 import pictures from '../brand.json';
 import { repoUrl } from '../config';
-import { type Lang, texts } from '../text';
+import { localeOf } from '../locale';
+import { type Lang, textsOf } from '../text';
 
 // The files and brand.json are made by branding/make.mjs. The switches work without JavaScript: every version is in the page,
 // and Brand.css shows the chosen one. Only own colours need it (src/customBrand.ts). Browsers only load the pictures they show.
@@ -12,6 +13,8 @@ const looks = ['dark', 'light'] as const;
 const inks = ['orange', 'plain', 'custom'] as const;
 const motions = ['still', 'float', 'build'] as const;
 const styles = ['normal', 'blurred', 'nologo', 'minimal'] as const;
+
+const formats = ['SVG', 'PNG', 'WebP', 'GIF', 'ICO', 'ICNS'] as const;
 
 const orange = [['Amber', '#ffa64d'], ['Kobyte Orange', '#f57900'], ['Copper', '#a85400']] as const;
 const colours = {
@@ -35,12 +38,13 @@ function versions(item: string) {
 const size = (bytes: number, lang: Lang) =>
   bytes < 1_000_000
     ? `${Math.max(1, Math.round(bytes / 1000))} KB`
-    : `${(bytes / 1_000_000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 1 })} MB`;
+    : `${(bytes / 1_000_000).toLocaleString(localeOf(lang), { maximumFractionDigits: 1 })} MB`;
 
 /** One picture in all its versions. They are all in the page, and the switches show one of them with CSS only. */
 function Figure({ lang, item }: { lang: Lang; item: string }) {
-  const text = texts[lang].brand;
-  const [name, use] = text.items[item as keyof typeof text.items]!;
+  const text = textsOf(lang).brand;
+  // the link preview is another file in each language
+  const { name, use } = text.items[item.replace(/^preview-.*/, 'preview') as keyof typeof text.items];
   const own = versions(item);
   // as high as the highest version, so nothing jumps
   const ratio = Math.min(...own.map(({ width, height }) => width / height));
@@ -96,13 +100,13 @@ function Switch<Value extends string>({ name, label, values }: { name: string; l
 
 /** The colours to pick from for one part. `first` is the text of a choice that leaves the part as it is. */
 function Swatches({ part, lang, first }: { part: 'block' | 'cubes' | 'one'; lang: Lang; first?: string }) {
-  const text = texts[lang].brand.custom;
+  const text = textsOf(lang).brand.custom;
   return (
     <fieldset className="swatches" data-part={part}>
       <legend>{text.parts[part]}</legend>
-      {basics.map((colour, index) => (
-        <label key={colour} title={text.basics[index]} style={{ background: colour }}>
-          <input type="radio" name={`custom-${part}`} value={colour} aria-label={text.basics[index]} defaultChecked={!first && colour === start} />
+      {basics.map(([name, colour]) => (
+        <label key={colour} title={text.basics[name]} style={{ background: colour }}>
+          <input type="radio" name={`custom-${part}`} value={colour} aria-label={text.basics[name]} defaultChecked={!first && colour === start} />
         </label>
       ))}
       {first && (
@@ -121,7 +125,7 @@ function Swatches({ part, lang, first }: { part: 'block' | 'cubes' | 'one'; lang
 
 /** The window for own colours, opened by src/customBrand.ts. */
 function Custom({ lang }: { lang: Lang }) {
-  const text = texts[lang].brand.custom;
+  const text = textsOf(lang).brand.custom;
   return (
     <dialog aria-labelledby="custom-title">
       <form method="dialog" data-start={start} data-failed={text.failed}>
@@ -129,7 +133,7 @@ function Custom({ lang }: { lang: Lang }) {
         <div className="preview">
           <img alt={text.preview} />
         </div>
-        <Switch name="kind" label={text.kind} values={[['two', text.kinds[0]!], ['one', text.kinds[1]!]]} />
+        <Switch name="kind" label={text.kind} values={[['two', text.kinds.two], ['one', text.kinds.one]]} />
         <Swatches part="block" lang={lang} />
         <Swatches part="cubes" lang={lang} first={text.asBefore} />
         <Swatches part="one" lang={lang} />
@@ -144,7 +148,7 @@ function Custom({ lang }: { lang: Lang }) {
 
 /** Every logo, icon and banner to look at and download. branding/make.mjs draws them. */
 export function Brand({ lang }: { lang: Lang }) {
-  const text = texts[lang].brand;
+  const text = textsOf(lang).brand;
   const figures = (items: string[]) => (
     <div className="brand-items">
       {items.map((item) => (
@@ -162,9 +166,9 @@ export function Brand({ lang }: { lang: Lang }) {
       </div>
 
       <div className="switches">
-        <Switch name="look" label={text.look} values={looks.map((look, index) => [look, text.looks[index]!])} />
-        <Switch name="colour" label={text.ink} values={inks.map((ink, index) => [ink, text.inks[index]!])} />
-        <Switch name="motion" label={text.motion} values={motions.map((motion, index) => [motion, text.motions[index]!])} />
+        <Switch name="look" label={text.look} values={looks.map((look) => [look, text.looks[look]])} />
+        <Switch name="colour" label={text.ink} values={inks.map((ink) => [ink, text.inks[ink]])} />
+        <Switch name="motion" label={text.motion} values={motions.map((motion) => [motion, text.motions[motion]])} />
       </div>
 
       <Custom lang={lang} />
@@ -173,12 +177,12 @@ export function Brand({ lang }: { lang: Lang }) {
       {figures(['cube', 'logo', 'logo-stacked', 'icon', 'loading'])}
 
       <h2>{text.banners}</h2>
-      {figures(['card', lang === 'de' ? 'preview-de' : 'preview', 'splash', 'installer'])}
+      {figures(['card', all.some(({ item }) => item === `preview-${lang}`) ? `preview-${lang}` : 'preview', 'splash', 'installer'])}
 
       <section className="styled">
         <h2>{text.steam}</h2>
         <p>{text.steamIntro}</p>
-        <Switch name="style" label={text.style} values={styles.map((style, index) => [style, text.styles[index]!])} />
+        <Switch name="style" label={text.style} values={styles.map((style) => [style, text.styles[style]])} />
         {figures(['hero', 'grid', 'square', 'grid-wide'])}
       </section>
 
@@ -197,10 +201,10 @@ export function Brand({ lang }: { lang: Lang }) {
 
       <h2>{text.formats}</h2>
       <dl className="rows">
-        {text.formatList.map(([format, description]) => (
+        {formats.map((format) => (
           <div key={format}>
             <dt>{format}</dt>
-            <dd>{description}</dd>
+            <dd>{text.formatList[format.toLowerCase() as Lowercase<typeof format>]}</dd>
           </div>
         ))}
       </dl>

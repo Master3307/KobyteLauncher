@@ -1,7 +1,7 @@
 // Writes every page as real HTML into dist/, using the built index.html as the template.
 // /download becomes download.html, so the web server has to try "$uri.html" (see README.md).
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { createServer } from 'vite';
 
@@ -14,12 +14,15 @@ async function lastVersion(file) {
   return response.ok ? response.text() : '';
 }
 
+/** A file as an address, to put it into a page. */
+const inline = async (file, type) => `data:${type};base64,${(await readFile(file)).toString('base64')}`;
+
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
 try {
-  const { docsFiles, lastChange, pages, renderPage, sitemap } = await vite.ssrLoadModule('/src/render.tsx');
+  const { files: otherFiles, lastChange, offline, pages, renderPage, sitemap } = await vite.ssrLoadModule('/src/render.tsx');
   // Browsers keep these scripts for hours, so a changed one needs a new address.
   let template = await readFile('dist/index.html', 'utf8');
-  for (const script of ['/theme.js', '/dropdown.js']) {
+  for (const script of ['/theme.js', '/note.js', '/dropdown.js']) {
     const version = createHash('sha256').update(await readFile(`dist${script}`)).digest('hex').slice(0, 8);
     template = template.replace(`"${script}"`, `"${script}?${version}"`);
   }
@@ -29,6 +32,7 @@ try {
 
   const files = pages.map((page) => ({
     path: page.path,
+    isListed: page.isListed,
     file: `${page.path === '/' ? 'index' : page.path.slice(1)}.html`,
     html: renderPage(page, page.needsScript ? template : withoutScripts),
   }));
@@ -38,7 +42,20 @@ try {
     console.log(`dist/${file}`);
   }
 
-  for (const [path, text] of Object.entries(docsFiles())) await writeFile(`dist${path}`, text);
+  for (const [path, text] of Object.entries(otherFiles())) await writeFile(`dist${path}`, text);
+
+  // The guides that come with the launcher, which build.gradle packs into its jar. Everything but the pictures is in the page.
+  const styles = (await readdir('dist/assets')).find((file) => file.endsWith('.css'));
+  let css = await readFile(`dist/assets/${styles}`, 'utf8');
+  for (const [font] of css.matchAll(/\/assets\/[\w-]+\.woff2/g)) css = css.replaceAll(font, await inline(`dist${font}`, 'font/woff2'));
+  const logos = {
+    dark: await inline('public/brand/logo-dark.svg', 'image/svg+xml'),
+    light: await inline('public/brand/logo-light.svg', 'image/svg+xml'),
+  };
+  const version = (await readFile('../src/main/resources/version', 'utf8')).trim().replace('.Beta', '');
+  await rm('offline', { recursive: true, force: true });
+  await cp('public/docs/pictures', 'offline/pictures', { recursive: true });
+  for (const [file, html] of Object.entries(offline({ css, version, logos }))) await writeFile(`offline/${file}`, html);
 
   let changes = {};
   try {
@@ -46,7 +63,7 @@ try {
     const last = await lastVersion('sitemap.xml');
     changes = Object.fromEntries(
       await Promise.all(
-        files.map(async ({ path, file, html }) => [
+        files.filter(({ isListed }) => isListed).map(async ({ path, file, html }) => [
           path,
           lastChange(path, html, { html: await lastVersion(file), sitemap: last }, today),
         ]),

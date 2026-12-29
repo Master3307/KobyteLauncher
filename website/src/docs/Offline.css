@@ -1,0 +1,48 @@
+/* The guides on one page in the launcher's folder (Offline.tsx), with the styles of the website before these. */
+:root {
+  /* no header that stays on top */
+  --header: 0rem;
+}
+.docs.offline {
+  grid-template-columns: 15rem minmax(0, 1fr);
+
+  .docs-side > p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  [aria-current] {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  article {
+    margin-block-start: 3.5rem;
+    border-block-start: 1px solid var(--line);
+  }
+  h3 {
+    margin-block: 2rem 0.5rem;
+  }
+  .disclaimer {
+    margin-block-start: 3rem;
+  }
+  @media (width < 60rem) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .docs-side {
+      position: static;
+      max-block-size: none;
+      padding-block-end: 0;
+    }
+  }
+  @media print {
+    .docs-side {
+      display: none;
+    }
+  }
+}
+.on-dark {
+  display: var(--on-dark);
+}
+.on-light {
+  display: var(--on-light);
+}

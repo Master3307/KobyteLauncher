@@ -8,6 +8,6 @@ export const hosts = {
   technic: 'api.technicpack.net',
   loaders: 'meta.fabricmc.net, maven.fabricmc.net, meta.legacyfabric.net, maven.legacyfabric.net, maven.minecraftforge.net, files.minecraftforge.net, maven.neoforged.net, meta.quiltmc.org, maven.quiltmc.org, fill.papermc.io, api.purpurmc.org, github.com',
   kobyte: 'kobyte.master3307.org',
-  paste: 'api.mclo.gs',
   capes: 's.optifine.net, api.minecraftcapes.net, dl.labymod.net',
+  paste: 'api.mclo.gs',
 };

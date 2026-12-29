@@ -16,7 +16,7 @@ const findPlace = (id: string) => {
   started.add(place);
   return place;
 };
-const getLang = () => (document.documentElement.lang === 'de' ? 'de' : 'en');
+const getLang = () => document.documentElement.lang;
 
 const start = () => {
   const manager = findPlace('manager');

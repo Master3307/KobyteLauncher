@@ -1,17 +1,14 @@
-/* The full disclaimer on the home page. */
+/* The disclaimer below the logo in the footer: all of it, but quiet. */
 
 .disclaimer {
-  padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
-  border-inline-start: 0.5rem solid var(--warn);
-  background: var(--raised);
+  margin-block-start: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
 
-  h2 {
-    margin-block-start: 0;
-  }
   p {
-    max-inline-size: 44rem;
+    margin-block: 0 0.5rem;
   }
-  p:last-child {
-    margin-block-end: 0;
+  a {
+    color: inherit;
   }
 }

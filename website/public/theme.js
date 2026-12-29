@@ -258,7 +258,14 @@ const endTurn = (layer) => {
 // The tabs. The orange bar stretches to the new tab and closes around it, and the grey below it runs out of the old tab and
 // into the new one. Another click on the way sends the bar elsewhere from where it is. A grey bar does the same for the tab
 // the mouse is on: it comes out from under the orange one and goes back there. Used by the navigation below.
-const getPath = (url) => new URL(url).pathname.replace(/^\/de(?=\/|$)/, '').replace(/\/$/, '') || '/';
+const languages = (document.documentElement.dataset.languages ?? '').split(' ');
+/** The language in the path of an address. English has none in it. */
+const getLanguage = (path) => languages.find((code) => code !== 'en' && `${path}/`.startsWith(`/${code}/`)) ?? 'en';
+const getPath = (url) => {
+  const { pathname } = new URL(url);
+  const language = getLanguage(pathname);
+  return pathname.slice(language === 'en' ? 0 : language.length + 1).replace(/\/$/, '') || '/';
+};
 const getGrey = (tab) => parseFloat(getComputedStyle(tab).backgroundSize.split(' ')[1]) || 0;
 /** Where a tab or bar is. Within the navigation, because the page may be scrolled. */
 const getPlace = (element) => {
@@ -400,10 +407,9 @@ function setUpTabs() {
   };
 }
 
-const isGermanPath = (path) => /^\/de(\/|$)/.test(path);
 /** Whether the content of this address can be exchanged: our own pages, in the language that is shown. */
 const isPage = ({ origin, pathname }) =>
-  origin === location.origin && isGermanPath(pathname) === isGermanPath(location.pathname) && !/\.|^\/(admin|crash|files|sync)(\/|$)/.test(pathname);
+  origin === location.origin && getLanguage(pathname) === getLanguage(location.pathname) && !/\.|^\/(admin|crash|files|sync)(\/|$)/.test(pathname);
 /** What is different on each page. */
 const readPage = (page) => ({
   isNew: true,
@@ -417,6 +423,7 @@ const readPage = (page) => ({
 /** The names of these files change with every new version of the website. */
 const getVersion = (page) => [...page.querySelectorAll('link[rel=stylesheet], script[src]:not([type=module])')].map((part) => part.getAttribute('href') ?? part.getAttribute('src')).join();
 const showPage = (page) => {
+  document.documentElement.dataset.moved = ''; // the bar of the translation doesn't fill again (TranslationNote.css)
   // its movement stopped when its page was left
   page.main.querySelector('.hero-scene.leaving')?.replaceWith(untouched);
   document.querySelector('main').replaceWith(page.main);
@@ -600,6 +607,8 @@ const cameBy = arrival ? 'language' : logoClick || performance.getEntriesByType(
 document.documentElement.toggleAttribute('data-arriving', cameBy === 'language');
 /** A part of the page in pieces, and when the turn of each is. Boxes that are large come piece by piece. */
 const split = (element) => {
+  // hidden, this note has no height, only the small link in it
+  if (element.matches('[data-hide-note] .translation-note')) return split(element.querySelector('.show'));
   const { top, bottom, left, height, width } = element.getBoundingClientRect();
   // the list of the documentation is only scrolled later (src/docs/client.ts)
   const isOutside = (bottom < 0 || top > innerHeight) && !element.closest('.docs-side');
@@ -638,8 +647,8 @@ const takeAlong = (moving, start, pace, duration) => {
 const getTexts = () => getItems().filter(({ element }) => !element.matches('.brand, .theme-switch, li:has(> .languages)'));
 const getFlag = () => ({ element: document.querySelector('.languages .dropdown-button .emoji'), delay: 100 });
 
-/** The texts and the headings of a page. Both languages have them in the same order, and at least as many headings. */
-const getMarks = () => ['h1, h2, h3, h4, p, li, dt, dd, tr, summary, label, pre', 'h1, h2, h3'].map((kinds) => [...document.querySelectorAll(`main :is(${kinds}):not(nav *)`)]);
+/** The texts and the headings of a page. All languages have them in the same order, and at least as many headings. */
+const getMarks = () => ['h1, h2, h3, h4, p, li, dt, dd, tr, summary, label, pre', 'h1, h2, h3'].map((kinds) => [...document.querySelectorAll(`main :is(${kinds}):not(nav *, .translation-note *)`)]);
 /** Where it is on the screen once nothing moves any more. */
 const getTop = (element) => {
   let { top } = element.getBoundingClientRect();
@@ -764,7 +773,7 @@ document.addEventListener('click', async (event) => {
   const link = event.target.closest('.languages a');
   if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault(); // dropdown.js then leaves the choice open
-  if (isGermanPath(link.pathname) === isGermanPath(location.pathname)) {
+  if (getLanguage(link.pathname) === getLanguage(location.pathname)) {
     // the same language again: the texts move as always, but nothing changes, so the flag stays
     if (again.some(({ playState }) => playState === 'running')) return;
     const frames = [{ ...stands, easing: fallEasing }, { ...below, offset: 0.33, easing: 'steps(1)' }, { ...above, offset: 0.34, easing: comeEasing }, stands];

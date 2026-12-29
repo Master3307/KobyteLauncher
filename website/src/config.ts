@@ -1,4 +1,4 @@
-// Names, addresses and switches of the website. Texts are in text.ts.
+// Names, addresses and switches of the website. Texts are in src/locales.
 import { bugs } from '../package.json';
 
 export const siteName = 'Kobyte Launcher';
@@ -16,6 +16,8 @@ export const licenceUrl = `${repoUrl}/blob/master/LICENSE`;
 export const projectsUrl = 'https://github.com/Master3307?tab=repositories';
 /** The same page as Constants.DONATION_URL in the launcher and .github/FUNDING.yml. */
 export const donationUrl = 'https://ko-fi.com/master3307';
+/** The Weblate of MrKoby07, where everybody can translate the launcher, the website and the app. */
+export const translateUrl = 'https://weblate.master3307.org/engage/kobyte/';
 export const claudeUrl = 'https://claude.com/claude-code';
 export const upstreamUrl = 'https://github.com/ATLauncher/ATLauncher';
 
