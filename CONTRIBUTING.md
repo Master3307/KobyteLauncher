@@ -49,27 +49,20 @@ Themes use [FlatLaf](https://github.com/JFormDesigner/FlatLaf). Its
 show what you can change. While the launcher runs with `./gradlew run`, `Ctrl + Shift + Alt + X` shows the properties of
 what you point at, and `Ctrl + Shift + Alt + Y` lists all values.
 
-## Add a language
+## Translate, or add a language
 
-The launcher is only in English so far.
+Translate on [Weblate](https://weblate.master3307.org/engage/kobyte/). There, a missing language can be added too.
 
-1. Run `./gradlew generatePots`. It collects all texts in `build/gettext/translations.pot`.
-2. Remove duplicates. `msguniq` and `msgattrib` are part of GNU gettext:
+A language is only its files, so adding or removing them is all it takes, for example for Polish:
 
-   ```sh
-   msguniq build/gettext/translations.pot -o build/gettext/template.pot
-   ```
+- Launcher: `src/main/resources/assets/lang/pl.po`, a copy of `launcher.pot` beside it with the right `Plural-Forms`
+- Website and Android app: `website/src/locales/pl/` with `site.json` (at least `languageName`), `manager.json`, `docs.json` and
+  `legal.json`. Each can start as `{}`
+- Its flag: `website/src/emoji/pl.svg` from [Twemoji](https://github.com/jdecked/twemoji). Without one, the code is shown
 
-3. Translate that file with a tool such as [Poedit](https://poedit.net) and save it as `build/gettext/de-DE.po`, with your
-   language and country in the name.
-4. Copy the finished texts into the launcher. This leaves out comments, because the launcher can't read all of them:
+What is missing shows in English. Search engines only get a language of the website from 60 % on.
 
-   ```sh
-   mkdir -p src/main/resources/assets/lang
-   msgattrib --translated --no-fuzzy build/gettext/de-DE.po | grep -v '^#' > src/main/resources/assets/lang/de-DE.po
-   ```
-
-5. If your language is missing in `src/main/java/com/atlauncher/data/Language.java`, add it there.
+After changing texts of the launcher, run `./gradlew updateTemplate` and commit `launcher.pot`. CI fails if it is out of date.
 
 ## Keys and addresses
 

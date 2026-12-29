@@ -58,6 +58,15 @@ directed by [Master3307](https://github.com/Master3307). The original launcher w
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
+<h2>🌍・Translate</h2>
+
+The launcher, the website and the Android app are translated together on Weblate, right in your browser. New languages show
+up by themselves. What is missing shows in English.
+
+<a href="https://weblate.master3307.org/engage/kobyte/"><img src="https://weblate.master3307.org/widget/kobyte/horizontal-auto.svg" alt="How far each language is translated" width="420"></a>
+
+[Help translate](https://weblate.master3307.org/engage/kobyte/)
+
 <h2>💬・Help and contact</h2>
 
 -   Bugs and ideas: [GitHub Issues](https://github.com/Master3307/KobyteLauncher/issues)
