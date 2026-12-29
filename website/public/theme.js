@@ -493,6 +493,21 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// Firefox can't tie an animation to scrolling yet, so there Header.css gets told how far the header is with getting smaller.
+const shrinkHeader = () => {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const share = (from, way) => Math.min(Math.max((scrollY / rem - from) / way, 0), 1);
+  // also the one in the copy that is there while the colours change
+  for (const header of document.querySelectorAll('.site-header')) {
+    const [from, way] = ['--from', '--way'].map((name) => parseFloat(getComputedStyle(header).getPropertyValue(name)));
+    header.style.setProperty('--shrunk', share(from, way));
+    header.style.setProperty('--faded', share(0, 4));
+  }
+};
+if (!CSS.supports('animation-timeline: scroll()')) {
+  for (const type of ['scroll', 'resize', 'DOMContentLoaded', 'pageshow']) addEventListener(type, shrinkHeader, { passive: true });
+}
+
 // The page's own scrollbar. The browser's can't be drawn over, so it would only change its colours
 // when the waves of the new ones are through. Everything still scrolls by itself, this only shows it and can be dragged.
 const ownScrollbar = matchMedia('(forced-colors: none)').matches && CSS.supports('scrollbar-width', 'none');

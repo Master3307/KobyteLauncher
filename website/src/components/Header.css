@@ -18,9 +18,8 @@
     block-size: 2rem;
     background: linear-gradient(var(--sunken), transparent);
     pointer-events: none;
-    animation: fade-in linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 4rem;
+    animation: fade-in 1s linear both paused;
+    animation-delay: calc(var(--faded, 0) * -1s);
   }
 
   .wrap {
@@ -234,49 +233,70 @@
 
 /*
  * Once the page is scrolled, the header is a quarter lower. It keeps its size in the page, so nothing below it jumps: the top
- * scrolls away, and the tabs and the name shrink into what is left, step by step with the scrolling.
+ * scrolls away, and the tabs and the name shrink into what is left, step by step with the scrolling. Where the browser can't tie
+ * an animation to scrolling (Firefox), theme.js says in --shrunk and --faded how far they are, from 0 to 1.
  */
-@supports (animation-timeline: scroll()) {
-  :root {
-    --header: 3rem;
+:root {
+  --header: 3rem;
+}
+.site-header {
+  --from: 0rem;
+  --way: 1rem;
+  inset-block-start: calc(-1 * (var(--from) + var(--way)));
+
+  .brand,
+  .theme-switch,
+  li > a,
+  .dropdown-button {
+    animation: shrink-tab 1s linear both paused;
+    animation-delay: calc(var(--shrunk, 0) * -1s);
   }
-  .site-header {
-    --from: 0rem;
-    --way: 1rem;
-    inset-block-start: calc(-1 * (var(--from) + var(--way)));
+  .brand {
+    transform-origin: 0 50%;
+    animation-name: shrink-brand;
+  }
+  .theme-switch {
+    animation-name: shrink-switch;
+  }
+  @media (width < 58rem) {
+    --from: 4rem;
+    --way: 0.44rem;
 
+    /* only the row of the tabs stays */
     .brand,
-    .theme-switch,
-    li > a,
-    .dropdown-button {
-      animation: shrink-tab linear both;
-      animation-timeline: scroll(root);
-      animation-range: var(--from) calc(var(--from) + var(--way));
-    }
-    .brand {
-      transform-origin: 0 50%;
-      animation-name: shrink-brand;
-    }
     .theme-switch {
-      animation-name: shrink-switch;
+      animation: none;
     }
-    @media (width < 58rem) {
-      --from: 4rem;
-      --way: 0.44rem;
-
-      /* only the row of the tabs stays */
-      .brand,
-      .theme-switch {
-        animation: none;
-      }
-      nav {
-        display: flex;
-        align-items: end;
-        block-size: 3.44rem;
-      }
-      ul {
-        flex: 1 0 auto;
-      }
+    nav {
+      display: flex;
+      align-items: end;
+      block-size: 3.44rem;
+    }
+    ul {
+      flex: 1 0 auto;
+    }
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .site-header::after,
+  .site-header :is(.brand, .theme-switch, li > a, .dropdown-button) {
+    animation-duration: auto;
+    animation-delay: 0s;
+    animation-play-state: running;
+    animation-timeline: scroll(root);
+    animation-range: 0 4rem;
+  }
+  .site-header :is(.brand, .theme-switch, li > a, .dropdown-button) {
+    animation-range: var(--from) calc(var(--from) + var(--way));
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  @media (scripting: none) {
+    :root {
+      --header: 4rem;
+    }
+    .site-header {
+      inset-block-start: 0;
     }
   }
 }
