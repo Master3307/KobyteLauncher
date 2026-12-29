@@ -286,6 +286,11 @@ describe('documentation', () => {
     expect(guideFiles['/docs/install.md']).toContain('[download page](https://kobyte.master3307.org/download)');
     expect(guideFiles['/docs/install.md']).toContain('```sh\nsudo apt install ./FILE.deb\n```');
     expect(guideFiles['/llms.txt']).toContain('/docs/install.md)');
+    // every page is in it, and every page leads to it
+    for (const { path, basePath } of pages) {
+      expect(html(path), path).toContain('<a href="/llms.txt">');
+      if (!/^\/(404|sitemap|docs)/.test(basePath)) expect(guideFiles['/llms.txt'], basePath).toMatch(new RegExp(`org${basePath}(\\.md)?\\)`));
+    }
     for (const [name, text] of Object.entries(guideFiles)) expect(text, name).not.toMatch(/<\/?(p|li|strong|code|a)\b|undefined|\[object/);
   });
 

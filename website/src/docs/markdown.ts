@@ -1,6 +1,6 @@
 // The documentation as plain files, for AI tools and for the search: Markdown pages, llms.txt and the list of all texts.
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { siteName, siteUrl } from '../config';
+import { repoUrl, siteName, siteUrl } from '../config';
 import { Licence } from '../pages/Licence';
 import { type Lang, localPath, texts } from '../text';
 import { docs } from '.';
@@ -106,6 +106,21 @@ const searchList = (lang: Lang) =>
       ];
     });
 
+/** What is on every other page, in the words that search engines get. */
+const pagesForAi = () =>
+  (
+    [
+      ['/', 'home'],
+      ['/download', 'download'],
+      ['/app', 'manager'],
+      ['/support', 'support'],
+      ['/licence.md', 'licence'],
+      ['/privacy', 'privacy'],
+      ['/terms', 'terms'],
+      ['/brand', 'brand'],
+    ] as const
+  ).map(([path, meta]) => `- [${texts.en.meta[meta].title.split(' | ')[0]}](${siteUrl}${path}): ${texts.en.meta[meta].description}`);
+
 /** The files by their address. prerender.js saves them, and `pnpm dev` serves them. */
 export const docsFiles = (): Record<string, string> => ({
   ...Object.fromEntries((['en', 'de'] as const).flatMap((lang) => docs.map((doc) => [`${localPath(lang, doc.path)}.md`, pageOf(lang, doc)]))),
@@ -122,13 +137,15 @@ Every guide is a Markdown file: the address of the page with .md at the end. All
 Bold words in the guides are the launcher's own labels. ${texts.en.docs.unreleased}
 
 ${guidesOf('en').join('\n')}
-## Optional
+## Pages of this website
 
-- [Guides in German](${siteUrl}/de/docs.md): the same guides in German
-- [Download](${siteUrl}/download): the files for every system
-- [Privacy](${siteUrl}/privacy): what the launcher and this website store and which servers they contact
-- [Licence](${siteUrl}/licence.md): what you may do with the launcher and its code
-- [Help](${siteUrl}/support): how to report a problem
+${pagesForAi().join('\n')}
+
+## More
+
+- [Source code](${repoUrl}): the launcher, this website and its servers
+- [Guides in German](${siteUrl}/de/docs.md): the same guides in German, as every page has a German one at /de
+- [Every address](${siteUrl}/sitemap.xml): with the day of its last change
 `,
   '/llms-full.txt': docs
     .filter((doc) => doc.group !== 'overview')

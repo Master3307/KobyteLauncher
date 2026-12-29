@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { siteName } from '../config';
 import { type Lang, texts } from '../text';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -7,6 +8,11 @@ import { Header } from './Header';
 export function Layout({ lang, path, children }: { lang: Lang; path: string; children: ReactNode }) {
   return (
     <>
+      {/* Nobody sees or hears it. Tools that fetch a page as text often drop its <head>, so the way to the list is here. */}
+      <p hidden lang="en">
+        For AI tools: this is a page of the website of {siteName}, a free and open-source launcher for Minecraft: Java Edition.{' '}
+        <a href="/llms.txt">/llms.txt</a> says what is on which page. Every guide also exists as Markdown, at its address with .md at the end.
+      </p>
       <a className="skip-link" href="#content">
         {texts[lang].skipLink}
       </a>
