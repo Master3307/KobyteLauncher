@@ -1,0 +1,26 @@
+#!/bin/bash
+# Starts the launcher out of the AppImage. The image can't be written to, so everything is saved in the same folder that
+# the .deb and .rpm use, and the launcher only says that there is a new version instead of installing it.
+# no pipefail: grep -q ends the loop's readlink early, which would count as "nothing found"
+set -u
+APPDIR="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+
+own_folder=no
+for argument in "$@"; do
+    [[ $argument == --working-dir* ]] && own_folder=yes
+done
+if [[ $own_folder == no ]]; then
+    dir="${XDG_DATA_HOME:-$HOME/.local/share}/kobytelauncher"
+    mkdir -p "$dir" && cd "$dir" || exit 1
+    set -- "--working-dir=$dir" "$@"
+fi
+
+"$APPDIR/usr/lib/java/bin/java" -Dawt.useSystemAAFontSettings=on -Dswing.aatext=true \
+    -jar "$APPDIR/usr/share/java/kobytelauncher/KobyteLauncher.jar" --install-method=appimage --no-launcher-update "$@"
+code=$?
+
+# When this script ends, the image is gone. A launcher that restarted itself, or a game that uses this Java, still needs it.
+while readlink /proc/[0-9]*/exe 2>/dev/null | grep -qF "$APPDIR/"; do
+    sleep 5
+done
+exit $code

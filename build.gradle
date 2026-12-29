@@ -151,7 +151,7 @@ test {
     jvmArgs '--add-opens=java.base/sun.security.x509=ALL-UNNAMED'
 
     useJUnitPlatform {
-        excludeTags 'ui'
+        excludeTags 'ui', 'pictures'
     }
 
     testlogger {
@@ -192,6 +192,21 @@ tasks.withType(JavaCompile).configureEach {
             "NarrowCalculation",
         )
     }
+}
+
+// takes the pictures for the website's documentation: ./gradlew docsPictures, then website/docs-pictures.js. Both: pnpm pictures in website/
+tasks.register('docsPictures', Test) {
+    useJUnitPlatform {
+        includeTags 'pictures'
+    }
+    // a computer that nobody uses, so no name, folder or launcher of ours gets into a picture
+    def made = file('/tmp/Kobyte')
+    doFirst { delete made }
+    systemProperty 'user.home', "$made/home"
+    systemProperty 'docs.launcher', "$made/KobyteLauncher"
+    systemProperty 'docs.pictures', layout.buildDirectory.dir('docsPictures').get().asFile.path
+    environment 'XDG_DATA_HOME', "$made/home/.local/share"
+    outputs.upToDateWhen { false }
 }
 
 tasks.register('uiTest', Test) {
@@ -290,6 +305,8 @@ shadowJar {
 macAppBundle {
     mainClassName = 'com.atlauncher.App'
     appName = project.name
+    // or it would be ATLauncher's, and macOS confuses the two when someone has both
+    bundleIdentifier = 'io.github.master3307.KobyteLauncher'
     appStyle = 'universalJavaApplicationStub'
     runtimeConfigurationName = 'shadow'
     jarTask = 'shadowJar'
@@ -320,7 +337,7 @@ launch4j {
     icon = "${projectDir}/src/main/resources/assets/image/icon.ico"
     version = "${project.version}"
     textVersion = "${project.version}"
-    copyright = "2013-${currentYear()} ATLauncher and Kobyte Launcher contributors"
+    copyright = "2013-${currentYear()} ATLauncher, Korbinian Hirmer and Kobyte Launcher contributors"
     companyName = "${project.name}"
     bundledJrePath = "jre/;%JAVA_HOME%;%PATH%"
     jvmOptions = [

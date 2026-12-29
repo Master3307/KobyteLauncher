@@ -125,7 +125,8 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    if MsgBox('Do you want to delete all of the launcher''s data (instances, downloads, saves, etc)?', mbConfirmation, MB_YESNO) = IDYES then begin
+    // package managers uninstall without questions, and then the data has to stay
+    if SuppressibleMsgBox('Do you want to delete all of the launcher''s data (instances, downloads, saves, etc)?', mbConfirmation, MB_YESNO, IDNO) = IDYES then begin
         if DelTree(ExpandConstant('{app}/'), True, True, True) then
         begin
         end else

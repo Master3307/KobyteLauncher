@@ -143,7 +143,7 @@ jobs:
       - name: Build
         run: ./gradlew build -x test
 
-      # the .deb, the .rpm and the Windows setup, each made in a container
+      # the .deb, the .rpm, the AppImages and the Windows setup, each made in a container
       - name: Build packages
         run: |
           packaging/linux/build.sh
@@ -194,6 +194,10 @@ jobs:
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.exe
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.zip
             ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}.jar
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}-x86_64.AppImage
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}-x86_64.AppImage.zsync
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}-aarch64.AppImage
+            ./KobyteLauncher/KobyteLauncher-${{ needs.package.outputs.clean-version }}-aarch64.AppImage.zsync
             ./KobyteLauncher/kobytelauncher-${{ needs.package.outputs.clean-version }}.deb
             ./KobyteLauncher/kobytelauncher-${{ needs.package.outputs.clean-version }}-*.rpm
           fail_on_unmatched_files: true

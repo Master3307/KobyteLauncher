@@ -12,6 +12,7 @@ const help = `Usage:
 
 Before "add": remove ".Beta" from the version, then run ./gradlew build, packaging/linux/build.sh and
 packaging/windows-setup/build.sh, and build the Android app (app/README.md). Every file has to be there.
+packaging/linux/repository/build.sh adds it for apt and dnf, before the upload.
 Publish the AUR packages before too: links to AUR and Flathub are only added if the pages exist.`;
 
 const root = join(import.meta.dirname, '..');
@@ -87,6 +88,8 @@ async function add() {
     'windows-portable': join(root, `dist/KobyteLauncher-${version}.exe`),
     'macos-app': join(root, `dist/KobyteLauncher-${version}.zip`),
     'linux-deb': join(linux, `kobytelauncher-${version}.deb`),
+    'linux-appimage': join(linux, `KobyteLauncher-${version}-x86_64.AppImage`),
+    'linux-appimage-arm64': join(linux, `KobyteLauncher-${version}-aarch64.AppImage`),
     'linux-rpm': rpm ? join(linux, rpm) : join(linux, 'rpm'),
     jar: join(root, `dist/KobyteLauncher-${version}.jar`),
     'android-apk': join(root, `app/android/app/build/outputs/apk/release/app-release.apk`),

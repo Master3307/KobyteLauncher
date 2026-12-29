@@ -1,0 +1,38 @@
+# Looks for a new version of the launcher once a day and saves the new files for Homebrew and Scoop.
+name: Update
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Master3307/KobyteLauncher
+          path: launcher
+          sparse-checkout: packaging/stores
+          persist-credentials: false
+
+      - name: Write the files
+        run: node launcher/packaging/stores/make.mjs . && rm -rf launcher
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Save them if something changed
+        run: |
+          git add Casks bucket
+          git diff --cached --quiet && exit
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat: update Kobyte Launcher"
+          git push
