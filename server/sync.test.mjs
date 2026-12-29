@@ -283,3 +283,14 @@ test('hidden notes about unfinished languages are remembered for the account', a
   assert.deepEqual((await s.call('GET', '/account', { token })).hiddenNotes, ['fr', 'swg']);
   s.close();
 });
+
+test('the surface of the cube is remembered for the account', async () => {
+  const s = await start();
+  const { token } = await s.join();
+  assert.equal((await s.call('GET', '/account', { token })).surface, null);
+  assert.equal((await s.call('POST', '/surface', { token, body: { surface: 'clean' } })).status, 200);
+  for (const surface of ['shiny', 1, null, undefined]) assert.equal((await s.call('POST', '/surface', { token, body: { surface } })).status, 400);
+  assert.equal((await s.call('POST', '/surface', { body: { surface: 'clean' } })).status, 401);
+  assert.equal((await s.call('GET', '/account', { token })).surface, 'clean');
+  s.close();
+});
