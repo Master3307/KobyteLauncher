@@ -2,43 +2,43 @@
   "languageName": "Deutsch",
   "meta": {
     "home": {
-      "title": "Kobyte Launcher: kostenloser Launcher für Minecraft-Modpacks",
+      "title": "Kobyte Launcher",
       "description": "Kostenloser Open-Source-Launcher für Minecraft-Modpacks (Java Edition) von Modrinth, FTB und Technic, für Windows, macOS und Linux. In Entwicklung, mit einer ersten frühen Version."
     },
     "download": {
-      "title": "Download für Windows, macOS und Linux | Kobyte Launcher",
+      "title": "Download | Kobyte",
       "description": "Stand der Veröffentlichung und Downloads von Kobyte Launcher für Windows, macOS und Linux."
     },
     "manager": {
-      "title": "Mein Kobyte | Kobyte Launcher",
+      "title": "Mein Kobyte",
       "description": "Sieh und verwalte die Packs, Welten und Einstellungen, die Kobyte Launcher für dich synchronisiert hat."
     },
     "privacy": {
-      "title": "Datenschutzerklärung | Kobyte Launcher",
+      "title": "Datenschutz | Kobyte",
       "description": "Welche Daten Kobyte Launcher, diese Website und die Downloads verarbeiten, wo sie liegen und wie du sie löschst."
     },
     "support": {
-      "title": "Hilfe und Fehler melden | Kobyte Launcher",
+      "title": "Hilfe | Kobyte",
       "description": "So meldest du Fehler und Sicherheitslücken. Dazu Antworten auf häufige Fragen."
     },
     "terms": {
-      "title": "Nutzungsbedingungen | Kobyte Launcher",
+      "title": "Nutzung | Kobyte",
       "description": "Was du mit Kobyte Launcher tun darfst und was ich versprechen kann und was nicht."
     },
     "licence": {
-      "title": "Lizenz: was du darfst | Kobyte Launcher",
+      "title": "Lizenz | Kobyte",
       "description": "Was die GPL-3.0-Lizenz von Kobyte Launcher erlaubt und was nicht, in einfachen Worten, und der ganze Text."
     },
     "brand": {
-      "title": "Logos, Icons und Banner | Kobyte Launcher",
+      "title": "Marke | Kobyte",
       "description": "Logos, Icons und Banner von Kobyte Launcher, still und bewegt, frei zu benutzen."
     },
     "sitemap": {
-      "title": "Alle Seiten dieser Website | Kobyte Launcher",
+      "title": "Übersicht | Kobyte",
       "description": "Jede Seite über Kobyte Launcher, in allen Sprachen."
     },
     "notFound": {
-      "title": "Seite nicht gefunden | Kobyte Launcher",
+      "title": "Nicht gefunden | Kobyte",
       "description": "Diese Seite gibt es nicht."
     }
   },
@@ -315,7 +315,7 @@
     "edit": "Diese Seite auf GitHub bearbeiten",
     "previous": "Zurück",
     "next": "Weiter",
-    "pageTitle": "{{title}} | Kobyte Launcher für Minecraft",
+    "pageTitle": "{{title}} | Kobyte",
     "offline": {
       "text": "Das sind die Anleitungen für Version {{version}}. Sie kamen mit dem Launcher, damit du sie auch ohne Internet lesen kannst. Die neuesten stehen [online](online).",
       "top": "Nach oben"

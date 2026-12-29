@@ -40,7 +40,8 @@ describe('pages', () => {
   it('have unique titles and descriptions', () => {
     // error pages and languages that are mostly English are not listed
     const found = pages.filter(({ isListed }) => isListed);
-    expect(new Set(found.map((page) => page.title)).size).toBe(found.length);
+    // the home page is only the name, in every language
+    expect(new Set(found.map((page) => `${page.lang} ${page.title}`)).size).toBe(found.length);
     expect(new Set(found.map((page) => page.description)).size).toBe(found.length);
   });
 
