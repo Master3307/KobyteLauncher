@@ -16,8 +16,8 @@
     padding-block: 0.75rem;
 
     /* the text would reach the button */
-    @media (width < 76rem) {
-      padding-inline-end: 2.5rem;
+    @media (width < 80rem) {
+      padding-inline-end: calc(max(0.5rem, var(--scrollbar)) + 2.75rem);
     }
   }
   p {
@@ -50,7 +50,7 @@
   }
   button {
     position: absolute;
-    inset-inline-end: 0.5rem;
+    inset-inline-end: max(0.5rem, var(--scrollbar));
     padding: 0;
     border: 0;
     background: none;

@@ -23,6 +23,8 @@
   /* short pages keep the space of the scrollbar, so nothing moves when you go to a long one */
   scrollbar-gutter: stable;
   scrollbar-color: var(--line) transparent;
+  /* how much of the right edge belongs to our own scrollbar, so buttons stay away from it */
+  --scrollbar: 0rem;
   /* jumps end below the header, which stays on top */
   --header: 4rem;
   scroll-padding-block-start: calc(var(--header) + 2rem);
@@ -58,12 +60,20 @@
  * Own colours from My Kobyte. public/theme.js sets both on the whole page, and My Kobyte on its examples. Links keep the hue but
  * have a fixed lightness, and text on the colour is black or white, so everything stays readable with any colour.
  */
-[data-block] {
-  --accent: var(--own-block);
-  --accent-light: color-mix(in srgb, var(--own-block) 70%, #ffffff);
-  --accent-dark: color-mix(in srgb, var(--own-block) 69%, #000000);
-  --on-accent: oklch(from var(--own-block) clamp(0, (0.57 - l) * 1000, 1) 0 0);
-  --link: light-dark(oklch(from var(--own-block) 0.4 min(c, 0.15) h), oklch(from var(--own-block) 0.8 min(c, 0.15) h));
+[data-block],
+:root:has(.not-found),
+.look:has(.not-found) {
+  --tone: var(--own-block);
+  --accent: var(--tone);
+  --accent-light: color-mix(in srgb, var(--tone) 70%, #ffffff);
+  --accent-dark: color-mix(in srgb, var(--tone) 69%, #000000);
+  --on-accent: oklch(from var(--tone) clamp(0, (0.57 - l) * 1000, 1) 0 0);
+  --link: light-dark(oklch(from var(--tone) 0.4 min(c, 0.15) h), oklch(from var(--tone) 0.8 min(c, 0.15) h));
+}
+/* a wrong address looks like a mistake, also with own colours */
+:root:has(.not-found),
+.look:has(.not-found) {
+  --tone: #e5484d;
 }
 [data-cubes] {
   --block-top: var(--own-cubes);
@@ -207,6 +217,7 @@ textarea {
 :root[data-scrollbar] {
   scrollbar-width: none;
   scrollbar-gutter: auto;
+  --scrollbar: 2rem;
 }
 @property --end {
   syntax: '<length>';
@@ -221,7 +232,7 @@ textarea {
   inset: 0 0 0 auto;
   z-index: 20;
   /* wider than what is drawn, so it is easy to hit */
-  inline-size: 2rem;
+  inline-size: var(--scrollbar);
   touch-action: none;
   transition: --end 0.18s ease-out;
 
@@ -387,4 +398,10 @@ textarea {
     background: none;
     cursor: pointer;
   }
+}
+
+/* only for those who listen to the page */
+.unseen {
+  position: absolute;
+  clip-path: inset(50%);
 }
