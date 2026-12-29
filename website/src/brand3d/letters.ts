@@ -82,30 +82,6 @@ export function view(towards: Vector, up: Vector): [Vector, Vector, Vector] {
 /** Right, up and towards the viewer for the letters: they are seen a little from below. */
 export const LETTERS_SEEN = view(CAMERA, [0, 1, 0]);
 
-/** What is left of an outline between two points. Parts of its edge can lie on each other, which fills nothing. */
-const clip = (outline: Point[], [left, top]: Point, [right, low]: Point) => {
-  let points = outline;
-  for (const [axis, limit, sign] of [[0, left, 1], [0, right, -1], [1, top, 1], [1, low, -1]] as const)
-    points = points.flatMap((point, index) => {
-      const before = points.at(index - 1)!;
-      const [now, last] = [point, before].map((each) => (each[axis] - limit) * sign) as Point;
-      const cut = (): Point => [0, 1].map((each) => before[each]! + ((point[each]! - before[each]!) * last) / (last - now)) as Point;
-      return [...(now >= 0 !== last >= 0 ? [cut()] : []), ...(now >= 0 ? [point] : [])];
-    });
-  return points;
-};
-/** The parts of a line inside of a letter, along `axis` where the other one is `at`. */
-const inside = (outlines: Point[][], axis: 0 | 1, at: number, [from, to]: Point) => {
-  const crossed = outlines.flatMap((outline) => outline.flatMap((point, index) => {
-    const before = outline.at(index - 1)!;
-    const [a, b] = [before[1 - axis]!, point[1 - axis]!];
-    return a > at === b > at ? [] : [before[axis] + ((point[axis] - before[axis]) * (at - a)) / (b - a)];
-  })).toSorted((a, b) => a - b);
-  return crossed.flatMap((start, index) => (index % 2 ? [] : [[Math.max(start, from), Math.min(crossed[index + 1]!, to)] as Point])).filter(([start, end]) => end - start > 0.01);
-};
-/** Where letters are cut into blocks: from the top, and from each side. These are the widths of most strokes, a little less so that no thin rest is left. */
-const CUTS = { rows: [2.45, 5, 7.55], side: 2.55 };
-
 /**
  * The same as the model, but as shapes for an SVG. Each line is { text, front, sides }: the colours of the front from top to
  * bottom, and of the sides by where they face. `second` are the colours of the second word. `rows` says where the lines are.
@@ -128,6 +104,8 @@ export function draw(lines: (Colours & { text: string; second?: Colours })[], ro
   let cube: Point | undefined;
   let gradients = '';
   let drawn = '';
+  /** The letters of each word on their own. */
+  const pieces: string[][] = [];
   const add = (text: string, letters: ReturnType<typeof line>['letters'], colours: Colours, { size, bottom, thick }: (typeof TITLE)[number]) => {
     const place = ([x, y]: Point, back = 0): Vector => [-x * size, bottom + (HEIGHT - y) * size, (back - 0.5) * thick];
     const show = (point: Point, back?: number) => {
@@ -135,7 +113,7 @@ export function draw(lines: (Colours & { text: string; second?: Colours })[], ro
       for (const axis of [0, 1] as const) [low[axis], high[axis]] = [Math.min(low[axis], flat[axis]), Math.max(high[axis], flat[axis])];
       return flat;
     };
-    const sides = letters.flatMap(({ outlines }) => sidesOf(outlines)).flatMap(({ from, to, facing }) => {
+    const sidesFor = (outlines: Point[][]) => sidesOf(outlines).flatMap(({ from, to, facing }) => {
       const corners = [place(from), place(to), place(to, 1), place(from, 1)] as const;
       const normal = cross(minus(corners[1], corners[0]), minus(corners[2], corners[0]));
       if (dot(normal, minus(camera, corners[0])) <= 0) return [];
@@ -144,14 +122,17 @@ export function draw(lines: (Colours & { text: string; second?: Colours })[], ro
       // the line closes the gaps between the shapes
       return { distance: Math.hypot(...minus(middle, camera)), shape: `<path fill="${colour}" stroke="${colour}" stroke-width=".25" stroke-linejoin="round" d="${path([show(from), show(to), show(to, 1), show(from, 1)])}"/>` };
     });
-    drawn += sides.toSorted((a, b) => b.distance - a.distance).map(({ shape }) => shape).join('');
+    const inOrder = (sides: ReturnType<typeof sidesFor>) => sides.toSorted((a, b) => b.distance - a.distance).map(({ shape }) => shape).join('');
+    drawn += inOrder(letters.flatMap(({ outlines }) => sidesFor(outlines)));
     let fill = colours.front[0];
     if (colours.front[1] !== fill) {
       const [top, end] = [0, HEIGHT].map((y) => show([letters[0]!.outlines[0]![0]![0], y])[1].toFixed(2));
       gradients += `<linearGradient id="front-${text}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${end}"><stop stop-color="${fill}"/><stop offset="1" stop-color="${colours.front[1]}"/></linearGradient>`;
       fill = `url(#front-${text})`;
     }
-    drawn += `<path fill="${fill}" fill-rule="evenodd" d="${letters.flatMap(({ outlines }) => outlines.map((outline) => path(outline.map((point) => show(point))))).join('')}"/>`;
+    const frontOf = (outlines: Point[][]) => `<path fill="${fill}" fill-rule="evenodd" d="${outlines.map((outline) => path(outline.map((point) => show(point)))).join('')}"/>`;
+    drawn += frontOf(letters.flatMap(({ outlines }) => outlines));
+    pieces.push(letters.map(({ outlines }) => inOrder(sidesFor(outlines)) + frontOf(outlines)));
   };
   for (const { text, front, sides, second, letters, cube: gap, ...row } of laid) {
     if (gap !== undefined) cube = project([-gap * row.size, row.bottom + (HEIGHT / 2) * row.size, 0]);
@@ -159,43 +140,5 @@ export function draw(lines: (Colours & { text: string; second?: Colours })[], ro
     add(text.split(' ')[0]!.replace('*', 'O'), letters.slice(0, first), { front, sides }, row);
     if (second) add(text.split(' ')[1]!, letters.slice(first), second, row);
   }
-  /** The letters as solid blocks, in the order in which they have to be drawn. `at` is where in the line each one is, from 0 to 1, and how far up. */
-  const pieces = () => laid.flatMap(({ letters, size, bottom, thick, sides, half, text }, index) => {
-    const place = ([x, y]: Point, back = 0): Vector => [-x * size, bottom + (HEIGHT - y) * size, (back - 0.5) * thick];
-    const side = (from: Point, to: Point, facing: Facing) => {
-      const corners = [place(from), place(to), place(to, 1), place(from, 1)] as const;
-      const normal = cross(minus(corners[1], corners[0]), minus(corners[2], corners[0]));
-      return dot(normal, minus(camera, corners[0])) > 0 ? [{ facing, colour: sides[facing], path: path(corners.map(project)) }] : [];
-    };
-    return letters
-      .flatMap(({ outlines }) => {
-        const xs = outlines[0]!.map(([x]) => x);
-        const [start, end] = [Math.min(...xs), Math.max(...xs)];
-        const [columns, heights] = [[-Infinity, start + CUTS.side, end - CUTS.side, Infinity], [-Infinity, ...CUTS.rows, Infinity]];
-        return heights.slice(1).flatMap((below, row) => columns.slice(1).flatMap((until, column) => {
-          const [left, top] = [columns[column]!, heights[row]!];
-          // they reach a little into each other, or lines would be seen between them
-          const front = outlines.map((outline) => clip(outline, [left - 0.06, top - 0.06], [until + 0.06, below + 0.06])).filter((outline) => outline.length > 2);
-          const area = front.reduce((sum, outline) => sum + outline.reduce((part, [x, y], at) => part + x * outline.at(at - 1)![1] - outline.at(at - 1)![0] * y, 0) / 2, 0);
-          if (Math.abs(area) < 0.7) return [];
-          const own = sidesOf(outlines).flatMap(({ from, to, facing }) => {
-            const [a, b] = clip([from, to], [left, top], [until, below]);
-            if (!a || !b) return [];
-            // clip() can turn it around
-            const isTurned = (b[0] - a[0]) * (to[0] - from[0]) + (b[1] - a[1]) * (to[1] - from[1]) < 0;
-            return isTurned ? side(b, a, facing) : side(a, b, facing);
-          });
-          const cut = [
-            ...(Number.isFinite(until) ? inside(outlines, 1, until - 0.001, [top, below]).flatMap(([a, b]) => side([until, a], [until, b], 'right')) : []),
-            ...(Number.isFinite(left) ? inside(outlines, 1, left + 0.001, [top, below]).flatMap(([a, b]) => side([left, b], [left, a], 'left')) : []),
-            ...(Number.isFinite(below) ? inside(outlines, 0, below - 0.001, [left, until]).flatMap(([a, b]) => side([b, below], [a, below], 'down')) : []),
-          ];
-          const middle = (Math.max(left, start) + Math.min(until, end)) / 2;
-          return [{ line: index, text, at: (middle + half) / (2 * half), up: 3 - row, row, middle, sides: [...cut, ...own], front: front.map((outline) => path(outline.map((point) => project(place(point))))).join('') }];
-        }));
-      })
-      // their depth goes down and towards the middle, where the next ones cover it
-      .toSorted((a, b) => a.row - b.row || Math.abs(b.middle) - Math.abs(a.middle));
-  });
   return { pieces, shapes: (gradients && `<defs>${gradients}</defs>`) + drawn, x: low[0], y: low[1], w: high[0] - low[0], h: high[1] - low[1], cube };
 }

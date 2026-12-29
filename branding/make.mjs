@@ -665,19 +665,15 @@ const { shapes, pieces, x, y, w, h } = drawLetters([
   { text: 'KOBYTE', front: ['var(--ink)', 'var(--ink)'], sides: { up: depth('top', 48), left: depth('left', 42), right: depth('right', 24), down: depth('left', 34) } },
   { text: 'LAUNCHER', front: ['var(--accent-light)', 'var(--accent)'], sides: { up: 'var(--accent-dark)', left: dark(88), right: dark(55), down: dark(73) } },
 ]);
-// the same in blocks, which fly in and become the title (Home.css): from left to right and from the bottom up, but not too tidy
-const colours = [];
-const blocks = pieces().map(({ line: row, text, at, up, sides, front }, index) => {
-  const random = (index * 0.618) % 1;
-  const start = row * 0.2 + at * 0.26 + up * 0.035 + random * 0.12;
-  const paths = Object.values(Object.groupBy(sides, ({ colour }) => colour)).map((same) => {
-    if (!colours.includes(same[0].colour)) colours.push(same[0].colour);
-    return `<path class="s${colours.indexOf(same[0].colour)}" d="${same.map(({ path }) => path).join('')}"/>`;
-  });
-  return `<g style="--at:${start.toFixed(2)}s;--x:${Math.round((at - 0.5) * 70 + (random - 0.5) * 50)}px">${paths.join('')}<path fill="${row ? `url(#front-${text})` : 'var(--ink)'}" fill-rule="evenodd" d="${front}"/></g>`;
-}).join('');
-const styles = `<style>${colours.map((colour, index) => `.title-blocks .s${index}{fill:${colour};stroke:${colour};stroke-width:.25;stroke-linejoin:round}`).join('')}</style>`;
-writeFileSync(join(root, 'website/src/title.json'), `${JSON.stringify({ viewBox: [x - 1, y - 1, w + 2, h + 2].map((value) => round(value)).join(' '), shapes, blocks: styles + blocks }, null, 1)}\n`);
+// The letters on their own: they fall into place like the blocks of the logo (Home.css). Their depth goes towards the middle, so
+// those have to be drawn last, or it would lie over them.
+const blocks = pieces.flatMap((letters, row) =>
+  letters
+    .map((shape, index) => ({ shape, index, away: Math.abs(index - (letters.length - 1) / 2) }))
+    .toSorted((a, b) => b.away - a.away)
+    .map(({ shape, index }) => `<g style="--at:${(row * 0.3 + index * (row ? 0.05 : 0.07)).toFixed(2)}s;--turn:${index % 2 ? 7 : -7}deg${row ? ';--high:-26px' : ''}">${shape}</g>`),
+).join('');
+writeFileSync(join(root, 'website/src/title.json'), `${JSON.stringify({ viewBox: [x - 1, y - 1, w + 2, h + 2].map((value) => round(value)).join(' '), shapes, blocks }, null, 1)}\n`);
 // the layers of the glowing surface, next to each other
 if (process.argv.includes('surface') || !(only.length || only3d || onlyScenes)) {
   const layers = energy();

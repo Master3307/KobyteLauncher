@@ -41,7 +41,8 @@
       }
     }
   }
-  /* blocks fly in and build the title, and its glowing surface comes when it is whole. Only then the logo starts (BlockShow.css). */
+  /* The letters fall into place one after the other, like the blocks of the logo. Their glowing surface comes when all are there, and
+     only then the logo starts (BlockShow.css). */
   .title-blocks {
     overflow: visible;
     visibility: hidden;
@@ -56,7 +57,7 @@
       g {
         transform-box: fill-box;
         transform-origin: center;
-        animation: fly-block 0.46s cubic-bezier(0.22, 0.7, 0.3, 1) var(--at) backwards;
+        animation: drop-letter 0.46s var(--at) backwards;
       }
     }
     h1 canvas {
@@ -117,14 +118,21 @@
   }
 }
 
-@keyframes fly-block {
+/* a real fall: it gets faster until the letter lands, which it does a little too hard */
+@keyframes drop-letter {
   from {
     opacity: 0;
-    translate: var(--x) -48px;
-    scale: 0.55;
+    translate: 0 var(--high, -60px); /* the second line is lower, or it would fall over the first one */
+    rotate: var(--turn);
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
   }
-  35% {
+  40% {
     opacity: 1;
+  }
+  74% {
+    translate: 0 1.6px;
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
 }
 
