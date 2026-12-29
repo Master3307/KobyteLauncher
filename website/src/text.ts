@@ -27,6 +27,10 @@ const en = {
       title: 'Terms of use | Kobyte Launcher',
       description: 'What you may do with Kobyte Launcher, and what I can and cannot promise.',
     },
+    licence: {
+      title: 'Licence: what you may do | Kobyte Launcher',
+      description: 'What the GPL-3.0 licence of Kobyte Launcher allows and what it does not, in plain words, and the full text.',
+    },
     brand: {
       title: 'Logos, icons and banners | Kobyte Launcher',
       description: 'Logos, icons and banners of Kobyte Launcher, still and animated, free to use.',
@@ -34,11 +38,13 @@ const en = {
     sitemap: { title: 'All pages of this website | Kobyte Launcher', description: 'Every page about Kobyte Launcher, in English and in German.' },
     notFound: { title: 'Page not found | Kobyte Launcher', description: 'This page does not exist.' },
   },
-  nav: { label: 'Main', home: 'Home', download: 'Download', docs: 'Docs', manager: 'My Kobyte', privacy: 'Privacy', support: 'Support', dark: 'Dark mode' },
+  nav: { label: 'Main', home: 'Home', download: 'Download', docs: 'Docs', manager: 'My Kobyte', privacy: 'Privacy', support: 'Support' },
+  language: 'Language',
+  dark: 'Dark mode',
   keywords:
     'Minecraft launcher, Minecraft modpacks, modpack launcher, Minecraft mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, open source, Windows, macOS, Linux, Kobyte',
   skipLink: 'Skip to content',
-  footer: { label: 'Footer', source: 'Source code', licence: 'GPL-3.0 licence', terms: 'Terms', brand: 'Brand' },
+  footer: { label: 'Footer', launcher: 'Launcher', project: 'Project', website: 'Website', contact: 'Email', source: 'Source code', licence: 'Licence', terms: 'Terms', brand: 'Brand', donate: 'Donate on Ko-fi' },
   open: 'Still open:',
   brand: {
     title: 'Brand',
@@ -114,10 +120,10 @@ const en = {
     noScript: 'This page needs JavaScript. Everything here is also in the launcher, under Settings and then Sync.',
   },
   home: {
-    tagline: 'Install a modpack and play. The launcher takes care of the rest.',
-    status: 'The launcher is in development. You can try an early version, but not play with it yet.',
+    tagline: 'Pick a modpack and play. The launcher takes care of the rest.',
+    status: 'Free and open source, for Windows, macOS and Linux. You can already try an early version. Playing has to wait until Mojang approves the sign-in.',
+    download: 'Download',
     viewSource: 'View the source code',
-    releaseStatus: 'Release status',
     aboutTitle: 'What is Kobyte Launcher?',
     about: [
       'Kobyte Launcher is a free, open-source launcher for Minecraft: Java Edition on Windows, macOS and Linux. It installs modpacks from Modrinth, Feed The Beast and Technic, and it is based on ATLauncher.',
@@ -142,7 +148,8 @@ const en = {
     notReady:
       'Not ready yet: Microsoft sign-in under the Kobyte name. It needs approval from Mojang before anyone can play with it.',
     sourceTitle: 'Open source',
-    sourceText: 'Kobyte Launcher is free software. You can read, change and share its code.',
+    sourceText: 'Kobyte Launcher is free software. You may use, change and share it. If you share it, its code has to stay open.',
+    licence: 'What the licence allows',
     authorTitle: 'Who makes it',
     authorText: 'Has the ideas, decides what gets built and runs this website.',
     claudeText: 'An AI by Anthropic. It writes the code for the changes in this fork, together with MrKoby07.',
@@ -153,8 +160,24 @@ const en = {
     label: 'Documentation',
     onThisPage: 'On this page',
     unreleased:
-      'There is only an early version so far, without sign-in, sync and automatic updates. These guides describe the finished launcher, and installing may still change.',
+      'There is only an early version so far. You can’t sign in yet, so it can’t create, import or play instances, and it doesn’t update by itself. These guides describe the finished launcher.',
+    toDownload: 'What the early version can do',
     groups: { start: 'Getting started', guides: 'Guides' },
+    search: { label: 'Search', keys: 'Ctrl K', placeholder: 'Search the guides', empty: 'Nothing found. Try another word.', failed: 'The search could not be loaded. Check your connection.' },
+    ai: {
+      label: 'Use with AI',
+      copy: 'Copy page',
+      view: 'View as Markdown',
+      claude: 'Ask Claude',
+      chatgpt: 'Ask ChatGPT',
+      all: 'All guides in one file',
+      question: 'Read {0} and answer my questions about it.',
+    },
+    copy: 'Copy',
+    copied: 'Copied',
+    edit: 'Edit this page on GitHub',
+    previous: 'Previous',
+    next: 'Next',
   },
   sitemap: { title: 'Sitemap', text: 'Every page of this website, in English and in German.' },
   notFound: {
@@ -164,6 +187,7 @@ const en = {
   },
   download: {
     title: 'Download',
+    count: ['Kobyte Launcher has been downloaded ', ' times from this page.'],
     early: 'This is an early version.',
     earlyText:
       'You can browse packs, collect and edit skins, scan mods and set up servers. You can’t sign in yet, because Mojang has to approve that first. So you can’t install or play packs yet. The files are not signed, so Windows and macOS warn you before opening them.',
@@ -179,6 +203,8 @@ const en = {
       'windows-setup': 'Setup (recommended)',
       'windows-portable': 'Portable',
       'macos-app': 'Application',
+      'linux-appimage': 'AppImage (any distribution)',
+      'linux-appimage-arm64': 'AppImage for ARM64',
       'linux-deb': 'Debian/Ubuntu (.deb)',
       'linux-rpm': 'Fedora/RHEL (.rpm)',
       'linux-aur': 'AUR package',
@@ -227,6 +253,10 @@ const de: typeof en = {
       title: 'Nutzungsbedingungen | Kobyte Launcher',
       description: 'Was du mit Kobyte Launcher tun darfst und was ich versprechen kann und was nicht.',
     },
+    licence: {
+      title: 'Lizenz: was du darfst | Kobyte Launcher',
+      description: 'Was die GPL-3.0-Lizenz von Kobyte Launcher erlaubt und was nicht, in einfachen Worten, und der ganze Text.',
+    },
     brand: {
       title: 'Logos, Icons und Banner | Kobyte Launcher',
       description: 'Logos, Icons und Banner von Kobyte Launcher, still und bewegt, frei zu benutzen.',
@@ -234,9 +264,10 @@ const de: typeof en = {
     sitemap: { title: 'Alle Seiten dieser Website | Kobyte Launcher', description: 'Jede Seite über Kobyte Launcher, auf Englisch und auf Deutsch.' },
     notFound: { title: 'Seite nicht gefunden | Kobyte Launcher', description: 'Diese Seite gibt es nicht.' },
   },
+  language: 'Sprache',
+  dark: 'Dunkler Modus',
   nav: {
     label: 'Hauptmenü',
-    dark: 'Dunkler Modus',
     home: 'Start',
     download: 'Herunterladen',
     docs: 'Anleitung',
@@ -247,7 +278,7 @@ const de: typeof en = {
   keywords:
     'Minecraft Launcher, Minecraft Modpacks, Modpack Launcher, Minecraft Mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, Open Source, kostenlos, Windows, macOS, Linux, Kobyte',
   skipLink: 'Zum Inhalt springen',
-  footer: { label: 'Fußzeile', source: 'Quellcode', licence: 'GPL-3.0-Lizenz', terms: 'Nutzungsbedingungen', brand: 'Logos und Bilder' },
+  footer: { label: 'Fußzeile', launcher: 'Launcher', project: 'Projekt', website: 'Website', contact: 'E-Mail', source: 'Quellcode', licence: 'Lizenz', terms: 'Nutzungsbedingungen', brand: 'Logos und Bilder', donate: 'Auf Ko-fi spenden' },
   open: 'Noch offen:',
   brand: {
     title: 'Logos und Bilder',
@@ -323,10 +354,10 @@ const de: typeof en = {
     noScript: 'Diese Seite braucht JavaScript. Alles hier gibt es auch im Launcher, unter Settings und dann Sync.',
   },
   home: {
-    tagline: 'Modpack installieren und losspielen. Der Rest läuft von selbst.',
-    status: 'Der Launcher ist in Entwicklung. Eine frühe Version kannst du schon ausprobieren, aber noch nicht damit spielen.',
+    tagline: 'Modpack aussuchen und losspielen. Der Rest läuft von selbst.',
+    status: 'Kostenlos und Open Source, für Windows, macOS und Linux. Eine frühe Version kannst du schon ausprobieren. Spielen geht erst, wenn Mojang die Anmeldung genehmigt hat.',
+    download: 'Herunterladen',
     viewSource: 'Quellcode ansehen',
-    releaseStatus: 'Stand der Veröffentlichung',
     aboutTitle: 'Was ist Kobyte Launcher?',
     about: [
       'Kobyte Launcher ist ein kostenloser Open-Source-Launcher für Minecraft: Java Edition unter Windows, macOS und Linux. Er installiert Modpacks von Modrinth, Feed The Beast und Technic und basiert auf ATLauncher.',
@@ -351,7 +382,8 @@ const de: typeof en = {
     notReady:
       'Noch nicht fertig: die Microsoft-Anmeldung unter dem Namen Kobyte. Erst wenn Mojang sie genehmigt, kann man mit dem Launcher spielen.',
     sourceTitle: 'Open Source',
-    sourceText: 'Kobyte Launcher ist freie Software. Du darfst den Code lesen, ändern und weitergeben.',
+    sourceText: 'Kobyte Launcher ist freie Software. Du darfst ihn benutzen, verändern und weitergeben. Gibst du ihn weiter, muss sein Code offen bleiben.',
+    licence: 'Was die Lizenz erlaubt',
     authorTitle: 'Wer dahintersteckt',
     authorText: 'Hat die Ideen, entscheidet, was gebaut wird, und betreibt diese Website.',
     claudeText: 'Eine KI von Anthropic. Sie schreibt zusammen mit MrKoby07 den Code für die Änderungen in diesem Fork.',
@@ -362,8 +394,24 @@ const de: typeof en = {
     label: 'Anleitung',
     onThisPage: 'Auf dieser Seite',
     unreleased:
-      'Bisher gibt es nur eine frühe Version ohne Anmeldung, Sync und automatische Updates. Die Anleitung beschreibt den fertigen Launcher, und die Installation kann sich noch ändern. Fett gedruckt sind die englischen Bezeichnungen im Launcher.',
+      'Bisher gibt es nur eine frühe Version. Du kannst dich noch nicht anmelden, deshalb kann sie keine Instanzen erstellen, importieren oder starten, und sie aktualisiert sich nicht selbst. Die Anleitung beschreibt den fertigen Launcher. Fett gedruckt sind seine englischen Bezeichnungen.',
+    toDownload: 'Was die frühe Version schon kann',
     groups: { start: 'Erste Schritte', guides: 'Anleitungen' },
+    search: { label: 'Suche', keys: 'Strg K', placeholder: 'Anleitung durchsuchen', empty: 'Nichts gefunden. Versuch es mit einem anderen Wort.', failed: 'Die Suche konnte nicht geladen werden. Prüfe deine Verbindung.' },
+    ai: {
+      label: 'Mit KI nutzen',
+      copy: 'Seite kopieren',
+      view: 'Als Markdown ansehen',
+      claude: 'Claude fragen',
+      chatgpt: 'ChatGPT fragen',
+      all: 'Alles in einer Datei (Englisch)',
+      question: 'Lies {0} und beantworte meine Fragen dazu.',
+    },
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    edit: 'Diese Seite auf GitHub bearbeiten',
+    previous: 'Zurück',
+    next: 'Weiter',
   },
   sitemap: { title: 'Sitemap', text: 'Jede Seite dieser Website, auf Englisch und auf Deutsch.' },
   notFound: {
@@ -373,6 +421,7 @@ const de: typeof en = {
   },
   download: {
     title: 'Herunterladen',
+    count: ['Kobyte Launcher wurde von dieser Seite schon ', '-mal heruntergeladen.'],
     early: 'Das ist eine frühe Version.',
     earlyText:
       'Du kannst Modpacks durchstöbern, Skins sammeln und bearbeiten, Mods prüfen und Server einrichten. Anmelden geht noch nicht, denn das muss Mojang erst genehmigen. Deshalb kannst du noch keine Modpacks installieren oder spielen. Die Dateien sind nicht signiert, darum warnen Windows und macOS vor dem Öffnen.',
@@ -388,6 +437,8 @@ const de: typeof en = {
       'windows-setup': 'Setup (empfohlen)',
       'windows-portable': 'Portable',
       'macos-app': 'App',
+      'linux-appimage': 'AppImage (jede Distribution)',
+      'linux-appimage-arm64': 'AppImage für ARM64',
       'linux-deb': 'Debian/Ubuntu (.deb)',
       'linux-rpm': 'Fedora/RHEL (.rpm)',
       'linux-aur': 'AUR-Paket',

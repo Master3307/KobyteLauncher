@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Layout } from './components/Layout';
-import { licenceUrl, released, repoUrl, responsible, siteName, siteUrl } from './config';
+import { licenceUrl, repoUrl, responsible, siteName, siteUrl } from './config';
 import { docs } from './docs';
 import { DocsPage } from './docs/DocsPage';
+export { docsFiles } from './docs/markdown';
 import { Brand } from './pages/Brand';
 import { Download } from './pages/Download';
 import { Home } from './pages/Home';
@@ -14,6 +15,7 @@ import { PrivacyDe } from './pages/Privacy.de';
 import { Sitemap } from './pages/Sitemap';
 import { Support } from './pages/Support';
 import { SupportDe } from './pages/Support.de';
+import { Licence } from './pages/Licence';
 import { Terms } from './pages/Terms';
 import { type Lang, localPath, texts } from './text';
 
@@ -27,6 +29,7 @@ const contents = [
   { path: '/privacy', meta: 'privacy', en: Privacy, de: PrivacyDe },
   { path: '/support', meta: 'support', en: Support, de: SupportDe },
   { path: '/terms', meta: 'terms', en: Terms, de: Terms },
+  { path: '/licence', meta: 'licence', en: Licence, de: Licence },
   { path: '/brand', meta: 'brand', en: Brand, de: Brand },
   { path: '/sitemap', meta: 'sitemap', en: SitemapPage, de: SitemapPage },
   { path: '/404', meta: 'notFound', en: NotFound, de: NotFound },
@@ -40,7 +43,7 @@ export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
     path: localPath(lang, path),
     ...texts[lang].meta[meta],
     Content,
-    needsScript: path === '/app' || path === '/brand' || (released && path === '/download'),
+    needsScript: path === '/app' || path === '/brand' || path === '/download',
   })),
   ...docs.map((doc) => ({
     lang,
@@ -49,7 +52,7 @@ export const pages = (['en', 'de'] as const).flatMap((lang: Lang) => [
     title: `${doc[lang].title} | Kobyte Launcher ${lang === 'de' ? 'für' : 'for'} Minecraft`,
     description: doc[lang].description,
     Content: () => <DocsPage lang={lang} doc={doc} />,
-    needsScript: false,
+    needsScript: true,
   })),
 ]);
 
@@ -99,6 +102,7 @@ function searchTags({ lang, basePath, path, description }: Page) {
       jsonLd({ '@type': 'WebSite', name: siteName, alternateName: 'Kobyte', url: `${siteUrl}/` }),
     );
   }
+  if (basePath === '/licence' || docs.some((entry) => entry.path === basePath)) tags.push(`<link rel="alternate" type="text/markdown" href="${siteUrl}${path}.md" />`);
   const doc = docs.find((entry) => entry.path === basePath && entry.path !== '/docs');
   if (doc) {
     const steps = [
@@ -135,7 +139,7 @@ function priority(path: string) {
   if (path === '/') return 1;
   if (path === '/download') return 0.9;
   if (path.startsWith('/docs')) return 0.7;
-  return path === '/privacy' || path === '/terms' ? 0.3 : 0.5;
+  return ['/privacy', '/terms', '/licence'].includes(path) ? 0.3 : 0.5;
 }
 
 /** `changes` has the day of the last change for each path. Google reports every tag it doesn't know, so no others. */

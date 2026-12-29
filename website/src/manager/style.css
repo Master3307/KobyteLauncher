@@ -12,6 +12,11 @@
   }
 }
 
+/* room for what is still loading, so the end of the page doesn't jump */
+#manager {
+  min-block-size: 60vh;
+}
+
 /* Only inside .manager, so the other pages stay as they are. Colours and fonts come from base.css. */
 .manager {
   button {
@@ -176,7 +181,7 @@
       color: var(--ink-soft);
     }
     .pack-icon,
-    img {
+    img:not(.emoji) {
       inline-size: 3.25rem;
       block-size: 3.25rem;
       object-fit: contain;
@@ -189,6 +194,11 @@
   .grow {
     flex: 1 1 9rem;
     min-inline-size: 0;
+
+    /* buttons without room beside it stay on the right, below the others */
+    ~ button {
+      margin-inline-start: auto;
+    }
   }
   .items {
     padding-inline-start: 0;
@@ -229,13 +239,6 @@
     columns: 14rem;
     margin: 0.5rem 0;
     padding-inline-start: 1.25rem;
-  }
-  select {
-    padding: 0.5rem 0.6rem;
-    border: 1px solid var(--line);
-    background: var(--page);
-    color: var(--ink);
-    font: inherit;
   }
   .hint {
     margin-block: 0.75rem;

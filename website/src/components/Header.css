@@ -1,14 +1,34 @@
-/* The bar at the top of every page, with the switch between light and dark. */
-
+/*
+ * The bar at the top of every page, with the switch between light and dark. public/theme.js moves the orange bar from tab to
+ * tab, and lets the grey below it run out of the old tab and up into the new one. It also adds the grey bar.
+ */
 .site-header {
+  -webkit-user-select: none;
+  user-select: none;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
   background: var(--sunken);
+
+  /* what scrolls below it fades into it */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    block-size: 2rem;
+    background: linear-gradient(var(--sunken), transparent);
+    pointer-events: none;
+    animation: fade-in linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 4rem;
+  }
 
   .wrap {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
     justify-content: space-between;
-    column-gap: 2rem;
+    column-gap: 1rem;
   }
   .brand {
     display: flex;
@@ -30,8 +50,12 @@
     padding: 0;
     list-style: none;
   }
+  li {
+    margin: 0;
+  }
   /* Tabs like the launcher's own: the open one joins the page below it. */
-  nav a {
+  li > a {
+    position: relative;
     display: block;
     padding: 0.75rem 1rem;
     border-block-start: 3px solid transparent;
@@ -39,46 +63,242 @@
     font-family: var(--display);
     font-size: 1.0625rem;
     text-decoration: none;
+    /* it comes out of the page below and goes back into it */
+    background: linear-gradient(var(--page) 0 0) no-repeat 0 100% / 100% 0;
 
     &:hover {
       border-color: var(--line);
     }
     &[aria-current] {
-      border-color: var(--accent);
-      background: var(--page);
+      border-color: transparent;
     }
   }
-  nav .language {
-    text-decoration: underline;
+  /* below the home page's tab it is dark, so there it comes from the orange bar */
+  li:first-child > a {
+    background-position: 0 0;
+  }
+  .tab-bar,
+  .tab-hint {
+    position: absolute;
+    inset: -3px 0 auto;
+    block-size: 3px;
+    background: var(--accent);
+  }
+  /* theme.js adds this one, which moves instead of the line that appears without it */
+  .tab-hint {
+    background: var(--line);
+  }
+  nav:has(.tab-hint) :is(li > a:hover, .dropdown-button) {
+    border-color: transparent;
+  }
+  nav:has(.tab-hint) .dropdown-button {
+    background: linear-gradient(var(--page) 0 0) no-repeat 0 0 / 100% 0;
+  }
+  /* grey is the one that has the orange bar */
+  nav :is(li > a, .dropdown-button):has(> .tab-bar:not([hidden])) {
+    z-index: 1;
+    background-size: 100% 100%;
+  }
+  nav {
+    margin-inline-start: auto;
+  }
+  /* the last tab */
+  .dropdown {
+    --list: var(--page);
+    display: block;
+  }
+  .dropdown-button {
+    position: relative;
+    min-block-size: 0;
+    padding: 0.75rem 1rem;
+    background: none;
+
+    /* as high as the texts of the other tabs */
+    .emoji {
+      margin-block: calc((1.65em - 1.375rem) / 2);
+    }
   }
   .theme-switch {
     display: grid;
     place-items: center;
-    inline-size: 3rem;
-    block-size: 100%;
-    min-block-size: 3rem;
+    /* a neighbour of the tabs: the same height, the same line and the same distance */
+    margin-inline-start: -1rem;
+    block-size: 3.44rem;
+    padding: 0 1rem;
     border: 0;
+    border-block-start: 3px solid transparent;
     background: none;
     color: var(--ink);
     cursor: pointer;
 
-    &[hidden] {
-      display: none;
-    }
     &:hover {
       color: var(--link);
     }
-    &[aria-checked='true'] .sun,
-    &[aria-checked='false'] .moon {
+    @media (scripting: none) {
       display: none;
     }
+    svg {
+      overflow: visible;
+    }
   }
-  @media (width < 40rem) {
+  /* Sun and moon turn into each other, from wherever they are at the click. theme.js sets data-dark before anything is drawn. */
+  .sun,
+  .moon {
+    --shown: var(--dark);
+    transform-origin: 12px 12px;
+    opacity: var(--shown);
+    rotate: calc((1 - var(--shown)) * -90deg);
+    scale: calc(0.3 + 0.7 * var(--shown));
+    transition: rotate var(--turn, 0.4s) cubic-bezier(0.3, 1.3, 0.5, 1), scale var(--turn, 0.4s) cubic-bezier(0.3, 1.3, 0.5, 1), opacity calc(var(--turn, 0.4s) / 2);
+  }
+  .sun {
+    --shown: calc(1 - var(--dark));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sun,
+    .moon {
+      rotate: none;
+      scale: none;
+      transition: opacity 0.2s;
+    }
+  }
+  /* Two rows, and only the tabs stay on top. They are in one row that can be pushed sideways; theme.js shows the open one. */
+  @media (width < 58rem) {
+    inset-block-start: -4rem;
+
+    .theme-switch {
+      align-self: center;
+      margin-inline: auto -1rem;
+      border: 0;
+    }
+    /* the language stays in view while the tabs are pushed below it */
+    li:last-child {
+      position: sticky;
+      inset-inline-end: 0;
+      z-index: 2;
+      margin-inline-start: auto;
+      background: var(--sunken);
+      box-shadow: -0.75rem 0 0.75rem var(--sunken);
+    }
     nav {
-      margin-inline-start: -0.75rem;
+      order: 1;
+      inline-size: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-    nav a {
+    ul {
+      flex-wrap: nowrap;
+    }
+    li > a,
+    .dropdown-button {
       padding-inline: 0.75rem;
+      outline-offset: -3px;
+      white-space: nowrap;
     }
+  }
+}
+
+/* The copy of the page in the other colours, which theme.js shows in waves when light and dark change */
+.look {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  clip-path: inset(50%);
+  pointer-events: none;
+
+  &[data-hover] .theme-switch {
+    color: var(--link);
+  }
+}
+:root,
+.look {
+  --dark: 0;
+}
+[data-dark] {
+  --dark: 1;
+}
+/* until the texts come in, after the language was changed */
+:root[data-arriving] {
+  .site-header > .wrap,
+  main,
+  .site-footer {
+    visibility: hidden;
+  }
+  .dropdown-list,
+  .dropdown-button::after {
+    transition: none;
+  }
+}
+
+/*
+ * Once the page is scrolled, the header is a quarter lower. It keeps its size in the page, so nothing below it jumps: the top
+ * scrolls away, and the tabs and the name shrink into what is left, step by step with the scrolling.
+ */
+@supports (animation-timeline: scroll()) {
+  :root {
+    --header: 3rem;
+  }
+  .site-header {
+    --from: 0rem;
+    --way: 1rem;
+    inset-block-start: calc(-1 * (var(--from) + var(--way)));
+
+    .brand,
+    .theme-switch,
+    li > a,
+    .dropdown-button {
+      animation: shrink-tab linear both;
+      animation-timeline: scroll(root);
+      animation-range: var(--from) calc(var(--from) + var(--way));
+    }
+    .brand {
+      transform-origin: 0 50%;
+      animation-name: shrink-brand;
+    }
+    .theme-switch {
+      animation-name: shrink-switch;
+    }
+    @media (width < 58rem) {
+      --from: 4rem;
+      --way: 0.44rem;
+
+      /* only the row of the tabs stays */
+      .brand,
+      .theme-switch {
+        animation: none;
+      }
+      nav {
+        display: flex;
+        align-items: end;
+        block-size: 3.44rem;
+      }
+      ul {
+        flex: 1 0 auto;
+      }
+    }
+  }
+}
+@keyframes shrink-tab {
+  to {
+    padding-block: 0.53rem;
+  }
+}
+@keyframes shrink-switch {
+  to {
+    block-size: 3rem;
+  }
+}
+@keyframes shrink-brand {
+  to {
+    /* not "translate", which moves everything in after a reload */
+    transform: translateY(0.5rem) scale(0.8);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }

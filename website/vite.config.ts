@@ -8,13 +8,17 @@ const devPages: Plugin = {
   apply: 'serve',
   configureServer(server) {
     const render = async (url: string): Promise<string | undefined> => {
-      const { findPage, renderPage } = await server.ssrLoadModule('/src/render.tsx');
-      const page = findPage(new URL(url, 'http://localhost').pathname);
+      const { docsFiles, findPage, renderPage } = await server.ssrLoadModule('/src/render.tsx');
+      const path = new URL(url, 'http://localhost').pathname;
+      // the documentation as Markdown, and the list for its search
+      const file = docsFiles()[path];
+      if (file) return file;
+      const page = findPage(path);
       return page && renderPage(page, await server.transformIndexHtml(url, await readFile('index.html', 'utf8')));
     };
     server.middlewares.use((req, res, next) => {
       render(req.url ?? '/')
-        .then((html) => (html ? res.setHeader('Content-Type', 'text/html').end(html) : next()))
+        .then((html) => (html ? res.setHeader('Content-Type', html.startsWith('<') ? 'text/html' : 'text/plain; charset=utf-8').end(html) : next()))
         .catch(next);
     });
   },

@@ -14,6 +14,8 @@ export const releasesUrl = `${repoUrl}/releases`;
 export const licenceUrl = `${repoUrl}/blob/master/LICENSE`;
 /** Where "View my other projects" leads for now. */
 export const projectsUrl = 'https://github.com/Master3307?tab=repositories';
+/** The same page as Constants.DONATION_URL in the launcher and .github/FUNDING.yml. */
+export const donationUrl = 'https://ko-fi.com/master3307';
 export const claudeUrl = 'https://claude.com/claude-code';
 export const upstreamUrl = 'https://github.com/ATLauncher/ATLauncher';
 
@@ -22,6 +24,13 @@ export const upstreamUrl = 'https://github.com/ATLauncher/ATLauncher';
  * early versions on GitHub and says what doesn't work yet.
  */
 export const released: boolean = false;
+
+/**
+ * Where else people can get the launcher. The install guide only shows what is true, so set one to true once it is online:
+ * packages is our repository for apt and dnf (packaging/linux/repository), taps the one for Homebrew and Scoop
+ * (packaging/stores), winget Microsoft's list.
+ */
+export const channels: { packages: boolean; taps: boolean; winget: boolean } = { packages: false, taps: false, winget: false };
 
 /** How to check a release signature. Must be filled in before `released` is true. */
 export const signing: { keyUrl: string; command: string } | null = {
@@ -33,7 +42,7 @@ export const signing: { keyUrl: string; command: string } | null = {
 export const responsible = 'Korbinian Hirmer';
 
 /** Update whenever the terms change. */
-export const termsUpdated = '2026-12-25';
+export const termsUpdated = '2026-12-29';
 
 /** Update whenever the privacy pages change. */
-export const privacyUpdated = '2026-12-26';
+export const privacyUpdated = '2026-12-29';

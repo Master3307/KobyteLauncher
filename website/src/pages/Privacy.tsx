@@ -127,7 +127,7 @@ export function Privacy() {
       </p>
       <p>
         Reports go to my own server, through Cloudflare, and are deleted after 90 days. Because they don’t say who they
-        are from, I can’t find yours for you. The server doesn’t take any reports yet.
+        are from, I can’t find yours for you.
       </p>
       <h3>Services the launcher contacts</h3>
       <p>
@@ -197,8 +197,8 @@ export function Privacy() {
 
       <h2 id="website">Website</h2>
       <p>
-        The website has no advertising or statistics and loads nothing from other websites. You can use all of it without
-        an account, except “My Kobyte”.
+        The website has no advertising, doesn’t follow what you do and loads nothing from other websites. The only thing it
+        counts are <a href="#downloads">downloads</a>. You can use all of it without an account, except “My Kobyte”.
       </p>
       <p>
         “My Kobyte” shows what you synced. When you sign in there, your browser gets one cookie, <code>__Host-kobyte</code>.
@@ -209,7 +209,8 @@ export function Privacy() {
         Light or dark mode follows your device. If you pick the other one with the button at the top, your browser
         remembers that choice (“light” or “dark”, nothing else). It is never sent to me. Pick your device’s mode again
         and it is gone. The same goes for own colours from “My Kobyte”: your browser remembers only the colours, until you
-        pick “Kobyte” again.
+        pick “Kobyte” again. When you reload a page or change the language, it remembers for a moment how far you had
+        scrolled. None of this is sent to me.
       </p>
       <p>
         It runs on my own server, with all traffic passing through Cloudflare. To deliver a page, both process
@@ -240,8 +241,16 @@ export function Privacy() {
         ID or anything else about you.
       </p>
       <p>
-        For our own packs, I count how often each version was downloaded. Only that number is saved, nothing about who
-        downloaded it or when.
+        For our own packs, I count how often each version was downloaded, and for the launcher, how often a download was
+        started on this website. Only these numbers are saved, nothing about who it was or when.
+      </p>
+
+      <h2 id="donations">Donations</h2>
+      <p>
+        The donation links in the launcher and on this website lead to Ko-fi. Nothing is sent there until you open one. What
+        you enter there is handled by Ko-fi and the payment service you choose, see{' '}
+        <a href="https://more.ko-fi.com/privacy">Ko-fi’s privacy policy</a>. Ko-fi shows me the name and message you enter,
+        the amount, and in some cases your email address. Donating is voluntary and unlocks nothing.
       </p>
 
       <h2 id="delete">Deleting your data</h2>

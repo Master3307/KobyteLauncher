@@ -16,10 +16,13 @@ async function lastVersion(file) {
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
 try {
-  const { lastChange, pages, renderPage, sitemap } = await vite.ssrLoadModule('/src/render.tsx');
-  // Browsers keep theme.js for hours, so a changed one needs a new address.
-  const version = createHash('sha256').update(await readFile('dist/theme.js')).digest('hex').slice(0, 8);
-  const template = (await readFile('dist/index.html', 'utf8')).replace('/theme.js', `/theme.js?${version}`);
+  const { docsFiles, lastChange, pages, renderPage, sitemap } = await vite.ssrLoadModule('/src/render.tsx');
+  // Browsers keep these scripts for hours, so a changed one needs a new address.
+  let template = await readFile('dist/index.html', 'utf8');
+  for (const script of ['/theme.js', '/dropdown.js']) {
+    const version = createHash('sha256').update(await readFile(`dist${script}`)).digest('hex').slice(0, 8);
+    template = template.replace(`"${script}"`, `"${script}?${version}"`);
+  }
   const withoutScripts = template
     .replace(/\s*<script type="module"[^>]*><\/script>/g, '')
     .replace(/\s*<link rel="modulepreload"[^>]*>/g, '');
@@ -34,6 +37,8 @@ try {
     await writeFile(`dist/${file}`, html);
     console.log(`dist/${file}`);
   }
+
+  for (const [path, text] of Object.entries(docsFiles())) await writeFile(`dist${path}`, text);
 
   let changes = {};
   try {

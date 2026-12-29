@@ -1,26 +1,69 @@
 /* The end of every page. */
 
 .site-footer {
+  /* what falls out of it during a reload doesn't make the page longer */
+  overflow: clip;
   margin-block-start: auto;
-  padding-block: 2rem;
+  padding-block: 2.5rem;
   background: var(--sunken);
+  color: var(--ink-soft);
   font-size: 0.9375rem;
 
-  p {
-    max-inline-size: 48rem;
-    margin-block: 0 1rem;
-  }
-  ul {
+  > .wrap {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
+    gap: 2rem 4rem;
+    justify-content: space-between;
+  }
+  .footer-about {
+    flex: 1 1 18rem;
+    max-inline-size: 30rem;
+  }
+  /* the file only gives the shape, so that one of them fits light and dark */
+  .footer-logo {
+    display: block;
+    inline-size: 11rem;
+    aspect-ratio: 972 / 162;
+    background: var(--ink);
+    opacity: 0.4;
+    -webkit-mask: url('/brand/logo-plain-dark.svg') center / contain no-repeat;
+    mask: url('/brand/logo-plain-dark.svg') center / contain no-repeat;
+
+    &:is(:hover, :focus-visible) {
+      opacity: 0.8;
+    }
+  }
+  p {
+    margin-block: 1rem 0;
+    font-size: 0.8125rem;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 3rem;
+  }
+  h2 {
+    margin-block: 0 0.5rem;
+    color: var(--ink);
+    font-size: 1.0625rem;
+  }
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  a {
+  li {
+    margin: 0;
+  }
+  li a {
     display: inline-block;
     padding-block: 0.25rem;
-    color: var(--ink);
+    color: inherit;
+    text-decoration-color: transparent;
+
+    &:hover {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
   }
 }

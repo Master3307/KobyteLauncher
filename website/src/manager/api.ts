@@ -180,6 +180,7 @@ export async function setPicture(file: Blob | null) {
   return call('POST', '/sync/picture', { picture: canvas.toDataURL('image/png').split(',')[1] });
 }
 
+export const renameDevice = (id: string, name: string) => call('PUT', `/sync/devices/${id}`, { name });
 /** "this" is the device in use, which is signed out then. */
 export async function removeDevice(id: string) {
   await call('DELETE', `/sync/devices/${id}`);

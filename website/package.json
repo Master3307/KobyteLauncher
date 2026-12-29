@@ -21,6 +21,7 @@
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc",
     "test": "vitest run",
+    "pictures": "../gradlew -p .. docsPictures && node docs-pictures.js",
     "check:live": "! grep -rl data-open dist"
   },
   "dependencies": {

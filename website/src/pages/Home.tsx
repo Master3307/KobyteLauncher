@@ -2,7 +2,7 @@ import author from '../author.json';
 import { BlockField } from '../components/BlockField';
 import { BlockMark } from '../components/BlockMark';
 import { Disclaimer } from '../components/Disclaimer';
-import { claudeUrl, licenceUrl, projectsUrl, repoUrl, siteName } from '../config';
+import { claudeUrl, donationUrl, projectsUrl, repoUrl, siteName } from '../config';
 import { type Lang, localPath, texts } from '../text';
 
 /** The start page. Clicking the logo plays its animation again, which public/theme.js does. */
@@ -18,10 +18,10 @@ export function Home({ lang }: { lang: Lang }) {
             <p className="tagline">{t.tagline}</p>
             <p>{t.status}</p>
             <p className="hero-links">
-              <a className="button" href={repoUrl}>
-                {t.viewSource}
+              <a className="button" href={localPath(lang, '/download')}>
+                {t.download}
               </a>
-              <a href={localPath(lang, '/download')}>{t.releaseStatus}</a>
+              <a href={repoUrl}>{t.viewSource}</a>
             </p>
           </div>
           <div className="hero-scene">
@@ -62,14 +62,14 @@ export function Home({ lang }: { lang: Lang }) {
         <section aria-labelledby="source-title">
           <h2 id="source-title">{t.sourceTitle}</h2>
           <p>{t.sourceText}</p>
-          <ul>
-            <li>
-              <a href={repoUrl}>{footer.source}</a>
-            </li>
-            <li>
-              <a href={licenceUrl}>{footer.licence}</a>
-            </li>
-          </ul>
+          <p className="button-row">
+            <a className="button quiet" href={localPath(lang, '/licence')}>
+              {t.licence}
+            </a>
+            <a className="button quiet" href={repoUrl}>
+              {t.viewSource}
+            </a>
+          </p>
         </section>
 
         <section aria-labelledby="author-title">
@@ -82,9 +82,14 @@ export function Home({ lang }: { lang: Lang }) {
             <div>
               <h3>MrKoby07</h3>
               <p>{t.authorText}</p>
-              <a className="button" href={projectsUrl}>
-                {t.projects}
-              </a>
+              <p className="button-row">
+                <a className="button quiet" href={projectsUrl}>
+                  {t.projects}
+                </a>
+                <a className="button quiet" href={donationUrl}>
+                  {footer.donate}
+                </a>
+              </p>
             </div>
           </div>
           <div className="author">
@@ -94,7 +99,11 @@ export function Home({ lang }: { lang: Lang }) {
             <div>
               <h3>Claude AI</h3>
               <p>{t.claudeText}</p>
-              <a href={claudeUrl}>{t.claudeLink}</a>
+              <p className="button-row">
+                <a className="button quiet" href={claudeUrl}>
+                  {t.claudeLink}
+                </a>
+              </p>
             </div>
           </div>
         </section>

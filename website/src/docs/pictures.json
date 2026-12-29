@@ -1,0 +1,50 @@
+{
+  "commands": [
+    1040,
+    550
+  ],
+  "create": [
+    1200,
+    700
+  ],
+  "edit-mods": [
+    900,
+    280
+  ],
+  "export": [
+    801,
+    682
+  ],
+  "instances": [
+    1200,
+    540
+  ],
+  "other-launchers": [
+    1200,
+    320
+  ],
+  "servers": [
+    1200,
+    320
+  ],
+  "settings-backups": [
+    1200,
+    320
+  ],
+  "settings-java": [
+    1200,
+    700
+  ],
+  "settings-sync": [
+    1200,
+    320
+  ],
+  "skins": [
+    1200,
+    700
+  ],
+  "tools": [
+    1200,
+    700
+  ]
+}

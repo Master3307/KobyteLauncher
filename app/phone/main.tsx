@@ -7,6 +7,7 @@ import { siteUrl } from '../../website/src/config';
 import { Manager } from '../../website/src/manager/Manager';
 import { type Lang, localPath, texts } from '../../website/src/text';
 import { findUpdate, start } from './android';
+import '../../website/public/dropdown.js';
 import '../style.css';
 
 const lang = document.documentElement.lang as Lang;

@@ -1,6 +1,7 @@
 // "Your skins": the same collection as on the launcher's Skins page, with the same ways to change it. Wearing one needs
 // the Minecraft account, which only the launcher has.
 import { type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { Dropdown } from '../components/Dropdown';
 import { ApiError, changeSkins, type Item, loadSkins, saveFile } from './api';
 import { type Picture, writePng } from './png';
 import { type Animation, animations, SkinModel } from './skinModel';
@@ -12,6 +13,8 @@ import { t } from './text';
 
 /** Shows a question, see Manager.tsx. */
 type AskFor = (question: { title: string; text: string; action: string; wide?: boolean; fields?: ReactNode; run: (form: FormData) => Promise<unknown> }) => void;
+
+const toOptions = (...numbers: number[]) => numbers.map((number) => ({ value: String(number), label: String(number) }));
 
 /** Puts pixels on a canvas. Nothing is ever read from one, because some browsers change what they give back. */
 function show(canvas: HTMLCanvasElement, pixels: Uint32Array, width: number, height: number) {
@@ -266,18 +269,14 @@ function SkinEditor({ skin, start, resultRef }: { skin?: Skin; start: Pixels; re
         </button>
         {!blinks && (
           <>
-            <label className="number">
+            <div className="number">
               {t.eyeRow}
-              <select value={row} onChange={(event) => setRow(Number(event.currentTarget.value))}>
-                {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n}>{n}</option>)}
-              </select>
-            </label>
-            <label className="number">
+              <Dropdown label={t.eyeRow} value={String(row)} onChange={(value) => setRow(Number(value))} options={toOptions(2, 3, 4, 5, 6, 7, 8)} />
+            </div>
+            <div className="number">
               {t.eyeHeight}
-              <select value={eyes} onChange={(event) => setEyes(Number(event.currentTarget.value))}>
-                {[1, 2].map((n) => <option key={n}>{n}</option>)}
-              </select>
-            </label>
+              <Dropdown label={t.eyeHeight} value={String(eyes)} onChange={(value) => setEyes(Number(value))} options={toOptions(1, 2)} />
+            </div>
           </>
         )}
       </div>
@@ -531,13 +530,7 @@ export function Skins({ item, ask, onChange, explain, children }: {
               {pixels ? (
                 <>
                   <SkinView pixels={pixels} slim={skin.slim} animation={animation} outer={outer} night={night} />
-                  <select value={animation} aria-label={t.animation} onChange={(event) => setAnimation(event.currentTarget.value as Animation)}>
-                    {animations.map((one) => (
-                      <option key={one} value={one}>
-                        {t.animations[one]}
-                      </option>
-                    ))}
-                  </select>
+                  <Dropdown label={t.animation} value={animation} onChange={(value) => setAnimation(value as Animation)} options={animations.map((one) => ({ value: one, label: t.animations[one], emoji: one }))} />
                   <div className="actions">
                     <Check label={t.outer} checked={outer} onChange={setOuter} />
                     <Check label={t.night} checked={night} onChange={setNight} />

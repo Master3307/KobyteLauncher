@@ -1,23 +1,31 @@
-/* Fonts and greys come from the launcher's default theme, the orange from its ArcOrange theme. */
+/* Fonts and greys come from the launcher's default theme, the orange from its ArcOrange theme. The fonts are
+   preloaded by each index.html. "swap" would show other fonts for a moment on every page, and the texts would jump. */
 @font-face {
   font-family: 'Open Sans';
   src: url('./fonts/OpenSans-Regular.woff2') format('woff2');
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Open Sans';
   font-weight: 700;
   src: url('./fonts/OpenSans-Bold.woff2') format('woff2');
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Oswald';
   src: url('./fonts/Oswald-Regular.woff2') format('woff2');
-  font-display: swap;
+  font-display: optional;
 }
 
-:root {
+:root,
+.look {
   color-scheme: light dark;
+  /* short pages keep the space of the scrollbar, so nothing moves when you go to a long one */
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--line) transparent;
+  /* jumps end below the header, which stays on top */
+  --header: 4rem;
+  scroll-padding-block-start: calc(var(--header) + 2rem);
   --page: light-dark(#ebebeb, #2e2e2e);
   --sunken: light-dark(#cecece, #1b1b1b);
   --raised: light-dark(#ffffff, #3b3b3b);
@@ -38,9 +46,11 @@
   --display: 'Oswald', 'Arial Narrow', sans-serif;
 }
 /* Set by public/theme.js */
+.look[data-theme='light'],
 :root[data-theme='light'] {
   color-scheme: light;
 }
+.look[data-theme='dark'],
 :root[data-theme='dark'] {
   color-scheme: dark;
 }
@@ -67,6 +77,20 @@
 ::before,
 ::after {
   box-sizing: border-box;
+}
+/* Selected text, in a shade of the block that every colour can be read on: light in light mode, dark in dark mode */
+::selection {
+  background: light-dark(oklch(from var(--accent) 0.75 min(c, 0.15) h / 0.99), oklch(from var(--accent) 0.47 min(c, 0.13) h / 0.99));
+  color: var(--ink);
+}
+/* the same in the copy of the page, while light and dark change */
+::highlight(selected) {
+  background: light-dark(oklch(from var(--accent) 0.75 min(c, 0.15) h / 0.99), oklch(from var(--accent) 0.47 min(c, 0.13) h / 0.99));
+  color: var(--ink);
+}
+/* fast taps are clicks and don't zoom */
+:is(a, button, input, label, summary) {
+  touch-action: manipulation;
 }
 
 body {
@@ -140,17 +164,169 @@ main:focus {
     background: var(--accent-light);
   }
 }
+/* not the main thing to do on the page */
+.button.quiet {
+  background: var(--raised);
+  color: var(--ink);
+
+  &:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+/* what is there to click or look at, not to copy */
 .button,
-button {
+button,
+nav,
+label,
+legend,
+summary,
+svg,
+img {
+  -webkit-user-select: none;
   user-select: none;
 }
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
 @media (prefers-reduced-motion: no-preference) {
+  /* not in a dropdown: its list hangs on the button, and the tabs beside it don't shrink either */
   .button,
-  button {
+  button:not(.dropdown *, .scrollbar *, .theme-switch) {
     transition: scale 120ms;
 
     &:active {
       scale: 0.96;
+    }
+  }
+}
+
+/* The page's own scrollbar, which public/theme.js adds and moves */
+:root[data-scrollbar] {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+@property --end {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.scrollbar {
+  --thick: 0.5rem;
+  /* the room for the buttons, which are only there under the mouse */
+  --end: 0px;
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 20;
+  /* wider than what is drawn, so it is easy to hit */
+  inline-size: 2rem;
+  touch-action: none;
+  transition: --end 0.18s ease-out;
+
+  &::before {
+    content: '';
+    block-size: 100%;
+  }
+  &::before,
+  > * {
+    position: absolute;
+    inset-inline-end: 0;
+    inline-size: var(--thick);
+    transition: inline-size 0.18s ease-out, background-color 0.18s;
+  }
+  > span {
+    --long: max(2.5rem, var(--size) * (100dvh - 2 * var(--end)));
+    inset-block-start: 0;
+    block-size: var(--long);
+    translate: 0 calc(var(--end) + var(--at) * (100dvh - 2 * var(--end) - var(--long)));
+    background: var(--line);
+  }
+  > button {
+    display: grid;
+    place-items: center;
+    block-size: var(--end);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+
+    /* a face of a block, as in the dropdowns */
+    &::before {
+      content: '';
+      inline-size: 0.625rem;
+      block-size: 0.375rem;
+      background: var(--ink-soft);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    &:last-child {
+      inset-block-end: 0;
+
+      &::before {
+        rotate: 180deg;
+      }
+    }
+    &:hover {
+      background: var(--raised);
+    }
+    &:active {
+      background: var(--accent);
+
+      &::before {
+        background: var(--on-accent);
+      }
+    }
+  }
+  @media (hover: hover) {
+    &:is(:hover, :active) {
+      --thick: 1.125rem;
+      --end: 1.25rem;
+
+      &::before {
+        background: var(--sunken);
+      }
+    }
+  }
+  > span:hover {
+    background: var(--ink-soft);
+  }
+  &[data-held] > span {
+    background: var(--accent);
+  }
+  /* For fingers: only the thumb can be touched, not what is above and below it. It is slim, but the place to hold it is not. */
+  @media (hover: none) {
+    --thick: 0.375rem;
+    pointer-events: none;
+
+    > span {
+      touch-action: none;
+      opacity: 0;
+      transition: inline-size 0.18s ease-out, background-color 0.18s, opacity 0.3s;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: -0.75rem 0 -0.75rem auto;
+        inline-size: 2.5rem;
+      }
+    }
+    &[data-awake] > span {
+      pointer-events: auto;
+      opacity: 1;
+    }
+    &[data-held] {
+      --thick: 0.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &::before,
+    > * {
+      transition: none;
     }
   }
 }

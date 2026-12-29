@@ -3,14 +3,6 @@
 .block-mark {
   polygon {
     fill: var(--face);
-    stroke: var(--face);
-    stroke-width: 0;
-  }
-  /* edges in the faces' own colours, under the faces, close the gaps between the blocks */
-  .edges polygon {
-    stroke-width: 2px;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
   }
   /* the small ones are on the grey bars, where the light cube's sides would disappear */
   &:not(.hero-mark, [data-cubes] *) {

@@ -1,8 +1,10 @@
-import { contactEmail, licenceUrl, siteName, termsUpdated } from '../config';
+import { contactEmail, siteName, termsUpdated } from '../config';
 import type { Lang } from '../text';
 
 const mail = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
 const eula = 'https://www.minecraft.net/en-us/eula';
+const twemoji = 'https://github.com/jdecked/twemoji';
+const ccBy = 'https://creativecommons.org/licenses/by/4.0/';
 
 /** The terms in both languages. Change them together, and `termsUpdated` in config.ts. */
 export function Terms({ lang }: { lang: Lang }) {
@@ -21,7 +23,7 @@ export function Terms({ lang }: { lang: Lang }) {
           <p>
             Du darfst ihn für alles benutzen, ihn verändern und weitergeben. Wenn du eine veränderte Version weitergibst,
             musst du auch ihren Quellcode unter derselben Lizenz weitergeben. Genau steht das in der{' '}
-            <a href={licenceUrl}>GPL-3.0-Lizenz</a>. Wenn diese Seite ihr widerspricht, gilt die Lizenz.
+            <a href="/de/licence">GPL-3.0-Lizenz</a>. Wenn diese Seite ihr widerspricht, gilt die Lizenz.
           </p>
 
           <h2>Du brauchst dein eigenes Minecraft</h2>
@@ -58,6 +60,12 @@ export function Terms({ lang }: { lang: Lang }) {
             Launcher.
           </p>
 
+          <h2>Emojis</h2>
+          <p>
+            Die Emojis auf dieser Website sind von <a href={twemoji}>Twemoji</a>, © Twitter, Inc. und andere, unter der Lizenz{' '}
+            <a href={ccBy}>CC BY 4.0</a>.
+          </p>
+
           <h2>Fragen und Beschwerden</h2>
           <p>Du hast eine Frage oder findest, dass hier etwas deine Rechte verletzt? Schreib an {mail}.</p>
         </>
@@ -72,7 +80,7 @@ export function Terms({ lang }: { lang: Lang }) {
           <h2>The launcher is free software</h2>
           <p>
             You may use it for anything, change it and share it. If you share a changed version, you must also share its
-            source code under the same licence. The <a href={licenceUrl}>GPL-3.0 licence</a> has the exact rules. If this
+            source code under the same licence. The <a href="/licence">GPL-3.0 licence</a> has the exact rules. If this
             page says something different, the licence counts.
           </p>
 
@@ -106,6 +114,12 @@ export function Terms({ lang }: { lang: Lang }) {
           <h2>Ideas and code</h2>
           <p>
             What you write on GitHub is public. Code you contribute is under the same licence as the launcher.
+          </p>
+
+          <h2>Emojis</h2>
+          <p>
+            The emojis on this website are from <a href={twemoji}>Twemoji</a>, © Twitter, Inc. and other contributors, under the{' '}
+            <a href={ccBy}>CC BY 4.0</a> licence.
           </p>
 
           <h2>Questions and complaints</h2>

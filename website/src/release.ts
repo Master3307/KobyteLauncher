@@ -2,7 +2,7 @@
 export const systems = [
   { id: 'windows', formats: ['windows-setup', 'windows-portable'] },
   { id: 'macos', formats: ['macos-app'] },
-  { id: 'linux', formats: ['linux-deb', 'linux-rpm', 'linux-aur', 'linux-aur-bin', 'linux-flathub'] },
+  { id: 'linux', formats: ['linux-appimage', 'linux-appimage-arm64', 'linux-deb', 'linux-rpm', 'linux-aur', 'linux-aur-bin', 'linux-flathub'] },
   { id: 'other', formats: ['jar'] },
   { id: 'android', formats: ['android-apk'] },
 ] as const;

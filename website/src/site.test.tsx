@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { OlderVersions, ReleaseDetails } from './components/DownloadCard';
@@ -6,11 +6,18 @@ import { recolour, recolourSvg } from './brandColours';
 import { basics, themes } from './colours';
 import { contactEmail, released, signing } from './config';
 import { parseRelease, parseReleases } from './release';
+import { docs } from './docs';
+import { search } from './docs/search';
+import pictures from './docs/pictures.json';
 import earlyReleases from './releases.json';
-import { findPage, lastChange, pages, renderPage, sitemap } from './render';
+import { docsFiles, findPage, lastChange, pages, renderPage, sitemap } from './render';
 
 const template = '<html lang="en"><title><!--title--></title><meta content="<!--description-->"><body><!--page--></body>';
+const guideFiles = docsFiles();
 const html = (path: string) => renderPage(findPage(path)!, template);
+
+/** Without line breaks and indents. */
+const words = (from: string) => from.replace(/\s+/g, ' ').trim();
 
 describe('pages', () => {
   it.each(pages.map((page) => page.path))('%s has its text, disclaimer and links in the HTML', (path) => {
@@ -19,7 +26,7 @@ describe('pages', () => {
     expect(page.match(/<h1/g)).toHaveLength(1);
     expect(page).toContain('NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT');
     expect(page).toContain(`href="mailto:${contactEmail}"`);
-    for (const [, target] of page.matchAll(/href="(\/[^"]*)"/g)) expect(findPage(target!) ?? existsSync(`public${target}`), target).toBeTruthy();
+    for (const [, target] of page.matchAll(/href="(\/[^"]*)"/g)) expect(findPage(target!) ?? guideFiles[target!] ?? existsSync(`public${target}`), target).toBeTruthy();
     for (const [, id] of page.matchAll(/href="#([^"]*)"/g)) expect(page).toContain(`id="${id}"`);
   });
 
@@ -41,7 +48,8 @@ describe('pages', () => {
   });
 
   it('draw the ground around the logo on the home page only', () => {
-    for (const path of ['/', '/de']) expect(html(path).match(/class="(pit|floor|step|hill|peak|left|right)" d="(M-?\d+ -?\d+l1 -?1v\d+l-1 -?1z)+"/g)).toHaveLength(7);
+    // seven kinds of faces, each drawn twice
+    for (const path of ['/', '/de']) expect(html(path).match(/class="(pit|floor|step|hill|peak|left|right)" d="(M-?\d+ -?\d+(l-?\d+ -?\d+)+z)+"/g)).toHaveLength(14);
     expect(html('/docs')).not.toContain('block-field');
   });
 
@@ -157,6 +165,21 @@ describe('pages', () => {
     for (const [, colour] of rise.matchAll(/(?:fill|stroke): (.*);/g)) expect(colour).toMatch(/^color-mix\(/);
   });
 
+  it('show the terms of the licence word for word, and our own notice', () => {
+    const end = 'END OF TERMS AND CONDITIONS';
+    const terms = readFileSync('../LICENSE', 'utf8').split(end)[0]!.replace(/<(http[^>]+)>/g, '$1');
+    const page = html('/licence');
+    const text = (part: string) => words(part.replace(/<\/(p|li|h3)>/g, ' ').replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&'));
+    expect(text(page.split('class="licence">')[1]!.split(end)[0]!)).toBe(words(terms));
+    for (const file of ['App', 'packs/KobytePacks']) {
+      const [name, copyright] = readFileSync(`../src/main/java/com/atlauncher/${file}.java`, 'utf8').split('\n').slice(1).map((line) => line.slice(3));
+      expect(page).toContain(`${name}<br/>${copyright}`);
+    }
+    expect(guideFiles['/licence.md']).toContain('### 0. Definitions.');
+    expect(guideFiles['/licence.md']).toContain('\n- a) The work must carry');
+    expect(guideFiles['/licence.md']).not.toMatch(/<name of author>|<year>/);
+  });
+
   it('switch between light and dark in a way that survives the build', () => {
     expect(readFileSync('public/theme.js', 'utf8')).toContain('dataset.theme');
     for (const theme of ['light', 'dark'])
@@ -165,7 +188,7 @@ describe('pages', () => {
 
   it('use files that exist', () => {
     for (const { path } of pages)
-      for (const [, src] of html(path).matchAll(/src="([^"]*)"/g)) expect(existsSync(`public${src}`), src).toBe(true);
+      for (const [, src] of html(path).matchAll(/src="(?!data:)([^"]*)"/g)) expect(existsSync(`public${src}`), src).toBe(true);
     expect(existsSync('public/favicon.svg')).toBe(true);
   });
 });
@@ -223,5 +246,58 @@ describe('own colours', () => {
   it('have the same basic ones as the launcher', () => {
     const button = readFileSync('../src/main/java/com/atlauncher/gui/components/ColourButton.java', 'utf8');
     expect([...button.matchAll(/0x([0-9A-F]{6})/g)].map(([, colour]) => `#${colour!.toLowerCase()}`)).toEqual(basics);
+  });
+});
+
+/** The pictures in the guides of one language. */
+const usedPictures = (lang: 'en' | 'de') =>
+  docs.flatMap((doc) => doc[lang].sections.flatMap(({ body }) => [...renderToStaticMarkup(body).matchAll(/pictures\/([\w-]+)-dark\.webp" (?:alt|width)/g)].map(([, name]) => name!))).toSorted();
+const find = (list: string, wanted: string) => search(JSON.parse(guideFiles[list]!), wanted).map(({ href }) => href);
+
+describe('documentation', () => {
+  it('names labels as the launcher does', () => {
+    const folder = '../src/main/java';
+    const source = readdirSync(folder, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.java'))
+      .map((file) => readFileSync(`${folder}/${file}`, 'utf8'))
+      .join('\n')
+      // a label can be split over two lines
+      .replace(/"\s*\+\s*"/g, '');
+    // names of downloads, first words of a paragraph, and labels the launcher completes with a name
+    const others = [
+      'Setup', 'Portable', 'With a modpack:', 'Without a modpack:', 'Mit Modpack:', 'Ohne Modpack:', 'For all instances:', 'For one instance:', 'Für alle Instanzen:', 'Für eine Instanz:',
+      'Import from ATLauncher...', 'Add Fabric', 'Change Fabric Version', 'Remove Fabric', 'Change Minecraft Version', 'Create Copy',
+    ];
+    const missing = docs
+      .flatMap((doc) => [doc.en, doc.de])
+      .flatMap(({ sections }) => sections.flatMap(({ body }) => [...renderToStaticMarkup(body).matchAll(/<strong>(.*?)<\/strong>/g)].map(([, label]) => label!.replaceAll('&amp;', '&').replaceAll('&#x27;', "'"))))
+      .filter((label) => !others.includes(label) && !source.includes(`"${label}"`));
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('uses every picture, in both languages, and only ones that exist', () => {
+    expect(usedPictures('en')).toEqual(Object.keys(pictures).toSorted());
+    expect(usedPictures('de')).toEqual(usedPictures('en'));
+    for (const name of usedPictures('en')) for (const look of ['dark', 'light']) expect(existsSync(`public/docs/pictures/${name}-${look}.webp`), name).toBe(true);
+  });
+
+  it('is there as Markdown, without leftovers of HTML', () => {
+    for (const doc of docs) for (const start of ['', '/de']) expect(guideFiles[`${start}${doc.path}.md`], doc.path).toMatch(/^# .+\n\n> .+/);
+    expect(guideFiles['/docs/install.md']).toContain('[download page](https://kobyte.master3307.org/download)');
+    expect(guideFiles['/docs/install.md']).toContain('```sh\nsudo apt install ./FILE.deb\n```');
+    expect(guideFiles['/llms.txt']).toContain('/docs/install.md)');
+    for (const [name, text] of Object.entries(guideFiles)) expect(text, name).not.toMatch(/<\/?(p|li|strong|code|a)\b|undefined|\[object/);
+  });
+
+  it('can be searched', () => {
+    expect(find('/docs/search.json', 'java memory')[0]).toBe('/docs/java');
+    expect(find('/de/docs/search.json', 'arbeitsspeicher')[0]).toMatch(/^\/de\/docs\/java/);
+    expect(find('/docs/search.json', 'zzzz')).toEqual([]);
+    expect(find('/docs/search.json', '  ')).toEqual([]);
+    // every place it can lead to exists
+    for (const { href } of JSON.parse(guideFiles['/docs/search.json']!)) {
+      const [path, id] = href.split('#');
+      expect(html(path)).toContain(id ? `id="${id}"` : '<h1');
+    }
   });
 });

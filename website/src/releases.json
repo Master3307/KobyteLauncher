@@ -1,5 +1,91 @@
 [
   {
+    "version": "0.2.0.1",
+    "date": "2026-12-26",
+    "files": [
+      {
+        "format": "windows-setup",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.1/KobyteLauncher-setup-0.2.0.1.exe",
+        "size": 28177331,
+        "sha256": "8a114ffc90445bb830200affec0e4b548a42c833467c5f7335c5418bd6937f6d"
+      },
+      {
+        "format": "windows-portable",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.1/KobyteLauncher-0.2.0.1.exe",
+        "size": 28487172,
+        "sha256": "aabc5617a60597ab54be282638a0573f669c8f05ea84eb36ef2c8ab50bdc6584"
+      },
+      {
+        "format": "macos-app",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.1/KobyteLauncher-0.2.0.1.zip",
+        "size": 25644872,
+        "sha256": "6ee84b9c5950a4030929310b8967623849a88c7fc018e58a59448cd98228ac0e"
+      },
+      {
+        "format": "linux-deb",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.1/kobytelauncher-0.2.0.1.deb",
+        "size": 25324672,
+        "sha256": "6958af814c9bcce53e6642959926ba4b2fb4d8b58b0180eb6bc39ca4f390e244"
+      },
+      {
+        "format": "linux-rpm",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.1/kobytelauncher-0.2.0.1-1.fc43.noarch.rpm",
+        "size": 25205400,
+        "sha256": "d655fcbd0a7a4ff82757b323259ece11c4b1aacf698fe25da2ffc89abb07ea37"
+      },
+      {
+        "format": "jar",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.1/KobyteLauncher-0.2.0.1.jar",
+        "size": 28061700,
+        "sha256": "d664e10bf8c732ab05b1b602225022c82b92853f6c78e298a7cf37808ddb5c44"
+      }
+    ],
+    "stores": []
+  },
+  {
+    "version": "0.2.0.0",
+    "date": "2026-12-25",
+    "files": [
+      {
+        "format": "windows-setup",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.0/KobyteLauncher-setup-0.2.0.0.exe",
+        "size": 28137212,
+        "sha256": "3b925aae31cabf160d70f53ca276f86f810363e8dfd4a265b9084ff1281d31ed"
+      },
+      {
+        "format": "windows-portable",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.0/KobyteLauncher-0.2.0.0.exe",
+        "size": 28443873,
+        "sha256": "ce8e2b2d2c62717c4705ad70d7f8adc4c6dd329d133c4b9d28094d2ae276769a"
+      },
+      {
+        "format": "macos-app",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.0/KobyteLauncher-0.2.0.0.zip",
+        "size": 25603089,
+        "sha256": "c792e0e62276dd526838131fb2a069d2d28a069ea372ada6120874b1eb1b06c8"
+      },
+      {
+        "format": "linux-deb",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.0/kobytelauncher-0.2.0.0.deb",
+        "size": 25283628,
+        "sha256": "13c358fdad9a9271e2e740d80cadf8e35b81b91b6fd4f1292f096bc7c9bbf58b"
+      },
+      {
+        "format": "linux-rpm",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.0/kobytelauncher-0.2.0.0-1.fc43.noarch.rpm",
+        "size": 25164570,
+        "sha256": "ec740a455abab3cfafeaf5fed1347d868a4b8a6b8f0eabbeb7720f96a8eb3815"
+      },
+      {
+        "format": "jar",
+        "url": "https://github.com/Master3307/KobyteLauncher/releases/download/v0.2.0.0/KobyteLauncher-0.2.0.0.jar",
+        "size": 28018401,
+        "sha256": "a4e44ee6647c0a05dd357901e26bb4ff859f4fb25cefc3fb1ad89573b7b41107"
+      }
+    ],
+    "stores": []
+  },
+  {
     "version": "0.1.0.0",
     "date": "2026-12-25",
     "files": [

@@ -2,7 +2,7 @@ import { type ComponentProps, type FormEvent, type ReactNode, type Ref, useCallb
 import {
   type Account, answerLauncher, ApiError, appAddress, connect, deleteEverything, type Device, downloadItem, type Item,
   type LauncherRequest, loadAccount, loadItems, loadPack, loadPicture, newAppKey, type Pack, readRequest, removeDevice, removeItem,
-  renewKey, setName, setPassword, setPicture, turnOffTwoStep, turnOnTwoStep, type Way,
+  renameDevice, renewKey, setName, setPassword, setPicture, turnOffTwoStep, turnOnTwoStep, type Way,
 } from './api';
 import { qrCode } from './qr';
 import { BlockMark } from '../components/BlockMark';
@@ -449,6 +449,22 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
                   {device.name}
                   <small>{device.current ? t.thisDevice : t.lastSeen(showDate(device.seen))}</small>
                 </div>
+                <button
+                  type="button"
+                  className="plain"
+                  aria-label={`${t.rename}: ${device.name}`}
+                  onClick={() =>
+                    setQuestion({
+                      title: t.renameDevice,
+                      text: '',
+                      action: t.save,
+                      fields: <Field ref={focus} name="name" label={t.name} defaultValue={device.name} maxLength={60} autoComplete="off" />,
+                      run: (form) => renameDevice(device.id, String(form.get('name'))),
+                    })
+                  }
+                >
+                  {t.rename}
+                </button>
                 <button type="button" className="plain" aria-label={`${device.current ? t.signOut : t.remove}: ${device.name}`} onClick={() => askDevice(device)}>
                   {device.current ? t.signOut : t.remove}
                 </button>
@@ -470,11 +486,8 @@ function Synced({ account, items, onChange }: { account: Account; items: Item[];
           action={question.action}
           cancel={t.cancel}
           wide={question.wide}
-          onYes={(form) => orExplain(question.run(form))}
-          onClose={() => {
-            setQuestion(null);
-            onChange();
-          }}
+          onYes={(form) => orExplain(question.run(form)).finally(onChange)}
+          onClose={() => setQuestion(null)}
         >
           {question.text && <p>{question.text}</p>}
           {question.fields}
@@ -530,12 +543,6 @@ function Allow({ request, account, onChange }: { request: LauncherRequest; accou
 export function Manager() {
   const [data, setData] = useState<{ account: Account; items: Item[] } | 'signed-out' | null>(null);
   const [request, setRequest] = useState(() => readRequest(location.hash));
-  useEffect(() => {
-    // the page doesn't load again when it is already open in this tab
-    const read = () => setRequest(readRequest(location.hash));
-    addEventListener('hashchange', read);
-    return () => removeEventListener('hashchange', read);
-  }, []);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     try {
@@ -549,6 +556,20 @@ export function Manager() {
   }, []);
   useEffect(() => {
     void Promise.resolve().then(load);
+    // the page doesn't load again when it is already open in this tab
+    const read = () => setRequest(readRequest(location.hash));
+    // public/theme.js brings it back as it was left, so what is new since then is added quietly
+    const comeBack = (event: Event) => {
+      if ((event as CustomEvent).detail !== false || !document.getElementById('manager')) return;
+      read();
+      void load();
+    };
+    addEventListener('hashchange', read);
+    addEventListener('page', comeBack);
+    return () => {
+      removeEventListener('hashchange', read);
+      removeEventListener('page', comeBack);
+    };
   }, [load]);
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p>{t.loading}</p>;

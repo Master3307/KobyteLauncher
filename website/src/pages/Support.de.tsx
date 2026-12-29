@@ -85,8 +85,9 @@ export function SupportDe() {
         </li>
       </ul>
       <p>
-        Wenn du den Launcher unter Linux als einzelne Datei startest, ist es der Ordner, in dem diese Datei liegt. Den
-        Ordner der Installationsprogramme ergänze ich hier mit der ersten Version.
+        Wenn du den Launcher als einzelne Datei startest, ist es der Ordner, in dem diese Datei liegt. Sonst ist es{' '}
+        <code>%APPDATA%\KobyteLauncher</code> unter Windows, <code>~/Library/Application Support/.kobytelauncher</code>{' '}
+        unter macOS und <code>~/.local/share/kobytelauncher</code> unter Linux.
       </p>
     </div>
   );

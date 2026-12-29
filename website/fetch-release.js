@@ -9,6 +9,8 @@ const formats = [
   ['windows-setup', /-setup-[\d.]+\.exe$/],
   ['windows-portable', /\.exe$/],
   ['macos-app', /\.zip$/],
+  ['linux-appimage', /-x86_64\.AppImage$/],
+  ['linux-appimage-arm64', /-aarch64\.AppImage$/],
   ['linux-deb', /\.deb$/],
   ['linux-rpm', /\.rpm$/],
   ['jar', /\.jar$/],

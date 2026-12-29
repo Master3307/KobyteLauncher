@@ -3,11 +3,14 @@
 .block-field {
   overflow: visible;
 
-  > g:not(.ground-wave) path {
+  .ground path {
     fill: var(--face);
-    /* closes the gaps between the faces */
+  }
+  /* edges in the faces' own colours, under the faces, close the gaps between them */
+  .edges path {
     stroke: var(--face);
-    stroke-width: 1.5px;
+    stroke-width: 2px;
+    stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
   .pit {

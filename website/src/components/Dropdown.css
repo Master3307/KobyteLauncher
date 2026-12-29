@@ -1,0 +1,157 @@
+/*
+ * The dropdown for the whole website and the Android app, and the emojis in it. It opens like a tab: the button gets the
+ * orange bar and its colour runs down into the list. What is chosen is orange, as in the switches of the brand page.
+ */
+.emoji {
+  display: block;
+  flex: none;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+}
+.dropdown {
+  --list: var(--sunken);
+  display: inline-block;
+  font-family: var(--display);
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+.manager .dropdown-button,
+.dropdown-button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 0;
+  border-block-start: 3px solid transparent;
+  background: var(--list);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+
+  /* a face of a block, seen from above */
+  &::after {
+    content: '';
+    inline-size: 0.75rem;
+    block-size: 0.4375rem;
+    margin-inline-start: auto;
+    background: var(--ink-soft);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transition: rotate 0.15s;
+  }
+  &:hover {
+    border-color: var(--line);
+  }
+  &:has(+ :popover-open) {
+    border-color: var(--accent);
+    background: var(--list);
+
+    &::after {
+      rotate: 180deg;
+    }
+  }
+}
+/* the option that has the focus is only marked for people who use keys (dropdown.js) */
+.dropdown-list:not([data-keys]) > :focus-visible {
+  outline: none;
+}
+.dropdown-list {
+  /* right below the button, or above it if there is more room. dropdown.js does it in browsers that can't. */
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  inset: auto;
+  min-inline-size: max(10rem, anchor-size(width));
+  max-inline-size: 100vw;
+  max-block-size: min(24rem, 100dvh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: var(--list);
+  color: var(--ink);
+
+  > a,
+  > button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: 100%;
+    min-block-size: 3rem;
+    padding: 0.5rem 1.25rem 0.5rem 1rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--raised);
+    }
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+    &[aria-current],
+    &[aria-selected='true'] {
+      background: var(--accent);
+      color: var(--on-accent);
+
+      &:focus-visible {
+        outline-color: var(--on-accent);
+      }
+    }
+  }
+}
+/* Browsers without popovers: it is open for as long as something in it has the focus */
+@supports not selector(:popover-open) {
+  .dropdown {
+    position: relative;
+  }
+  .dropdown-list {
+    display: none;
+    position: absolute;
+    inset-block-start: 100%;
+    z-index: 10;
+
+    .dropdown:focus-within > & {
+      display: block;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-list {
+    opacity: 0;
+    transition: opacity 0.12s, display 0.12s, overlay 0.12s;
+    transition-behavior: allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+  .dropdown-button::after {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown-list {
+    clip-path: inset(0 0 100%);
+    transition: clip-path 0.16s cubic-bezier(0.2, 0.8, 0.3, 1), display 0.16s, overlay 0.16s;
+    transition-behavior: allow-discrete;
+
+    &:popover-open {
+      clip-path: inset(0);
+
+      @starting-style {
+        clip-path: inset(0 0 100%);
+      }
+    }
+  }
+}

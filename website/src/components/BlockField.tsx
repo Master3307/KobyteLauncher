@@ -66,40 +66,72 @@ for (let row = BACK; row < BOTTOM + 10; row++) {
   }
 }
 
-const paths: Partial<Record<Face, string>> = {};
+/** Triangles point left and right in turns. */
+const slope = (x: number, y: number) => ((x + y) % 2 ? 1 : -1);
+
+type Point = [x: number, y: number];
+
+/**
+ * The outlines around all triangles of a face. An edge between two of them is there once in each direction and falls away:
+ * browsers would leave a thin line there at most zoom levels.
+ */
+const outline = (triangles: Point[]) => {
+  const edges = new Map<string, Point[]>();
+  const add = (from: Point, to: Point) => {
+    const back = edges.get(to.join())?.findIndex((end) => end.join() === from.join()) ?? -1;
+    if (back >= 0) edges.get(to.join())!.splice(back, 1);
+    else edges.set(from.join(), [...(edges.get(from.join()) ?? []), to]);
+  };
+  for (const [x, y] of triangles) {
+    const corners: Point[] = slope(x, y) < 0 ? [[x, y], [x + 1, y - 1], [x + 1, y + 1]] : [[x, y - 1], [x + 1, y], [x, y + 1]];
+    for (const [index, corner] of corners.entries()) add(corner, corners[(index + 1) % 3]!);
+  }
+  let path = '';
+  for (const [start, ends] of edges) {
+    while (ends.length) {
+      let [x, y] = start.split(',').map(Number) as Point;
+      path += `M${x} ${y}`;
+      let [dx, dy] = [0, 0];
+      for (let next = ends.pop(); next; next = next.join() === start ? undefined : edges.get(next.join())?.pop()) {
+        const [nextX, nextY] = [next[0] - x, next[1] - y];
+        // goes on in the same direction
+        if (dx * nextY === dy * nextX && dx * nextX + dy * nextY > 0) [dx, dy] = [dx + nextX, dy + nextY];
+        else {
+          if (dx || dy) path += `l${dx} ${dy}`;
+          [dx, dy] = [nextX, nextY];
+        }
+        [x, y] = next;
+      }
+      path += 'z';
+    }
+  }
+  return path;
+};
+
+const triangles: Partial<Record<Face, Point[]>> = {};
 let skyline = `M${FROM} ${BOTTOM}`;
 columns.forEach((faces, index) => {
   const x = index + FROM;
-  // Triangles point left and right in turns.
-  const slope = (y: number) => ((x + y) % 2 ? 1 : -1);
   const highest = faces.findIndex(Boolean) - 100;
-  const edge = slope(highest) < 0 ? highest : highest - 1;
-  skyline += `L${x} ${edge}l1 ${slope(highest)}`;
-  for (let from = 0; from < faces.length; ) {
-    const face = faces[from];
-    let to = from + 1;
-    while (to < faces.length && faces[to] === face) to++;
-    if (face) {
-      const first = from - 100;
-      const last = to - 101;
-      const top = slope(first) < 0 ? first : first - 1;
-      const right = top + slope(first);
-      const bottomRight = slope(last) < 0 ? last + 1 : last;
-      paths[face] = `${paths[face] ?? ''}M${x} ${top}l1 ${slope(first)}v${bottomRight - right}l-1 ${slope(last)}z`;
-    }
-    from = to;
-  }
+  skyline += `L${x} ${slope(x, highest) < 0 ? highest : highest - 1}l1 ${slope(x, highest)}`;
+  faces.forEach((face, y) => (triangles[face] ??= []).push([x, y - 100]));
 });
+const paths = FACES.map((face) => ({ face, path: outline(triangles[face] ?? []) }));
 
 /** Decorative. Put it behind the logo, at the same place and size. */
 export function BlockField({ className }: { className: string }) {
   return (
     <svg className={`block-field ${className}`} viewBox="-74 -106 148 194" aria-hidden="true">
-      <g transform="scale(17.32 10)">
-        {FACES.map((face) => (
-          <path key={face} className={face} d={paths[face]} />
-        ))}
-      </g>
+      {/* first with wider edges, which close the gaps between the faces from below, but never stick out */}
+      {['ground edges', 'ground'].map((part, index) => (
+        <g key={part} clipPath={index ? undefined : 'url(#ground)'}>
+          <g className={part} transform="scale(17.32 10)">
+            {paths.map(({ face, path }) => (
+              <path key={face} className={face} d={path} />
+            ))}
+          </g>
+        </g>
+      ))}
       <clipPath id="ground">
         <path transform="scale(17.32 10)" d={`${skyline}V${BOTTOM}z`} />
       </clipPath>

@@ -78,8 +78,9 @@ export function Support() {
         </li>
       </ul>
       <p>
-        If you run the launcher as a single file on Linux, its folder is the one that file is in. The folder used by
-        the installers will be listed here with the first release.
+        If you run the launcher as a single file, its folder is the one that file is in. Otherwise it is{' '}
+        <code>%APPDATA%\KobyteLauncher</code> on Windows, <code>~/Library/Application Support/.kobytelauncher</code> on
+        macOS and <code>~/.local/share/kobytelauncher</code> on Linux.
       </p>
     </div>
   );

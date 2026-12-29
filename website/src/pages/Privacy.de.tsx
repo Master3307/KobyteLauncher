@@ -132,7 +132,7 @@ export function PrivacyDe() {
       </p>
       <p>
         Die Berichte gehen über Cloudflare an meinen eigenen Server und werden nach 90 Tagen gelöscht. Weil nicht
-        darin steht, von wem sie sind, kann ich deine nicht heraussuchen. Noch nimmt der Server keine Berichte an.
+        darin steht, von wem sie sind, kann ich deine nicht heraussuchen.
       </p>
       <h3>Dienste, mit denen sich der Launcher verbindet</h3>
       <p>
@@ -204,8 +204,8 @@ export function PrivacyDe() {
 
       <h2 id="website">Website</h2>
       <p>
-        Die Website hat keine Werbung und keine Statistik und lädt nichts von anderen Websites. Außer „Mein Kobyte“ kannst
-        du alles ohne Konto benutzen.
+        Die Website hat keine Werbung, verfolgt nicht, was du tust, und lädt nichts von anderen Websites. Gezählt werden nur{' '}
+        <a href="#downloads">Downloads</a>. Außer „Mein Kobyte“ kannst du alles ohne Konto benutzen.
       </p>
       <p>
         „Mein Kobyte“ zeigt, was du synchronisiert hast. Wenn du dich dort anmeldest, bekommt dein Browser ein Cookie,{' '}
@@ -216,7 +216,8 @@ export function PrivacyDe() {
         Ob sie hell oder dunkel erscheint, richtet sich nach deinem Gerät. Wählst du oben mit dem Schalter das andere,
         merkt sich dein Browser diese Wahl („light“ oder „dark“, sonst nichts). Sie wird nie an mich gesendet. Schaltest
         du zurück, wird sie gelöscht. Für eigene Farben aus „Mein Kobyte“ gilt dasselbe: Dein Browser merkt sich nur die
-        Farben, bis du wieder „Kobyte“ wählst.
+        Farben, bis du wieder „Kobyte“ wählst. Wenn du eine Seite neu lädst oder die Sprache wechselst, merkt er sich kurz,
+        wie weit du gescrollt hattest. Nichts davon wird an mich gesendet.
       </p>
       <p>
         Die Website läuft auf meinem eigenen Server, und alle Zugriffe gehen über Cloudflare. Um eine Seite
@@ -249,8 +250,17 @@ export function PrivacyDe() {
         eine ID oder andere Angaben über dich.
       </p>
       <p>
-        Bei unseren eigenen Modpacks zähle ich, wie oft jede Version heruntergeladen wurde. Gespeichert wird nur diese
-        Zahl, nicht wer sie heruntergeladen hat oder wann.
+        Bei unseren eigenen Modpacks zähle ich, wie oft jede Version heruntergeladen wurde, und beim Launcher, wie oft auf
+        dieser Website ein Download gestartet wurde. Gespeichert werden nur diese Zahlen, nicht wer es war oder wann.
+      </p>
+
+      <h2 id="donations">Spenden</h2>
+      <p>
+        Die Links zum Spenden im Launcher und auf dieser Website führen zu Ko-fi. Erst wenn du einen öffnest, wird etwas
+        dorthin übertragen. Was du dort eingibst, verarbeiten Ko-fi und der Zahlungsdienst, den du auswählst, siehe die{' '}
+        <a href="https://more.ko-fi.com/privacy">Datenschutzerklärung von Ko-fi</a>. Ko-fi zeigt mir den Namen und die
+        Nachricht, die du eingibst, den Betrag und manchmal auch deine E-Mail-Adresse. Spenden ist freiwillig und
+        schaltet nichts frei.
       </p>
 
       <h2 id="delete">Deine Daten löschen</h2>

@@ -1,5 +1,6 @@
 // The documentation's guides, for people who have the launcher already. English and German are next to each other:
 // change both together. Bold words are the launcher's own labels.
+import { Picture } from './Picture';
 import type { Doc } from './types';
 
 const primeRun = (
@@ -20,12 +21,15 @@ export const guides: Doc[] = [
           id: 'add',
           title: 'Collect skins',
           body: (
-            <p>
-              Open the <strong>Skins</strong> tab and choose <strong>Add Skins</strong>. You can add
-              files, a whole folder, links, or the skin of a player by name. You can also drop files on
-              the page. The skin you wear is saved by itself. For skins from Essential, right-click the skin in its wardrobe, choose “Copy
-              Link” and paste it here.
-            </p>
+            <>
+              <p>
+                Open the <strong>Skins</strong> tab and choose <strong>Add Skins</strong>. You can add
+                files, a whole folder, links, or the skin of a player by name. You can also drop files on
+                the page. The skin you wear is saved by itself. For skins from Essential, right-click the skin in its wardrobe, choose “Copy
+                Link” and paste it here.
+              </p>
+              <Picture name="skins" alt="The Skins tab: a player in 3D on the left, and the collected skins on the right." />
+            </>
           ),
         },
         {
@@ -94,12 +98,15 @@ export const guides: Doc[] = [
           id: 'add',
           title: 'Skins sammeln',
           body: (
-            <p>
-              Öffne den Tab <strong>Skins</strong> und wähle <strong>Add Skins</strong>. Du kannst
-              Dateien, einen ganzen Ordner, Links oder den Skin eines Spielers über seinen Namen
-              hinzufügen, oder Dateien auf die Seite ziehen. Den Skin, den du trägst, speichert der Launcher von selbst. Bei Skins aus Essential klickst du den Skin
-              dort mit rechts an, wählst „Copy Link“ und fügst den Link hier ein.
-            </p>
+            <>
+              <p>
+                Öffne den Tab <strong>Skins</strong> und wähle <strong>Add Skins</strong>. Du kannst
+                Dateien, einen ganzen Ordner, Links oder den Skin eines Spielers über seinen Namen
+                hinzufügen, oder Dateien auf die Seite ziehen. Den Skin, den du trägst, speichert der Launcher von selbst. Bei Skins aus Essential klickst du den Skin
+                dort mit rechts an, wählst „Copy Link“ und fügst den Link hier ein.
+              </p>
+              <Picture name="skins" alt="Der Tab „Skins“: links ein Spieler in 3D, rechts die gesammelten Skins." />
+            </>
           ),
         },
         {
@@ -179,6 +186,12 @@ export const guides: Doc[] = [
                 To copy instances from a launcher on this computer, open the <strong>Add Pack</strong> tab and choose{' '}
                 <strong>Other Launchers</strong>. Tick the ones you want and import them. The originals stay where they are.
               </p>
+              <Picture name="other-launchers" alt="The page Other Launchers with the instances it found in Prism Launcher and MultiMC." />
+              <p>
+                <strong>Import from ATLauncher...</strong> on the same page also brings over your settings, servers and
+                backups. You choose each part, and nothing is selected at first. ATLauncher’s own files stay as they are, and
+                its accounts are never copied.
+              </p>
               <p>
                 For everything else, choose <strong>Create Or Import</strong> there. Then choose:
               </p>
@@ -216,6 +229,7 @@ export const guides: Doc[] = [
                 If you share the file, leave out folders with private things, such as your worlds or screenshots.
                 The formats of CurseForge and MultiMC need a mod loader.
               </p>
+              <Picture name="export" alt="The window for exporting with name, version, format and the folders to include." />
             </>
           ),
         },
@@ -234,6 +248,12 @@ export const guides: Doc[] = [
                 Um Instanzen aus einem Launcher auf diesem Computer zu kopieren, öffne den Tab <strong>Add Pack</strong> und
                 wähle <strong>Other Launchers</strong>. Hake die gewünschten an und importiere sie. Die Originale bleiben, wo
                 sie sind.
+              </p>
+              <Picture name="other-launchers" alt="Die Seite „Other Launchers“ mit den Instanzen, die sie in Prism Launcher und MultiMC gefunden hat." />
+              <p>
+                <strong>Import from ATLauncher...</strong> auf derselben Seite holt auch deine Einstellungen, Server und
+                Backups. Du wählst jeden Teil selbst aus, am Anfang ist nichts angehakt. Die Dateien von ATLauncher bleiben,
+                wie sie sind, und seine Konten werden nie kopiert.
               </p>
               <p>
                 Für alles andere wähle dort <strong>Create Or Import</strong>. Dann wähle:
@@ -272,6 +292,7 @@ export const guides: Doc[] = [
                 Wenn du die Datei weitergibst, lass Ordner mit Privatem weg, zum Beispiel Welten oder Screenshots.
                 Die Formate von CurseForge und MultiMC brauchen einen Mod-Loader.
               </p>
+              <Picture name="export" alt="Das Fenster zum Exportieren mit Name, Version, Format und den Ordnern, die mitkommen." />
             </>
           ),
         },
@@ -419,6 +440,7 @@ export const guides: Doc[] = [
                 ever a good reason to.
               </p>
               <p>No scan finds everything, and a warning can be a false alarm. This doesn’t replace an antivirus.</p>
+              <Picture name="tools" alt="The Tools tab. Scan Mods is the second entry." />
             </>
           ),
         },
@@ -478,6 +500,7 @@ export const guides: Doc[] = [
                 Keine Prüfung findet alles, und eine Warnung kann ein Fehlalarm sein. Ein Virenschutz wird dadurch nicht
                 ersetzt.
               </p>
+              <Picture name="tools" alt="Der Tab „Tools“. „Scan Mods“ ist der zweite Eintrag." />
             </>
           ),
         },
@@ -547,10 +570,13 @@ export const guides: Doc[] = [
           id: 'auto',
           title: 'Back up automatically',
           body: (
-            <p>
-              Open <strong>Settings</strong>, then <strong>Backups</strong>, and turn on{' '}
-              <strong>Enable Automatic Backup After Launch</strong>.
-            </p>
+            <>
+              <p>
+                Open <strong>Settings</strong>, then <strong>Backups</strong>, and turn on{' '}
+                <strong>Enable Automatic Backup After Launch</strong>.
+              </p>
+              <Picture name="settings-backups" alt="The backup settings: how much to save, the folder, and the automatic backup." />
+            </>
           ),
         },
         {
@@ -599,10 +625,13 @@ export const guides: Doc[] = [
           id: 'auto',
           title: 'Automatisch sichern',
           body: (
-            <p>
-              Öffne <strong>Settings</strong>, dann <strong>Backups</strong>, und schalte{' '}
-              <strong>Enable Automatic Backup After Launch</strong> ein.
-            </p>
+            <>
+              <p>
+                Öffne <strong>Settings</strong>, dann <strong>Backups</strong>, und schalte{' '}
+                <strong>Enable Automatic Backup After Launch</strong> ein.
+              </p>
+              <Picture name="settings-backups" alt="Die Einstellungen für Backups: wie viel gesichert wird, der Ordner und das automatische Backup." />
+            </>
           ),
         },
         {
@@ -651,6 +680,7 @@ export const guides: Doc[] = [
                 You don’t need an email address. 3 GB are free. This account has nothing to do with your Minecraft account.
                 You can also do all of this in the launcher, without the browser.
               </p>
+              <Picture name="settings-sync" alt="The sync settings before signing in, with the button Sign In With The Browser." />
             </>
           ),
         },
@@ -671,7 +701,7 @@ export const guides: Doc[] = [
           body: (
             <p>
               <a href="/app">My Kobyte</a> on this website shows your packs, worlds, skins and used space. You can
-              download or delete them there, <a href="/docs/skins">paint and share skins</a>, change your name, password and picture, and remove devices. The Android app does the same.
+              download or delete them there, <a href="/docs/skins">paint and share skins</a>, change your name, password and picture, and rename or remove devices. The Android app does the same.
             </p>
           ),
         },
@@ -715,7 +745,7 @@ export const guides: Doc[] = [
           body: (
             <p>
               Nothing is overwritten. If a world changed on two computers, you get both, and the second one is called
-              “World (2)”. Close Minecraft before you sync.
+              “World (2)”. Playing pauses a sync that is running, and it goes on when you close Minecraft.
             </p>
           ),
         },
@@ -763,6 +793,7 @@ export const guides: Doc[] = [
                 Eine E-Mail-Adresse brauchst du nicht. 3 GB sind kostenlos. Mit deinem Minecraft-Konto hat dieses Konto
                 nichts zu tun. Das alles geht auch direkt im Launcher, ohne Browser.
               </p>
+              <Picture name="settings-sync" alt="Die Einstellungen für Sync vor der Anmeldung, mit dem Knopf „Sign In With The Browser“." />
             </>
           ),
         },
@@ -783,7 +814,7 @@ export const guides: Doc[] = [
           body: (
             <p>
               <a href="/de/app">Mein Kobyte</a> auf dieser Website zeigt deine Modpacks, Welten, Skins und den belegten
-              Platz. Dort kannst du sie herunterladen oder löschen, <a href="/de/docs/skins">Skins malen und teilen</a>, Name, Passwort und Bild ändern und Geräte abmelden. Die Android-App
+              Platz. Dort kannst du sie herunterladen oder löschen, <a href="/de/docs/skins">Skins malen und teilen</a>, Name, Passwort und Bild ändern und Geräte umbenennen oder abmelden. Die Android-App
               kann dasselbe.
             </p>
           ),
@@ -829,7 +860,7 @@ export const guides: Doc[] = [
           body: (
             <p>
               Nichts wird überschrieben. Hat sich eine Welt auf zwei Computern geändert, bekommst du beide, und die
-              zweite heißt „World (2)“. Schließ Minecraft, bevor du synchronisierst.
+              zweite heißt „World (2)“. Wenn du spielst, wartet ein laufender Sync und geht weiter, sobald du Minecraft schließt.
             </p>
           ),
         },
@@ -858,15 +889,18 @@ export const guides: Doc[] = [
           id: 'where',
           title: 'Where to change it',
           body: (
-            <ul>
-              <li>
-                <strong>For all instances:</strong> <strong>Settings</strong> tab, then <strong>Java/Minecraft</strong>.
-              </li>
-              <li>
-                <strong>For one instance:</strong> <strong>Settings</strong> on the instance, then{' '}
-                <strong>Java/Minecraft</strong>. This replaces the general setting for that instance.
-              </li>
-            </ul>
+            <>
+              <ul>
+                <li>
+                  <strong>For all instances:</strong> <strong>Settings</strong> tab, then <strong>Java/Minecraft</strong>.
+                </li>
+                <li>
+                  <strong>For one instance:</strong> <strong>Settings</strong> on the instance, then{' '}
+                  <strong>Java/Minecraft</strong>. This replaces the general setting for that instance.
+                </li>
+              </ul>
+              <Picture name="settings-java" alt="The Java settings with memory, window size, Java path and Java parameters." />
+            </>
           ),
         },
         {
@@ -909,15 +943,18 @@ export const guides: Doc[] = [
           id: 'where',
           title: 'Wo du es änderst',
           body: (
-            <ul>
-              <li>
-                <strong>Für alle Instanzen:</strong> Tab <strong>Settings</strong>, dann <strong>Java/Minecraft</strong>.
-              </li>
-              <li>
-                <strong>Für eine Instanz:</strong> bei der Instanz <strong>Settings</strong>, dann{' '}
-                <strong>Java/Minecraft</strong>. Das ersetzt für diese Instanz die allgemeine Einstellung.
-              </li>
-            </ul>
+            <>
+              <ul>
+                <li>
+                  <strong>Für alle Instanzen:</strong> Tab <strong>Settings</strong>, dann <strong>Java/Minecraft</strong>.
+                </li>
+                <li>
+                  <strong>Für eine Instanz:</strong> bei der Instanz <strong>Settings</strong>, dann{' '}
+                  <strong>Java/Minecraft</strong>. Das ersetzt für diese Instanz die allgemeine Einstellung.
+                </li>
+              </ul>
+              <Picture name="settings-java" alt="Die Java-Einstellungen mit Arbeitsspeicher, Fenstergröße, Java-Pfad und Java-Parametern." />
+            </>
           ),
         },
         {
@@ -1098,6 +1135,7 @@ export const guides: Doc[] = [
                 <code>prime-run</code> has to be installed. On Arch Linux it is in the package <code>nvidia-prime</code>.
                 For AMD and Intel, use <code>env DRI_PRIME=1 %command%</code>.
               </p>
+              <Picture name="commands" alt="The commands of an instance. The wrapper command is the last field." />
             </>
           ),
         },
@@ -1142,6 +1180,7 @@ export const guides: Doc[] = [
                 <code>prime-run</code> muss installiert sein. Unter Arch Linux steckt es im Paket{' '}
                 <code>nvidia-prime</code>. Bei AMD und Intel nimmst du <code>env DRI_PRIME=1 %command%</code>.
               </p>
+              <Picture name="commands" alt="Die Befehle einer Instanz. Der „Wrapper command“ ist das letzte Feld." />
             </>
           ),
         },

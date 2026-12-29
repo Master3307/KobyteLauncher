@@ -1,3 +1,21 @@
+// What every page has: its colours, the way from page to page, and the logo on the home page.
+
+const wantsStill = matchMedia('(prefers-reduced-motion: reduce)');
+
+/**
+ * As soon as all of the page is there, and before it is drawn: index.html waits for the footer. "DOMContentLoaded" comes
+ * later, because it also waits for the other scripts, and the page would stand there for a moment without what is done here.
+ */
+const whenThere = (action) => {
+  const look = () => (document.getElementById('footer') ? action() : requestAnimationFrame(look));
+  requestAnimationFrame(look);
+};
+
+/** Sun and moon only. The button has another animation, which makes it smaller while the page is scrolled. */
+const endTurn = (layer) => {
+  for (const turn of layer.querySelector('.theme-switch').getAnimations({ subtree: true })) if (turn instanceof CSSTransition) turn.finish();
+};
+
 // Light or dark, chosen with the button in the header. Runs before the page is drawn, so the wrong colours never flash.
 (() => {
   const device = matchMedia('(prefers-color-scheme: dark)');
@@ -12,6 +30,7 @@
     // The colours follow in base.css. Setting color-scheme here would not reach them: the build rewrites light-dark().
     if (choice) document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
     else delete document.documentElement.dataset.theme;
+    document.documentElement.toggleAttribute('data-dark', isDark()); // sun or moon
     document.querySelector('.theme-switch')?.setAttribute('aria-checked', isDark());
     // the pictures of the brand page start in the same look
     const look = document.getElementById(isDark() ? 'look-dark' : 'look-light');
@@ -22,10 +41,128 @@
   };
   show();
 
+  // The new colours spread from the button in the shape of the logo's cube, and every further click sends another wave after
+  // it, so nobody has to wait. A copy of the page in the other colours lies over it for that long: a place shows the copy if
+  // an odd number of waves went over it. Clicks go through to the page. The browser's own view transitions would need no
+  // copy, but they swallow the clicks, and Chromium 156 crashed on them.
+  // Without movement, the copy fades in instead. Where copying takes too long, the colours just change from then on.
+  const waveTime = 600;
+  let waves = []; // when each of them started
+  let copy = null;
+  let fade = null;
+  let isSlow = false;
+  /** A page has only one selection, so the copy shows the same texts as a highlight (base.css). Older browsers can't. */
+  const showSelection = () => {
+    if (!window.Highlight) return;
+    CSS.highlights.delete('selected');
+    const selection = getSelection();
+    if (!copy || selection.isCollapsed) return;
+    const { startContainer, startOffset, endContainer, endOffset } = selection.getRangeAt(0);
+    const { body } = document;
+    if (!body.contains(startContainer) || !body.contains(endContainer)) return;
+    const getTwin = (node) => (node === body ? copy.firstChild : getTwin(node.parentNode)?.childNodes[[...node.parentNode.childNodes].indexOf(node)]);
+    const range = document.createRange();
+    try {
+      range.setStart(getTwin(startContainer), startOffset);
+      range.setEnd(getTwin(endContainer), endOffset);
+    } catch {
+      return; // the page is not the same as its copy any more
+    }
+    CSS.highlights.set('selected', new Highlight(range));
+  };
+  document.addEventListener('selectionchange', () => copy && showSelection());
+  const endWaves = () => {
+    if (!copy) return;
+    copy.remove();
+    copy = null;
+    showSelection();
+    fade = null;
+    waves = [];
+    show();
+    endTurn(document);
+  };
+  const makeCopy = (button) => {
+    const { body, documentElement: root } = document;
+    const look = document.createElement('div');
+    look.className = 'look';
+    look.inert = true;
+    look.dataset.theme = isDark() ? 'dark' : 'light';
+    look.toggleAttribute('data-hover', button.matches(':hover'));
+    look.toggleAttribute('data-dark', !isDark()); // its button changes as soon as it is there
+    for (const own of ['data-block', 'data-cubes']) look.toggleAttribute(own, root.hasAttribute(own));
+    const twin = body.cloneNode(true);
+    // radio buttons with the same name would switch off those of the page
+    for (const field of twin.querySelectorAll('[name]')) field.removeAttribute('name');
+    for (const theme of ['dark', 'light']) {
+      const field = twin.querySelector(`#look-${theme}`);
+      if (field) field.checked = theme === look.dataset.theme;
+    }
+    look.append(twin);
+    root.append(look);
+    look.scrollTop = scrollY;
+    const [parts, twins] = [body, twin].map((element) => [...element.querySelectorAll('*')]);
+    for (const [index, part] of parts.entries()) if (part.matches('canvas') && part.width && part.height) twins[index].getContext('2d').drawImage(part, 0, 0);
+    // the logo goes on where it is, and what is over already doesn't start again
+    const places = new Map(twins.map((part, index) => [part, index]));
+    for (const animation of twin.getAnimations({ subtree: true })) {
+      if (!animation.animationName || animation.timeline !== document.timeline) continue;
+      const same = parts[places.get(animation.effect.target)]?.getAnimations().find(({ animationName }) => animationName === animation.animationName);
+      if (same) animation.currentTime = same.currentTime;
+      else animation.cancel();
+    }
+    look.toggleAttribute('data-dark', isDark());
+    return look;
+  };
+  let clicked = 0;
+  const spread = async (button) => {
+    const { documentElement: root } = document;
+    // Sun and moon turn with every click, on the page and in the copy. Faster clicks make them faster, so each turn is seen.
+    root.style.setProperty('--turn', `${Math.min(Math.max((performance.now() - clicked) * 0.75, 90), 400)}ms`);
+    clicked = performance.now();
+    if (isSlow && !copy) return show();
+    button.setAttribute('aria-checked', isDark());
+    for (const layer of [root, copy]) {
+      // a turn that is not over yet would only go back for as long as it took so far
+      if (layer) endTurn(layer);
+      layer?.toggleAttribute('data-dark', isDark());
+    }
+    if (fade) return fade.updatePlaybackRate(-fade.playbackRate); // back to the other colours
+    waves.push(performance.now());
+    if (copy) return;
+    const own = makeCopy(button);
+    copy = own;
+    showSelection();
+    if (wantsStill.matches) {
+      own.style.clipPath = 'none';
+      fade = own.animate({ opacity: [0, 1] }, { duration: 200, fill: 'both' });
+      fade.onfinish = () => copy === own && endWaves();
+      return;
+    }
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    // the flat sides of a hexagon are nearer than its corners
+    const size = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / 0.866;
+    const corners = [[0, -1], [0.866, -0.5], [0.866, 0.5], [0, 1], [-0.866, 0.5], [-0.866, -0.5]];
+    const cube = (start) => {
+      const time = Math.min(Math.max((performance.now() - start) / waveTime, 0), 1);
+      const edge = size * time * time * (3 - 2 * time);
+      return `M${corners.map(([right, down]) => `${x + right * edge} ${y + down * edge}`).join('L')}Z`;
+    };
+    // the first one starts when the copy is there
+    await new Promise(requestAnimationFrame);
+    const late = performance.now() - waves[0];
+    isSlow = late > 300;
+    waves = waves.map((start) => start + late);
+    while (waves.length > 0 && performance.now() < waves.at(-1) + waveTime) {
+      own.style.clipPath = `path(evenodd, "${waves.map(cube).join('')}")`;
+      own.scrollTop = scrollY;
+      await new Promise(requestAnimationFrame);
+    }
+    if (copy === own) endWaves();
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
-    const button = document.querySelector('.theme-switch');
-    button.hidden = false;
-    button.addEventListener('click', () => {
+    document.querySelector('.theme-switch').addEventListener('click', ({ currentTarget }) => {
       const dark = !isDark();
       // Back to what the device uses: forget the choice and follow the device again.
       choice = dark === device.matches ? null : dark ? 'dark' : 'light';
@@ -35,11 +172,15 @@
       } catch {
         // see above
       }
-      show();
+      spread(currentTarget);
     });
     show();
   });
   device.addEventListener('change', show);
+  addEventListener('page', ({ detail: isNew }) => {
+    endWaves();
+    if (isNew) show();
+  });
   addEventListener('storage', (event) => {
     if (event.key === 'theme' || event.key === null) {
       choice = event.newValue;
@@ -98,9 +239,569 @@
   });
 })();
 
-// Fast clicks count as a double click, which would select the nearest text.
+// The tabs. The orange bar stretches to the new tab and closes around it, and the grey below it runs out of the old tab and
+// into the new one. Another click on the way sends the bar elsewhere from where it is. A grey bar does the same for the tab
+// the mouse is on: it comes out from under the orange one and goes back there. Used by the navigation below.
+const getPath = (url) => new URL(url).pathname.replace(/^\/de(?=\/|$)/, '').replace(/\/$/, '') || '/';
+const getGrey = (tab) => parseFloat(getComputedStyle(tab).backgroundSize.split(' ')[1]) || 0;
+/** Where a tab or bar is. Within the navigation, because the page may be scrolled. */
+const getPlace = (element) => {
+  const nav = element.closest('nav').getBoundingClientRect();
+  const { left, right, top } = element.getBoundingClientRect();
+  return { left: left - nav.left, right: right - nav.left, top: top - nav.top };
+};
+/** Nothing, in the middle of a place: where a bar comes from and goes if there is no tab. */
+const toPoint = ({ left, right, top }) => ({ left: (left + right) / 2, right: (left + right) / 2, top });
+/** Fast at first, a little too far and back. */
+const spring = (part) => (part <= 0 ? 0 : part >= 1 ? 1 : 1 - Math.exp(-7 * part) * Math.cos(4.5 * part));
+/** Longer ways take longer, but the bar is faster on them. */
+const isStill = () => wantsStill.matches || document.documentElement.hasAttribute('data-arriving');
+const getDuration = (from, to) => (isStill() ? 0 : Math.min(320 + 0.35 * Math.hypot(to.left - from.left, to.top - from.top), 600));
+/** Moves a bar from place to place, front end first. It gets no wider than `most` times the place it goes to. */
+const stretch = (bar, from, to, most = Infinity) => {
+  const home = getPlace(bar.parentElement);
+  const isRight = to.left > from.left;
+  const width = to.right - to.left;
+  // sent on while it was still stretched: the more it is, the sooner and faster its other end follows
+  const haste = Math.max((from.right - from.left) / width, 1);
+  const frames = Array.from({ length: 41 }, (_, frame) => {
+    const part = frame / 40;
+    const [ahead, behind] = [spring(part), spring(((part - 0.15 / haste ** 2) / 0.85) * haste)];
+    let left = from.left + (to.left - from.left) * (isRight ? behind : ahead);
+    let right = from.right + (to.right - from.right) * (isRight ? ahead : behind);
+    const limit = Math.max(width * most, (from.right - from.left) * (1 - 5 * part));
+    if (isRight) left = Math.max(left, right - limit);
+    else right = Math.min(right, left + limit);
+    const top = from.top + (to.top - from.top) * ahead;
+    return { left: `${left - home.left}px`, right: `${home.right - right}px`, transform: `translateY(${top - home.top}px)` };
+  });
+  return bar.animate(frames, { duration: getDuration(from, to), fill: 'both' });
+};
+/** Older browsers show the choices by CSS alone (Dropdown.css), and would stop at the selector ":popover-open". */
+const hasPopovers = 'popover' in HTMLElement.prototype;
+const makeBar = (className) => Object.assign(document.createElement('span'), { className, hidden: true });
+
+/**
+ * Returns what moves the orange bar to the tab of an address. Some pages have no tab: the bar closes then. While the
+ * dropdown for the language is open, the bar is there.
+ */
+function setUpTabs() {
+  const nav = document.querySelector('.site-header nav');
+  const tabs = [...nav.querySelectorAll('li > a')];
+  const places = [...nav.querySelectorAll('li > a, .dropdown-button')];
+  const bar = nav.querySelector('.tab-bar') ?? makeBar('tab-bar');
+  const hint = makeBar('tab-hint');
+  if (!bar.parentElement) tabs[0].append(bar);
+  tabs[0].prepend(hint);
+  let current = tabs.find((tab) => tab.hasAttribute('aria-current')); // of the page
+  let opened = (hasPopovers && nav.querySelector(':popover-open')?.previousElementSibling) || null; // the button of the dropdown
+  let shown = opened ?? current; // where the bar is, or on its way to
+  let address = location.href;
+  let running = [];
+  let hinted;
+  let hintMovement;
+
+  /** On narrow screens, not all tabs are in view. */
+  const bringIntoView = (behavior) => {
+    if (!current) return;
+    const { left, right } = getPlace(current);
+    nav.scrollTo({ left: nav.scrollLeft + (left + right - nav.clientWidth) / 2, behavior });
+  };
+  bringIntoView('instant');
+
+  /** When the bar has arrived, it belongs to its new tab. */
+  const settle = () => {
+    for (const tab of tabs) tab.removeAttribute('aria-current');
+    current?.setAttribute('aria-current', getPath(current.href) === getPath(address) ? 'page' : 'true');
+    shown?.append(bar);
+    bar.hidden = !shown;
+    for (const animation of running) animation.cancel();
+    running = [];
+  };
+
+  /** Sends the grey bar to a tab, or back under the orange one. */
+  const showHint = async (tab) => {
+    if (tab === hinted) return;
+    const from = hint.hidden ? (shown ? getPlace(shown) : toPoint(getPlace(tab))) : getPlace(hint);
+    hinted = tab;
+    hint.hidden = false;
+    const goal = tab ?? shown;
+    const movement = goal ? stretch(hint, from, getPlace(goal), 1.4) : stretch(hint, from, toPoint(from));
+    hintMovement?.cancel();
+    hintMovement = movement;
+    if (tab) return;
+    try {
+      await movement.finished;
+      hint.hidden = true;
+    } catch {
+      // the mouse is back
+    }
+  };
+  nav.addEventListener('pointerover', (event) => {
+    const tab = event.target.closest('li > a, .dropdown-button');
+    if (tab && event.pointerType === 'mouse') showHint(tab);
+  });
+  nav.addEventListener('pointerleave', () => showHint());
+
+  const move = () => {
+    const next = opened ?? current;
+    if (next === shown) {
+      if (!running.length) settle();
+      return;
+    }
+    shown = next;
+    const from = bar.hidden ? toPoint(getPlace(next)) : getPlace(bar);
+    const to = next ? getPlace(next) : toPoint(from);
+    const greys = places.map(getGrey);
+    if (opened) opened.append(bar); // on narrow screens it lies above the tabs
+    bar.hidden = false;
+    const movements = [stretch(bar, from, to)];
+    // the more tabs are still grey, the faster they close
+    const closing = places.filter((tab, index) => tab !== next && greys[index]).length;
+    for (const [index, tab] of places.entries()) {
+      if (tab !== next && !greys[index]) continue;
+      const timing = tab === next ? { delay: getDuration(from, to) * 0.2, duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' } : { duration: 140 / closing, easing: closing > 1 ? 'ease-out' : 'ease-in' };
+      movements.push(tab.animate({ backgroundSize: [`100% ${greys[index]}%`, `100% ${tab === next ? 100 : 0}%`] }, { ...timing, ...(isStill() && { delay: 0, duration: 0 }), fill: 'both' }));
+    }
+    for (const animation of running) animation.cancel();
+    running = movements;
+    if (!opened) bringIntoView(isStill() ? 'instant' : 'smooth');
+    Promise.all(movements.map((animation) => animation.finished)).then(settle, () => {}); // another click was faster
+  };
+  if (opened) settle();
+  // it doesn't bubble
+  nav.addEventListener('beforetoggle', ({ target, newState }) => {
+    opened = newState === 'open' ? target.previousElementSibling : null;
+    move();
+  }, true);
+
+  return (url) => {
+    address = url;
+    const path = getPath(url);
+    current = tabs.find((tab) => path === getPath(tab.href) || path.startsWith(`${getPath(tab.href)}/`));
+    move();
+  };
+}
+
+const isGermanPath = (path) => /^\/de(\/|$)/.test(path);
+/** Whether the content of this address can be exchanged: our own pages, in the language that is shown. */
+const isPage = ({ origin, pathname }) =>
+  origin === location.origin && isGermanPath(pathname) === isGermanPath(location.pathname) && !/\.|^\/(admin|crash|files|sync)(\/|$)/.test(pathname);
+/** What is different on each page. */
+const readPage = (page) => ({
+  isNew: true,
+  title: page.title,
+  main: page.querySelector('main'),
+  footer: page.querySelector('.site-footer'),
+  languages: [...page.querySelectorAll('.languages a')].map((link) => link.getAttribute('href')),
+  canonical: page.querySelector('link[rel=canonical]')?.href,
+  scripts: [...page.querySelectorAll('script[type=module][src]')].map((script) => new URL(script.getAttribute('src'), location).href),
+});
+/** The names of these files change with every new version of the website. */
+const getVersion = (page) => [...page.querySelectorAll('link[rel=stylesheet], script[src]:not([type=module])')].map((part) => part.getAttribute('href') ?? part.getAttribute('src')).join();
+const showPage = (page) => {
+  // its movement stopped when its page was left
+  page.main.querySelector('.hero-scene.leaving')?.replaceWith(untouched);
+  document.querySelector('main').replaceWith(page.main);
+  document.querySelector('.site-footer').replaceWith(page.footer);
+  document.title = page.title;
+  for (const [index, link] of document.querySelectorAll('.languages a').entries()) link.setAttribute('href', page.languages[index]);
+  const canonical = document.querySelector('link[rel=canonical]');
+  if (canonical && page.canonical) canonical.href = page.canonical;
+  // what was built up before stays: CSS animations start again when their element comes back
+  if (!page.isNew) for (const animation of page.main.getAnimations({ subtree: true })) if (animation.animationName) animation.currentTime = 10_000;
+  dispatchEvent(new CustomEvent('page', { detail: page.isNew }));
+  page.isNew = false;
+  for (const script of page.scripts) import(script).then(() => dispatchEvent(new CustomEvent('page')));
+  page.main.animate({ opacity: [0.4, 1] }, { duration: 140, easing: 'ease-out' });
+};
+
+// From page to page without loading everything again: only the content is fetched and exchanged. A page that was open before
+// comes back as it was left, with everything in it, until the browser really reloads. Browsers without the Navigation API
+// load every page, and so does everybody who changes the language, because My Kobyte and the brand page only read it once.
+document.addEventListener('DOMContentLoaded', () => {
+  const { navigation } = window;
+  if (!navigation) return;
+  const version = getVersion(document);
+  const pages = new Map([[location.pathname, Promise.resolve({ ...readPage(document), isNew: false })]]);
+  let shown = location.pathname;
+
+  const fetchPage = async (path) => {
+    const page = new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html');
+    if (!page.querySelector('main#content') || getVersion(page) !== version) throw new Error(`${path} has to be loaded`);
+    return readPage(page);
+  };
+  const load = (path) => {
+    if (!pages.has(path)) {
+      const page = fetchPage(path);
+      pages.set(path, page);
+      page.catch(() => pages.delete(path));
+    }
+    return pages.get(path);
+  };
+
+  const selectTab = setUpTabs();
+  navigation.addEventListener('navigate', (event) => {
+    const url = new URL(event.destination.url);
+    if (!event.canIntercept || event.hashChange || event.downloadRequest !== null || event.formData || event.navigationType === 'reload' || !isPage(url)) return;
+    selectTab(url.href);
+    event.intercept({
+      focusReset: 'manual',
+      async handler() {
+        try {
+          const page = await load(url.pathname);
+          if (event.signal.aborted) return; // another click was faster
+          if (url.pathname !== shown) showPage(page);
+          shown = url.pathname;
+          page.main.focus({ preventScroll: true });
+        } catch {
+          // no connection, or a new version of the website: the address is the new one already, so load it for real
+          if (!event.signal.aborted) location.reload();
+        }
+      },
+    });
+  });
+
+  // it is there at once when it already loads while the mouse is on its way to the click
+  document.addEventListener('pointerover', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (link && !link.download && isPage(link)) load(link.pathname).catch(() => {});
+  });
+});
+
+// The page's own scrollbar. The browser's can't be drawn over, so it would only change its colours
+// when the waves of the new ones are through. Everything still scrolls by itself, this only shows it and can be dragged.
+const ownScrollbar = matchMedia('(forced-colors: none)').matches && CSS.supports('scrollbar-width', 'none');
+document.documentElement.toggleAttribute('data-scrollbar', ownScrollbar);
+const addScrollbar = () => {
+  if (!ownScrollbar || document.querySelector('.scrollbar')) return;
+  const root = document.documentElement;
+  const track = Object.assign(document.createElement('div'), { className: 'scrollbar' });
+  track.setAttribute('aria-hidden', 'true');
+  // only for the mouse, keys scroll by themselves
+  track.innerHTML = '<button type="button" tabindex="-1"></button><span></span><button type="button" tabindex="-1"></button>';
+  const [up, thumb] = track.children;
+  document.body.append(track);
+  const getWay = () => root.scrollHeight - innerHeight;
+  const update = () => {
+    // also the one in the copy that is there while the colours change. base.css makes a place of these two parts.
+    for (const { style, parentElement } of document.querySelectorAll('.scrollbar > span')) {
+      parentElement.hidden = getWay() <= 0;
+      style.setProperty('--size', innerHeight / root.scrollHeight);
+      style.setProperty('--at', Math.min(Math.max(scrollY / Math.max(getWay(), 1), 0), 1));
+    }
+  };
+  let grip = null; // where the thumb is held
+  // on touch screens it is only there for a while after scrolling
+  let hiding;
+  const wake = () => {
+    track.toggleAttribute('data-awake', true);
+    clearTimeout(hiding);
+    hiding = setTimeout(() => grip === null && track.removeAttribute('data-awake'), 1400);
+  };
+  addEventListener('scroll', () => {
+    update();
+    wake();
+  }, { passive: true });
+  addEventListener('resize', update);
+  new ResizeObserver(update).observe(document.body);
+  update();
+
+  let pushing; // while a button is held
+  const drag = ({ clientY }) => {
+    if (grip === null) return;
+    const end = up.offsetHeight;
+    scrollTo({ top: ((clientY - grip - end) / (innerHeight - 2 * end - thumb.offsetHeight)) * getWay(), behavior: 'instant' });
+  };
+  /** One step at once, and on and on if the button is held. */
+  const push = (direction) => {
+    scrollBy({ top: direction * 100, behavior: wantsStill.matches ? 'instant' : 'smooth' });
+    let last;
+    const go = (now) => {
+      scrollBy({ top: direction * (now - (last ?? now)) * 1.2, behavior: 'instant' });
+      last = now;
+      pushing = requestAnimationFrame(go);
+    };
+    pushing = setTimeout(() => (pushing = requestAnimationFrame(go)), 350);
+  };
+  const release = () => {
+    grip = null;
+    track.removeAttribute('data-held');
+    clearTimeout(pushing);
+    cancelAnimationFrame(pushing);
+    wake();
+  };
+  track.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    release();
+    track.setPointerCapture(event.pointerId);
+    // only the height counts, because the place to click is wider than what is drawn
+    const { clientY: y } = event;
+    if (y < up.offsetHeight) return push(-1);
+    if (y > innerHeight - up.offsetHeight) return push(1);
+    track.toggleAttribute('data-held', true);
+    const { top, bottom } = thumb.getBoundingClientRect();
+    // beside the thumb, it jumps there first
+    grip = y >= top && y <= bottom ? y - top : thumb.offsetHeight / 2;
+    drag(event);
+  });
+  track.addEventListener('pointermove', drag);
+  track.addEventListener('lostpointercapture', release);
+  track.addEventListener('mousedown', (event) => event.preventDefault()); // or it would select text
+};
+whenThere(addScrollbar);
+
+/** How the logo stands. */
+const getLogo = () => {
+  const block = document.querySelector('.hero-scene:not(.leaving) .block-last');
+  const animation = block?.getAnimations().find(({ animationName }) => /^(float|fall)-block$/.test(animationName));
+  if (!animation) return null;
+  const time = Number(animation.currentTime);
+  const isFalling = animation.animationName === 'fall-block';
+  const isBuilt = isFalling || time > 1480 || block.closest('.waking') !== null;
+  // on a page in another language it just stands there
+  const now = isFalling || block.closest('.waking') ? 10_000 : time;
+  return { isBuilt, now, time: isFalling || !isBuilt ? time : 0, height: getComputedStyle(block).translate.split(' ')[1] ?? '0px' };
+};
+
+// A reload shows that everything is new: what is on the screen falls out and comes in again from above, one after the other,
+// like the blocks of the logo. Another language does the same in a fraction of the time, and only with what has a language:
+// the old texts fall on the old page, the new ones come on the new page, which is hidden until then (Header.css).
+const arrival = (() => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('language'));
+    sessionStorage.removeItem('language');
+    return saved?.path === location.pathname ? saved : null;
+  } catch {
+    return null; // storage is blocked: the page then opens like any other
+  }
+})();
+const cameBy = arrival ? 'language' : performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'reload' : null;
+document.documentElement.toggleAttribute('data-arriving', cameBy === 'language');
+/** A part of the page in pieces, and when the turn of each is. Boxes that are large come piece by piece. */
+const split = (element) => {
+  const { top, bottom, left, height, width } = element.getBoundingClientRect();
+  // the list of the documentation is only scrolled later (src/docs/client.ts)
+  const isOutside = (bottom < 0 || top > innerHeight) && !element.closest('.docs-side');
+  if (!width || !height || isOutside || element.matches('.hero-scene, [aria-hidden]')) return [];
+  const isBox = element.matches('main, header, footer, div, section, article, aside, nav, ul, ol, form') && element.children.length > 0;
+  if (isBox && (height > innerHeight * 0.3 || element.matches('main, header, header *, footer'))) return [...element.children].flatMap(split);
+  return [{ element, delay: (Math.min(Math.max(top, 0) / innerHeight, 1)) * 350 + (left / innerWidth) * 150 }];
+};
+/** What is on the screen. */
+const getItems = () => [...document.querySelectorAll('body > :is(.site-header, main, .site-footer)')].flatMap(split);
+// for people who want less movement, everything only fades
+const [stands, below, above] = ['0 0', '0 2.5rem', '0 -2.5rem'].map((translate, index) => ({ opacity: index ? 0 : 1, translate: wantsStill.matches ? '0 0' : translate }));
+const fallEasing = 'cubic-bezier(0.5, 0, 0.9, 0.5)';
+const comeEasing = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+/**
+ * What only appears while the page comes in, like My Kobyte or the number of downloads, comes in with it.
+ * `moving` is what does already, `start` when the first of it is seen, `pace` how fast one comes after the other.
+ */
+const takeAlong = (moving, start, pace, duration) => {
+  const known = new Set(moving);
+  const add = (element) => {
+    if (!element.isConnected || element.closest('.hero-scene')) return;
+    for (let part = element; part; part = part.parentElement) if (known.has(part)) return;
+    if ([...known].some((part) => element.contains(part))) return [...element.children].forEach(add);
+    for (const item of split(element)) {
+      known.add(item.element);
+      item.element.animate([above, stands], { duration, delay: Math.max(start + item.delay * pace - performance.now(), 0), easing: comeEasing, fill: 'backwards' });
+    }
+  };
+  const watcher = new MutationObserver((changes) => {
+    for (const { type, target, addedNodes } of changes) for (const node of type === 'attributes' ? [target] : addedNodes) if (node.nodeType === Node.ELEMENT_NODE) add(node);
+  });
+  watcher.observe(document.querySelector('main'), { subtree: true, childList: true, attributeFilter: ['hidden'] });
+  setTimeout(() => watcher.disconnect(), 1500);
+};
+const getTexts = () => getItems().filter(({ element }) => !element.matches('.brand, .theme-switch, li:has(> .languages)'));
+const getFlag = () => ({ element: document.querySelector('.languages .dropdown-button .emoji'), delay: 100 });
+
+/** The texts and the headings of a page. Both languages have them in the same order, and at least as many headings. */
+const getMarks = () => ['h1, h2, h3, h4, p, li, dt, dd, tr, summary, label, pre', 'h1, h2, h3'].map((kinds) => [...document.querySelectorAll(`main :is(${kinds}):not(nav *)`)]);
+/** Where it is on the screen once nothing moves any more. */
+const getTop = (element) => {
+  let { top } = element.getBoundingClientRect();
+  for (let part = element; part; part = part.parentElement) top -= parseFloat(getComputedStyle(part).translate.split(' ')[1]) || 0;
+  return top;
+};
+/** Whether it stays where it is while the page scrolls, like the switches of the brand page. */
+const isSticky = (element) => element.closest('main > *') !== element && (getComputedStyle(element).position === 'sticky' || isSticky(element.parentElement));
+/** What My Kobyte only fills later. It gets its height at once, so that nothing jumps when it is there. */
+const lateParts = ['manager', 'colours'];
+/** Where the page is scrolled to: by the first text below the header, because the other language is longer or shorter. */
+const getScroll = () => {
+  const edge = document.querySelector('.site-header').getBoundingClientRect().bottom;
+  const marks = getMarks().map((all) => {
+    const index = all.findIndex((mark) => mark.getClientRects().length > 0 && getTop(mark) >= edge && !isSticky(mark));
+    return { count: all.length, index, top: index < 0 ? 0 : getTop(all[index]) };
+  });
+  // the number of downloads (src/downloads.ts)
+  const { total } = document.getElementById('download-count')?.dataset ?? {};
+  return { y: scrollY, marks, total, heights: lateParts.map((id) => document.getElementById(id)?.getBoundingClientRect().height ?? 0) };
+};
+/** Goes there, and stays there until all of the page has come in or somebody scrolls. */
+const restoreScroll = ({ y, marks, heights, total }) => {
+  const downloads = document.getElementById('download-count');
+  if (downloads && total) {
+    downloads.querySelector('strong').textContent = Number(total).toLocaleString(document.documentElement.lang);
+    downloads.style.visibility = 'visible';
+  }
+  const late = lateParts.map((id) => document.getElementById(id));
+  for (const [index, part] of late.entries()) if (part && heights?.[index]) part.style.minBlockSize = `${heights[index]}px`;
+  setTimeout(() => late.forEach((part) => part?.style.removeProperty('min-block-size')), 1500);
+  if (!y) return;
+  const go = () => {
+    const now = getMarks();
+    const same = marks.findIndex(({ count, index }, kind) => index >= 0 && now[kind].length === count);
+    const top = same < 0 ? y : scrollY + getTop(now[same][marks[same].index]) - marks[same].top;
+    if (Math.abs(top - scrollY) > 0.5) scrollTo({ top, behavior: 'instant' });
+  };
+  go();
+  const growing = new ResizeObserver(go);
+  growing.observe(document.body);
+  const stop = () => growing.disconnect();
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, stop, { once: true, passive: true });
+  window.navigation?.addEventListener('navigate', stop, { once: true });
+  setTimeout(stop, 1500);
+};
+/** The orange behind the chosen language moves on to the other one. */
+const slideChoice = (from, to) => {
+  const { height, top } = from.getBoundingClientRect();
+  const { accent, ink, onAccent } = Object.fromEntries(['accent', 'ink', 'on-accent'].map((name) => [name.replace('-a', 'A'), getComputedStyle(from).getPropertyValue(`--${name}`)]));
+  const side = to.getBoundingClientRect().top > top ? 1 : -1;
+  const fill = (part) => `inset 0 ${part * height}px ${accent}`;
+  const timing = { duration: 150, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'both' };
+  const backgroundColor = ['transparent', 'transparent'];
+  return [
+    from.animate({ backgroundColor, boxShadow: [fill(-side), fill(0)], color: [onAccent, ink] }, timing),
+    to.animate({ backgroundColor, boxShadow: [fill(0), fill(side)], color: [ink, onAccent] }, timing),
+  ];
+};
+/** How the page was when it was reloaded. Another reload before it is like that again must not write over it. */
+const before = cameBy === 'reload' ? window.navigation?.currentEntry?.getState() : null;
+let isRestored = cameBy !== 'reload';
+let falling = [];
+whenThere(async () => {
+  if (cameBy !== 'reload') return;
+  // the browser does it too, but too early for what My Kobyte loads
+  if (before?.scroll) restoreScroll(before.scroll);
+  else await new Promise(requestAnimationFrame); // the browser is back at the place it was scrolled to
+  const frames = [{ ...stands, easing: fallEasing }, { ...below, offset: 0.38, easing: 'steps(1)' }, { ...above, offset: 0.42, easing: comeEasing }, stands];
+  const items = getItems();
+  falling = items.map(({ element, delay }) => element.animate(frames, { duration: 700, delay }));
+  takeAlong(items.map(({ element }) => element), performance.now() + 700 * 0.42 - (before?.fallen ?? 0), 1, 700 * 0.58);
+  // reloaded in the middle of it: it goes on
+  if (before?.fallen) for (const animation of falling) animation.currentTime = before.fallen;
+  isRestored = true;
+});
+if (cameBy === 'language') {
+  const arrive = () => {
+    addScrollbar();
+    restoreScroll(arrival.scroll);
+    const items = [...getTexts(), getFlag()];
+    for (const { element, delay } of items) element.animate([above, stands], { duration: 220, delay: delay * 0.2, easing: comeEasing, fill: 'backwards' });
+    takeAlong(items.map(({ element }) => element), performance.now(), 0.2, 220);
+    // the logo goes on where it was
+    const { logo } = arrival;
+    if (logo) for (const animation of document.querySelector('.hero-scene')?.getAnimations({ subtree: true }) ?? []) animation.currentTime = logo.now;
+    // and the choice of the language stays open, with the orange bar
+    const button = document.querySelector('.languages > .dropdown-button');
+    button.click();
+    const bar = document.querySelector('nav .tab-bar');
+    if (bar) button.append(bar);
+    button.nextElementSibling.getBoundingClientRect(); // without its movement, which is off as long as this is set
+    document.documentElement.removeAttribute('data-arriving');
+  };
+  whenThere(arrive);
+}
+let again = [];
+document.addEventListener('click', async (event) => {
+  const link = event.target.closest('.languages a');
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault(); // dropdown.js then leaves the choice open
+  if (isGermanPath(link.pathname) === isGermanPath(location.pathname)) {
+    // the same language again: the texts move as always, but nothing changes, so the flag stays
+    if (again.some(({ playState }) => playState === 'running')) return;
+    const frames = [{ ...stands, easing: fallEasing }, { ...below, offset: 0.33, easing: 'steps(1)' }, { ...above, offset: 0.34, easing: comeEasing }, stands];
+    again = getTexts().map(({ element, delay }) => element.animate(frames, { duration: 330, delay: delay * 0.2 }));
+    return;
+  }
+  const here = location.href;
+  const scroll = getScroll();
+  const texts = [...getTexts(), getFlag()].map(({ element, delay }) => element.animate([stands, below], { duration: 110, delay: delay * 0.1, easing: fallEasing, fill: 'both' }));
+  if (!wantsStill.matches) texts.push(...slideChoice(link.parentElement.querySelector('[aria-current]'), link));
+  const stand = () => {
+    for (const animation of texts) animation.cancel();
+  };
+  // the browser's "back" can bring this page back as it was left
+  addEventListener('pageshow', () => {
+    stand();
+    link.parentElement.hidePopover?.();
+  }, { once: true });
+  await Promise.allSettled(texts.map((animation) => animation.finished));
+  if (location.href === here) {
+    try {
+      sessionStorage.setItem('language', JSON.stringify({ path: link.pathname, scroll, logo: getLogo() }));
+    } catch {
+      // see above
+    }
+    location.href = link.href;
+  }
+  else stand(); // another click was faster
+});
+
+// Reloading the home page goes on like the launcher's loading animation: the logo that stood there falls through the ground
+// before it is built up again. If it was only being built, that just continues. The browser keeps how it stood.
+(() => {
+  const root = document.documentElement;
+  const logo = before?.logo;
+  if (logo?.isBuilt) {
+    root.dataset.reload = '';
+    root.style.setProperty('--logo-height', logo.height);
+  }
+  whenThere(async () => {
+    const scene = document.querySelector('.hero-scene');
+    if (!logo || !scene) return delete root.dataset.reload;
+    const animations = scene.getAnimations({ subtree: true });
+    if (logo.time) for (const animation of animations) animation.currentTime = logo.time;
+    if (!logo.isBuilt) return;
+    try {
+      await Promise.all(animations.map((animation) => animation.finished));
+      await new Promise((done) => setTimeout(done, 90));
+    } catch {
+      // another page was opened
+    }
+    delete root.dataset.reload;
+    scene.replaceWith(scene.cloneNode(true)); // its animations start from the beginning
+  });
+
+  addEventListener('pagehide', () => {
+    if (!isRestored) return;
+    const fallen = falling.find(({ playState }) => playState === 'running')?.currentTime ?? 0;
+    window.navigation?.updateCurrentEntry({ state: { ...navigation.currentEntry.getState(), logo: getLogo(), scroll: getScroll(), fallen } });
+  });
+})();
+
+/** Whether a text is under the mouse, and not only near it. */
+const isOnText = ({ target, clientX: x, clientY: y }) =>
+  [...target.childNodes].some((node) => {
+    if (node.nodeType !== Node.TEXT_NODE) return false;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    // with the room between two lines
+    return [...range.getClientRects()].some(({ left, right, top, bottom }) => x >= left && x <= right && y >= top - 5 && y <= bottom + 5);
+  });
+
+// Two clicks on a text select a word and three a paragraph, as everywhere. Browsers do that on buttons and beside a text
+// too, with the nearest one, and with every further click: there, clicking fast selects nothing. Dragging always does.
 document.addEventListener('mousedown', (event) => {
-  if (event.target.closest('.hero-scene')) event.preventDefault();
+  const { target, detail } = event;
+  if (target.closest('input, textarea, pre, code')) return;
+  // light and dark keep what is selected
+  if (target.closest('.hero-scene, .theme-switch') || (detail > 1 && (detail > 3 || target.closest('a, button, label, summary') || !isOnText(event)))) event.preventDefault();
+  if (detail > 3 && !target.closest('.theme-switch')) getSelection().removeAllRanges();
 });
 
 // A click on the orange block of the home page switches it off, takes the logo apart and builds it up again. Another click
@@ -111,7 +812,7 @@ document.addEventListener('click', async (event) => {
   if (!block) return;
   const scene = block.closest('.hero-scene');
   // the blocks are falling into place or flying off
-  const blocks = scene.getAnimations({ subtree: true }).filter((animation) => animation.animationName === 'drop-block');
+  const blocks = scene.getAnimations({ subtree: true }).filter((animation) => /^(drop|fall)-block$/.test(animation.animationName));
   if (blocks.some((animation) => animation.effect.getComputedTiming().progress !== null)) return;
 
   // Finished animations don't start again by themselves, but those of a copy do. The copy starts as everything looks now.
@@ -145,3 +846,15 @@ document.addEventListener('click', async (event) => {
   }
   setTimeout(() => copy.replaceWith(untouched), 1130);
 });
+
+// Nobody sees the logo float when it is scrolled away, so it doesn't cost anything then.
+const watching = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) target.toggleAttribute('data-away', !isIntersecting);
+});
+const watchLogo = () => {
+  watching.disconnect();
+  const scene = document.querySelector('.hero-scene');
+  if (scene) watching.observe(scene.parentElement);
+};
+addEventListener('DOMContentLoaded', watchLogo);
+addEventListener('page', watchLogo);

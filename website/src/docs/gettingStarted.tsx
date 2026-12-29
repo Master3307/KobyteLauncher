@@ -1,9 +1,20 @@
 // The documentation's first steps: installing, signing in and playing. English and German are next to each other:
 // change both together. Bold words are the launcher's own labels.
-import { siteName } from '../config';
+import { channels, siteName, siteUrl } from '../config';
+import { Picture } from './Picture';
 import type { Doc } from './types';
 
 // Bold words are the launcher's own labels. German pages use the English ones, so check both when a label changes.
+const aptCommand = `sudo curl -o /etc/apt/sources.list.d/kobytelauncher.sources ${siteUrl}/files/apt/kobytelauncher.sources
+sudo apt update
+sudo apt install kobytelauncher`;
+const dnfCommand = `sudo curl -o /etc/yum.repos.d/kobytelauncher.repo ${siteUrl}/files/rpm/kobytelauncher.repo
+sudo dnf install kobytelauncher`;
+const brewCommand = 'brew install --cask master3307/kobyte/kobytelauncher';
+const scoopCommand = `scoop bucket add kobyte https://github.com/Master3307/homebrew-kobyte
+scoop install kobyte/kobytelauncher`;
+const wingetCommand = 'winget install Master3307.KobyteLauncher';
+
 export const gettingStarted: Doc[] = [
   {
     path: '/docs/install',
@@ -12,6 +23,23 @@ export const gettingStarted: Doc[] = [
       title: 'Install the launcher',
       description: 'Pick the download for your system and follow the steps below.',
       sections: [
+        {
+          id: 'download',
+          title: 'Download it',
+          body: (
+            <>
+              <p>
+                All files are on the <a href="/download">download page</a>. If you are not sure which one you need: take the
+                setup on Windows, the .zip on macOS and the AppImage on Linux.
+              </p>
+              <p>
+                The files are not signed for Windows and macOS, because the certificates cost money every year. So both
+                systems warn you the first time. How to open them anyway is written below. Only do that with files from our
+                download page.
+              </p>
+            </>
+          ),
+        },
         {
           id: 'windows',
           title: 'Windows',
@@ -23,8 +51,29 @@ export const gettingStarted: Doc[] = [
               </p>
               <p>
                 <strong>Portable</strong> is a single file with no installation. Put it in an empty folder of its own
-                first, because everything is saved next to it. You have to install Java 17 yourself.
+                first, because everything is saved next to it. You have to install <a href="https://adoptium.net/temurin/releases/?version=17">Java 17</a> yourself.
               </p>
+              <p>
+                If Windows says that it protected your PC, choose “More info” and then “Run anyway”.
+              </p>
+              {channels.winget && (
+                <>
+                  <h3>winget</h3>
+                  <p>Installs the setup and updates it with your other programs:</p>
+                  <pre>
+                    <code>{wingetCommand}</code>
+                  </pre>
+                </>
+              )}
+              {channels.taps && (
+                <>
+                  <h3>Scoop</h3>
+                  <p>Installs the portable file and keeps your instances when it updates:</p>
+                  <pre>
+                    <code>{scoopCommand}</code>
+                  </pre>
+                </>
+              )}
             </>
           ),
         },
@@ -34,14 +83,27 @@ export const gettingStarted: Doc[] = [
           body: (
             <>
               <ol>
-                <li>Install Java 17.</li>
+                <li>Install <a href="https://adoptium.net/temurin/releases/?version=17">Java 17</a>.</li>
                 <li>Unpack the download and move the app to your Applications folder.</li>
-                <li>Open the app.</li>
+                <li>Open the app. macOS says that it can’t check it and doesn’t open it.</li>
+                <li>
+                  Open the System Settings, then “Privacy &amp; Security”, scroll down and choose “Open Anyway”. This is only
+                  needed once.
+                </li>
               </ol>
               <p>
                 Your instances are saved in <code>~/Library/Application Support/.kobytelauncher</code>, not in the app. They
                 stay when you replace it with a new version.
               </p>
+              {channels.taps && (
+                <>
+                  <h3>Homebrew</h3>
+                  <p>Installs Java too, and updates the app with your other ones:</p>
+                  <pre>
+                    <code>{brewCommand}</code>
+                  </pre>
+                </>
+              )}
             </>
           ),
         },
@@ -50,6 +112,25 @@ export const gettingStarted: Doc[] = [
           title: 'Linux',
           body: (
             <>
+              <h3>Any distribution: AppImage</h3>
+              <p>
+                One file with everything in it, Java too. Nothing gets installed. There is one for computers with a 64-bit
+                Intel or AMD processor and one for ARM64, like the Raspberry Pi 5.
+              </p>
+              <ol>
+                <li>Download the .AppImage file and put it where you want to keep it.</li>
+                <li>
+                  Allow it to run: in your file manager under “Properties”, or with <code>chmod +x FILE.AppImage</code>.
+                </li>
+                <li>Double-click it.</li>
+              </ol>
+              <p>
+                Your instances are saved in <code>~/.local/share/kobytelauncher</code>, the same folder the other Linux
+                packages use. The launcher tells you when there is a new version. Then download the new file and delete the
+                old one. AppImage managers like Gear Lever can do that for you, and with AppMan you can install it with{' '}
+                <code>appman -e Master3307/KobyteLauncher kobytelauncher</code>. If nothing opens, start it in a terminal with <code>--appimage-extract-and-run</code> behind its
+                name.
+              </p>
               <h3>Debian and Ubuntu</h3>
               <p>
                 Download the .deb file, open a terminal in that folder and run this with the name of your file. It
@@ -58,18 +139,29 @@ export const gettingStarted: Doc[] = [
               <pre>
                 <code>sudo apt install ./FILE.deb</code>
               </pre>
+              {channels.packages && (
+                <>
+                  <p>Or add our repository, then it updates with the rest of your system:</p>
+                  <pre>
+                    <code>{aptCommand}</code>
+                  </pre>
+                </>
+              )}
               <h3>Fedora and RHEL</h3>
               <p>Do the same with the .rpm file:</p>
               <pre>
                 <code>sudo dnf install ./FILE.rpm</code>
               </pre>
-              <h3>Arch Linux</h3>
-              <p>
-                There will be two AUR packages. One builds the launcher on your computer, the other uses the finished
-                file and installs faster.
-              </p>
-              <h3>Flathub</h3>
-              <p>Works on most distributions. You can install it from your software centre.</p>
+              {channels.packages && (
+                <>
+                  <p>Or with our repository:</p>
+                  <pre>
+                    <code>{dnfCommand}</code>
+                  </pre>
+                </>
+              )}
+              <h3>Arch Linux and Flathub</h3>
+              <p>There is no package in the AUR or on Flathub yet. Use the AppImage until then.</p>
             </>
           ),
         },
@@ -78,7 +170,10 @@ export const gettingStarted: Doc[] = [
           title: 'Jar file, for any system',
           body: (
             <>
-              <p>Install Java 17, put the file in an empty folder of its own and start it there:</p>
+              <p>
+                Install <a href="https://adoptium.net/temurin/releases/?version=17">Java 17</a>, put the
+                file in an empty folder of its own and start it there:
+              </p>
               <pre>
                 <code>java -jar FILE.jar</code>
               </pre>
@@ -92,6 +187,23 @@ export const gettingStarted: Doc[] = [
       description: 'Wähle den Download für dein System und folge den Schritten.',
       sections: [
         {
+          id: 'download',
+          title: 'Herunterladen',
+          body: (
+            <>
+              <p>
+                Alle Dateien findest du auf der <a href="/de/download">Download-Seite</a>. Wenn du nicht weißt, welche du
+                brauchst: Nimm das Setup für Windows, die .zip-Datei für macOS und das AppImage für Linux.
+              </p>
+              <p>
+                Die Dateien sind für Windows und macOS nicht signiert, weil die Zertifikate jedes Jahr Geld kosten. Beide
+                Systeme warnen dich deshalb beim ersten Mal. Unten steht, wie du sie trotzdem öffnest. Mach das nur bei
+                Dateien von unserer Download-Seite.
+              </p>
+            </>
+          ),
+        },
+        {
           id: 'windows',
           title: 'Windows',
           body: (
@@ -102,8 +214,31 @@ export const gettingStarted: Doc[] = [
               </p>
               <p>
                 <strong>Portable</strong> ist eine einzelne Datei ohne Installation. Leg sie zuerst in einen eigenen
-                leeren Ordner, denn alles wird daneben gespeichert. Java 17 musst du selbst installieren.
+                leeren Ordner, denn alles wird daneben gespeichert. <a href="https://adoptium.net/temurin/releases/?version=17">Java 17</a> musst
+                du selbst installieren.
               </p>
+              <p>
+                Wenn Windows meldet, dass es deinen PC geschützt hat, wähle „Weitere Informationen“ und dann „Trotzdem
+                ausführen“.
+              </p>
+              {channels.winget && (
+                <>
+                  <h3>winget</h3>
+                  <p>Installiert das Setup und aktualisiert es zusammen mit deinen anderen Programmen:</p>
+                  <pre>
+                    <code>{wingetCommand}</code>
+                  </pre>
+                </>
+              )}
+              {channels.taps && (
+                <>
+                  <h3>Scoop</h3>
+                  <p>Installiert die portable Datei und behält deine Instanzen bei Updates:</p>
+                  <pre>
+                    <code>{scoopCommand}</code>
+                  </pre>
+                </>
+              )}
             </>
           ),
         },
@@ -113,14 +248,27 @@ export const gettingStarted: Doc[] = [
           body: (
             <>
               <ol>
-                <li>Installiere Java 17.</li>
+                <li>Installiere <a href="https://adoptium.net/temurin/releases/?version=17">Java 17</a>.</li>
                 <li>Entpacke den Download und zieh die App in den Ordner „Programme“.</li>
-                <li>Öffne die App.</li>
+                <li>Öffne die App. macOS meldet, dass es sie nicht prüfen kann, und öffnet sie nicht.</li>
+                <li>
+                  Öffne die Systemeinstellungen, dann „Datenschutz &amp; Sicherheit“, scrolle nach unten und wähle „Dennoch
+                  öffnen“. Das ist nur einmal nötig.
+                </li>
               </ol>
               <p>
                 Deine Instanzen liegen in <code>~/Library/Application Support/.kobytelauncher</code>, nicht in der App. Sie
                 bleiben also da, wenn du sie durch eine neue Version ersetzt.
               </p>
+              {channels.taps && (
+                <>
+                  <h3>Homebrew</h3>
+                  <p>Installiert auch Java und aktualisiert die App zusammen mit deinen anderen:</p>
+                  <pre>
+                    <code>{brewCommand}</code>
+                  </pre>
+                </>
+              )}
             </>
           ),
         },
@@ -129,6 +277,26 @@ export const gettingStarted: Doc[] = [
           title: 'Linux',
           body: (
             <>
+              <h3>Jede Distribution: AppImage</h3>
+              <p>
+                Eine Datei, in der alles steckt, auch Java. Installiert wird nichts. Es gibt eine für Computer mit einem
+                64-Bit-Prozessor von Intel oder AMD und eine für ARM64, zum Beispiel für den Raspberry Pi 5.
+              </p>
+              <ol>
+                <li>Lade die .AppImage-Datei herunter und lege sie dorthin, wo sie bleiben soll.</li>
+                <li>
+                  Erlaube, sie auszuführen: im Dateimanager unter „Eigenschaften“ oder mit{' '}
+                  <code>chmod +x DATEI.AppImage</code>.
+                </li>
+                <li>Öffne sie mit einem Doppelklick.</li>
+              </ol>
+              <p>
+                Deine Instanzen liegen in <code>~/.local/share/kobytelauncher</code>, im selben Ordner wie bei den anderen
+                Linux-Paketen. Der Launcher sagt dir, wenn es eine neue Version gibt. Lade dann die neue Datei herunter und
+                lösche die alte. Programme wie Gear Lever nehmen dir das ab, und mit AppMan installierst du ihn mit{' '}
+                <code>appman -e Master3307/KobyteLauncher kobytelauncher</code>. Wenn sich nichts öffnet, starte sie im Terminal mit{' '}
+                <code>--appimage-extract-and-run</code> hinter ihrem Namen.
+              </p>
               <h3>Debian und Ubuntu</h3>
               <p>
                 Lade die .deb-Datei herunter, öffne in dem Ordner ein Terminal und führe das mit dem Namen deiner Datei
@@ -137,18 +305,29 @@ export const gettingStarted: Doc[] = [
               <pre>
                 <code>sudo apt install ./DATEI.deb</code>
               </pre>
+              {channels.packages && (
+                <>
+                  <p>Oder füge unsere Paketquelle hinzu, dann wird er mit dem Rest deines Systems aktualisiert:</p>
+                  <pre>
+                    <code>{aptCommand}</code>
+                  </pre>
+                </>
+              )}
               <h3>Fedora und RHEL</h3>
               <p>Genauso mit der .rpm-Datei:</p>
               <pre>
                 <code>sudo dnf install ./DATEI.rpm</code>
               </pre>
-              <h3>Arch Linux</h3>
-              <p>
-                Es wird zwei AUR-Pakete geben. Eines baut den Launcher auf deinem Computer, das andere nimmt die fertige
-                Datei und ist schneller installiert.
-              </p>
-              <h3>Flathub</h3>
-              <p>Läuft auf den meisten Distributionen. Du kannst es über deine Softwareverwaltung installieren.</p>
+              {channels.packages && (
+                <>
+                  <p>Oder mit unserer Paketquelle:</p>
+                  <pre>
+                    <code>{dnfCommand}</code>
+                  </pre>
+                </>
+              )}
+              <h3>Arch Linux und Flathub</h3>
+              <p>Im AUR und auf Flathub gibt es noch kein Paket. Nimm bis dahin das AppImage.</p>
             </>
           ),
         },
@@ -157,7 +336,10 @@ export const gettingStarted: Doc[] = [
           title: 'Jar-Datei, für jedes System',
           body: (
             <>
-              <p>Installiere Java 17, leg die Datei in einen eigenen leeren Ordner und starte sie dort:</p>
+              <p>
+                Installiere <a href="https://adoptium.net/temurin/releases/?version=17">Java 17</a>, leg die
+                Datei in einen eigenen leeren Ordner und starte sie dort:
+              </p>
               <pre>
                 <code>java -jar DATEI.jar</code>
               </pre>
@@ -289,19 +471,22 @@ export const gettingStarted: Doc[] = [
           id: 'own',
           title: 'Make your own',
           body: (
-            <ol>
-              <li>
-                Open the <strong>Add Pack</strong> tab, choose <strong>Create Or Import</strong> and enter a name.
-              </li>
-              <li>Pick a Minecraft version.</li>
-              <li>
-                Pick a loader if you want mods, for example Fabric or NeoForge. Choose <strong>None</strong> to play
-                without mods.
-              </li>
-              <li>
-                Choose <strong>Create Instance</strong>.
-              </li>
-            </ol>
+            <>
+              <ol>
+                <li>
+                  Open the <strong>Add Pack</strong> tab, choose <strong>Create Or Import</strong> and enter a name.
+                </li>
+                <li>Pick a Minecraft version.</li>
+                <li>
+                  Pick a loader if you want mods, for example Fabric or NeoForge. Choose <strong>None</strong> to play
+                  without mods.
+                </li>
+                <li>
+                  Choose <strong>Create Instance</strong>.
+                </li>
+              </ol>
+              <Picture name="create" alt="The page Create Or Import with the list of Minecraft versions, the loader and the button Create Instance." />
+            </>
           ),
         },
       ],
@@ -331,19 +516,22 @@ export const gettingStarted: Doc[] = [
           id: 'own',
           title: 'Selbst zusammenstellen',
           body: (
-            <ol>
-              <li>
-                Öffne den Tab <strong>Add Pack</strong>, wähle <strong>Create Or Import</strong> und gib einen Namen ein.
-              </li>
-              <li>Wähle eine Minecraft-Version.</li>
-              <li>
-                Wähle einen Loader, wenn du Mods willst, zum Beispiel Fabric oder NeoForge. Mit <strong>None</strong>{' '}
-                spielst du ohne Mods.
-              </li>
-              <li>
-                Wähle <strong>Create Instance</strong>.
-              </li>
-            </ol>
+            <>
+              <ol>
+                <li>
+                  Öffne den Tab <strong>Add Pack</strong>, wähle <strong>Create Or Import</strong> und gib einen Namen ein.
+                </li>
+                <li>Wähle eine Minecraft-Version.</li>
+                <li>
+                  Wähle einen Loader, wenn du Mods willst, zum Beispiel Fabric oder NeoForge. Mit <strong>None</strong>{' '}
+                  spielst du ohne Mods.
+                </li>
+                <li>
+                  Wähle <strong>Create Instance</strong>.
+                </li>
+              </ol>
+              <Picture name="create" alt="Die Seite „Create Or Import“ mit der Liste der Minecraft-Versionen, dem Loader und dem Knopf „Create Instance“." />
+            </>
           ),
         },
       ],
@@ -383,6 +571,7 @@ export const gettingStarted: Doc[] = [
                 Choose <strong>Edit Mods</strong> on the instance. The check mark in the column <strong>Enabled</strong> switches a
                 mod on or off. To change several at once, tick the boxes on the left and choose:
               </p>
+              <Picture name="edit-mods" alt="The window Edit Mods: a list of six mods with their versions, and one of them is switched off." />
               <ul>
                 <li>
                   <strong>Check For Updates</strong> to look for newer versions. The launcher only picks versions that
@@ -444,6 +633,7 @@ export const gettingStarted: Doc[] = [
                 Wähle bei der Instanz <strong>Edit Mods</strong>. Das Häkchen in der Spalte <strong>Enabled</strong> schaltet eine
                 Mod an oder aus. Für mehrere auf einmal hakst du links die Kästchen an und wählst:
               </p>
+              <Picture name="edit-mods" alt="Das Fenster „Edit Mods“: eine Liste von sechs Mods mit ihren Versionen, eine davon ist ausgeschaltet." />
               <ul>
                 <li>
                   <strong>Check For Updates</strong>, um nach neueren Versionen zu suchen. Der Launcher nimmt nur
@@ -488,10 +678,18 @@ export const gettingStarted: Doc[] = [
           id: 'start',
           title: 'Start Minecraft',
           body: (
-            <p>
-              Open the <strong>Instances</strong> tab and choose <strong>Play</strong>. The first start can take a
-              while, because Minecraft’s own files are downloaded.
-            </p>
+            <>
+              <p>
+                Open the <strong>Instances</strong> tab and choose <strong>Play</strong>. The first start can take a
+                while, because Minecraft’s own files are downloaded.
+              </p>
+              <Picture name="instances" alt="The Instances tab with three instances. Each has the buttons Play, Edit Mods, Add Mods, Edit Instance, Backup and Export." />
+              <p>
+                You can’t sign in yet, because Mojang has to approve it first. Until then, instances you already have in
+                ATLauncher are shown below under <strong>From ATLauncher</strong>. <strong>Play</strong> lets ATLauncher start
+                them, with the account you use there.
+              </p>
+            </>
           ),
         },
         {
@@ -543,10 +741,18 @@ export const gettingStarted: Doc[] = [
           id: 'start',
           title: 'Minecraft starten',
           body: (
-            <p>
-              Öffne den Tab <strong>Instances</strong> und wähle <strong>Play</strong>. Der erste Start kann etwas
-              dauern, weil die Dateien von Minecraft geladen werden.
-            </p>
+            <>
+              <p>
+                Öffne den Tab <strong>Instances</strong> und wähle <strong>Play</strong>. Der erste Start kann etwas
+                dauern, weil die Dateien von Minecraft geladen werden.
+              </p>
+              <Picture name="instances" alt="Der Tab „Instances“ mit drei Instanzen. Jede hat die Knöpfe Play, Edit Mods, Add Mods, Edit Instance, Backup und Export." />
+              <p>
+                Anmelden kannst du dich noch nicht, weil Mojang das erst genehmigen muss. Bis dahin stehen Instanzen, die du
+                schon in ATLauncher hast, darunter bei <strong>From ATLauncher</strong>. Mit <strong>Play</strong> startet
+                ATLauncher sie, mit dem Konto, das du dort benutzt.
+              </p>
+            </>
           ),
         },
         {
@@ -636,6 +842,7 @@ export const gettingStarted: Doc[] = [
               <p>
                 To stop it, type <code>stop</code> in the server window. Closing the window can damage the world.
               </p>
+              <Picture name="servers" alt="The Servers tab with one server and its button Launch." />
             </>
           ),
         },
@@ -694,6 +901,7 @@ export const gettingStarted: Doc[] = [
                 Zum Beenden tippst du <code>stop</code> in das Serverfenster. Wenn du das Fenster einfach schließt, kann
                 die Welt beschädigt werden.
               </p>
+              <Picture name="servers" alt="Der Tab „Servers“ mit einem Server und seinem Knopf „Launch“." />
             </>
           ),
         },
