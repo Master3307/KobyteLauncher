@@ -444,8 +444,8 @@ const readPage = (page) => ({
   canonical: page.querySelector('link[rel=canonical]')?.href,
   scripts: [...page.querySelectorAll('script[type=module][src]')].map((script) => new URL(script.getAttribute('src'), location).href),
 });
-/** The names of these files change with every new version of the website. */
-const getVersion = (page) => [...page.querySelectorAll('link[rel=stylesheet], script[src]:not([type=module])')].map((part) => part.getAttribute('href') ?? part.getAttribute('src')).join();
+/** The names of these files change with every new version of the website. Extensions of the browser add their own, which don't count. */
+const getVersion = (page) => [...page.querySelectorAll('link[rel=stylesheet][href^="/"], script[src^="/"]:not([type=module])')].map((part) => part.getAttribute('href') ?? part.getAttribute('src')).join();
 const showPage = (page) => {
   document.documentElement.dataset.moved = ''; // the bar of the translation doesn't fill again (TranslationNote.css)
   // its movement stopped when its page was left
@@ -619,6 +619,8 @@ const titleTime = 1400;
 const logoTime = 2230;
 /** What the title and the logo of the home page do. */
 const getBuilding = () => [...document.querySelectorAll('.hero h1, .hero-scene')].flatMap((part) => part.getAnimations({ subtree: true })).filter(({ animationName }) => animationName);
+/** How far the title is, while its letters fly in. It can be in the middle of that while the old logo still falls. */
+const getTitle = () => document.querySelector('.hero h1 canvas')?.getAnimations().find(({ animationName }) => animationName === 'appear-block')?.currentTime ?? null;
 /** How the logo stands. */
 const getLogo = () => {
   const block = document.querySelector('.hero-scene:not(.leaving) .block-last');
@@ -658,7 +660,7 @@ const glow = (() => {
     const saved = JSON.parse(sessionStorage.getItem('glow'));
     if (!saved) return null;
     const pictures = saved.pictures.map((source) => Object.assign(new Image(), { src: source }));
-    return { ...saved, pictures, isLoaded: Promise.all(pictures.map((picture) => picture.decode())) };
+    return { ...saved, pictures, isLoaded: Promise.allSettled(pictures.map((picture) => picture.decode())) };
   } catch {
     return null; // storage is blocked
   }
@@ -697,7 +699,7 @@ const saveGlow = () => {
 const showGlow = async (height = '0px') => {
   const canvases = getGlow();
   if (!glow || !canvases[0] || document.documentElement.dataset.surface === 'clean') return;
-  await glow.isLoaded.catch(() => {});
+  await glow.isLoaded;
   if (glow.look !== getGlowLook()) return;
   for (const [index, canvas] of canvases.entries()) {
     const picture = glow.pictures[index];
@@ -833,34 +835,40 @@ const saveLook = (pictures = []) => {
     // no room for it, or storage is blocked
   }
 };
+/** Whether the browser waits for the footer before it draws anything (index.html). Firefox doesn't. */
+const canWait = 'blocking' in HTMLLinkElement.prototype;
 /** Lays the old page over the new one if that looks different now. Gives its document, or nothing. */
 const showOldPage = async () => {
   const saved = take('look');
   if (!saved || saved.version === getVersion(document)) return null;
   const { body } = document;
-  // until the old page is there, nothing is drawn, so the browser leaves on the screen what was there
-  body.style.opacity = 0;
+  // Until the old page is there, nothing is drawn, so the browser leaves on the screen what was there. Firefox would draw an empty
+  // page, so there the new one stands until then.
+  if (canWait) body.style.opacity = 0;
   const frame = Object.assign(document.createElement('iframe'), { className: 'old-page', inert: true, tabIndex: -1, srcdoc: saved.html });
   frame.setAttribute('sandbox', 'allow-same-origin'); // no scripts
   frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'position:fixed;inset:0;z-index:2147483647;inline-size:100%;block-size:100%;border:0;pointer-events:none';
+  frame.style.cssText = 'position:fixed;inset:0;z-index:2147483647;inline-size:100%;block-size:100%;border:0;pointer-events:none;visibility:hidden';
   const load = new Promise((done) => frame.addEventListener('load', done)).then(() => Promise.allSettled([...frame.contentDocument.fonts].map((font) => font.load())));
   document.documentElement.append(frame);
   const isThere = await Promise.race([load, new Promise((done) => setTimeout(done, 1000))]);
-  body.style.removeProperty('opacity');
   const page = frame.contentDocument;
   if (!isThere || !page?.body) return hideOldPage();
   frame.contentWindow.scrollTo({ top: before?.scroll?.y ?? 0, behavior: 'instant' });
   // as large as they were drawn, like object-fit in Home.css
   for (const canvas of page.querySelectorAll('.hero canvas')) Object.assign(canvas.style, { backgroundPosition: 'center', backgroundSize: 'contain', backgroundRepeat: 'no-repeat' });
-  // everything had come to rest there
-  for (const animation of page.getAnimations()) if (animation.animationName && animation.timeline === page.timeline) Object.assign(animation, { currentTime: 10_000 }).pause();
+  // everything had come to rest there, or stops where it was
+  const currentTime = before?.logo?.isBuilt === false ? before.logo.time : 10_000;
+  for (const animation of page.getAnimations()) if (animation.animationName && animation.timeline === page.timeline) Object.assign(animation, { currentTime }).pause();
   // but the block was floating, and the picture of its surface shows it at that height
   const block = page.querySelector('.block-last');
   if (block && before?.logo) {
     for (const animation of block.getAnimations()) if (animation.animationName === 'float-block') animation.cancel();
     block.style.translate = `0 ${before.logo.height}`;
   }
+  // only now, because Firefox draws all steps before
+  frame.style.removeProperty('visibility');
+  body.style.removeProperty('opacity');
   return page;
 };
 /** Without it, the new page just comes in as always. */
@@ -895,7 +903,8 @@ const isReady = new Promise((done) => whenThere(() => done(cameBy === 'reload' ?
 /** When the title is there again. The logo waits for that. */
 let titleDone = 0;
 /** If the title and the logo were only being built, that goes on. Otherwise the old title falls too, and is built again. */
-let isBuilding = before?.logo?.isBuilt === false;
+const titleBefore = before?.title ?? null;
+let isBuilding = before?.logo?.isBuilt === false || titleBefore !== null;
 document.documentElement.toggleAttribute('data-old-title', cameBy === 'reload' && !isBuilding && !wantsStill.matches);
 const isTitle = ({ element }) => !wantsStill.matches && element.matches('.hero h1');
 const land = () => document.documentElement.removeAttribute('data-old-title');
@@ -922,7 +931,10 @@ whenThere(async () => {
     titleDone = performance.now() + title.delay + 270 - (before?.fallen ?? 0) + titleTime;
     document.querySelector('.hero-scene').style.setProperty('--after', `${titleDone - performance.now()}ms`);
   }
-  else land();
+  else {
+    land();
+    if (titleBefore !== null) titleDone = performance.now() + titleTime - titleBefore;
+  }
   takeAlong(items.map(({ element }) => element), performance.now() + 700 * 0.42 - (before?.fallen ?? 0), 1, 700 * 0.58);
   // reloaded in the middle of it: it goes on
   if (before?.fallen) for (const animation of falling) animation.currentTime = before.fallen;
@@ -1027,13 +1039,17 @@ const startAgain = (scene, model, after) => {
     root.style.setProperty('--logo-height', logo.height);
   }
   whenThere(async () => {
+    if (!canWait) void showGlow(logo?.height);
     const old = await isReady;
     const scene = document.querySelector('.hero-scene');
-    if (!old) void showGlow(logo?.height);
+    if (canWait && !old) void showGlow(logo?.height);
     // the old logo is on the old page
     if (!logo || !scene || old) return delete root.dataset.reload;
     const animations = scene.getAnimations({ subtree: true });
-    if (logo.time) for (const animation of getBuilding()) animation.currentTime = logo.time;
+    for (const animation of getBuilding()) {
+      const time = (animation.effect.target.closest('h1') && titleBefore) || logo.time;
+      if (time) animation.currentTime = time;
+    }
     if (!logo.isBuilt) return;
     try {
       await Promise.all(animations.map((animation) => animation.finished));
@@ -1051,7 +1067,7 @@ const startAgain = (scene, model, after) => {
     const fallen = falling.find(({ playState }) => playState === 'running')?.currentTime ?? 0;
     try {
       // not in the entry of the navigation: Firefox forgets that when somebody reloads with F5
-      sessionStorage.setItem('before', JSON.stringify({ path: location.pathname, logo: getLogo(), scroll: getScroll(), fallen }));
+      sessionStorage.setItem('before', JSON.stringify({ path: location.pathname, logo: getLogo(), title: getTitle(), scroll: getScroll(), fallen }));
     } catch {
       // storage is blocked: the next page then doesn't know how this one was
     }
