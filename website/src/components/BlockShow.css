@@ -10,7 +10,8 @@
  *
  * After a click on the orange block, public/theme.js adds "leaving", waits a moment and starts all of the above again. That
  * works at any height: --height is where the block is at the click, --coast where it comes to a stop, --now the colour of
- * each face, --lit how much of the surface is there, and --shown how strong each light is.
+ * each face, --lit how much of the surface is there, --shown how strong each light is, and --extra how much stronger the light
+ * around the block is than it stays.
  * 0 s     the light of the orange block goes out
  * 0.45 s  without it, the block drops back into its gap
  * 1 s     everything waits for 2.613 s, in case someone clicks the block again
@@ -22,6 +23,13 @@
   /* or every block of the ground would be looked at again in each frame */
   inherits: false;
   initial-value: 1;
+}
+/* Counts from 1 to 0 while the light goes out or comes back, and --awake is calculated from it: Firefox jumps between two values
+   when one of them comes from a variable. */
+@property --fade {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }
 
 .block-light,
@@ -62,11 +70,15 @@
       opacity: 0;
     }
     /* what stays is weak, and only there with the glowing surface */
+    .block-glow,
+    .block-shine {
+      opacity: calc(var(--weak) * var(--awake) + var(--extra, 0) * var(--fade));
+    }
     .block-glow {
-      opacity: calc(0.2 * var(--awake));
+      --weak: 0.2;
     }
     .block-shine {
-      opacity: calc(0.15 * var(--awake));
+      --weak: 0.15;
 
       polygon {
         fill: var(--accent);
@@ -175,14 +187,11 @@
     .ground-wave path {
       animation: fade-light 0.3s;
     }
-    .block-energy {
-      animation: var(--light);
-    }
+    .block-energy,
     .block-glow,
     .block-shine {
-      animation:
-        fade-light 0.3s,
-        var(--light);
+      --awake: calc(1 - (1 - var(--lit)) * var(--fade));
+      animation: var(--light);
     }
   }
   /* after a reload: what stood there falls through the ground, with the last block still up */
@@ -238,8 +247,13 @@
     }
   }
   .hero-scene.leaving {
-    --light: dim-block 0.75s forwards;
+    --light: dim-block 0.75s;
 
+    .block-energy,
+    .block-glow,
+    .block-shine {
+      --awake: calc(var(--lit) * var(--fade));
+    }
     /* from landing until the blocks beside it fall */
     .block-joint {
       animation: show-again 2.85s 1s;
@@ -370,18 +384,16 @@
   }
 }
 
+/* the same twice: an animation only starts again under a new name */
 @keyframes light-again {
   from {
-    --awake: var(--lit);
+    --fade: 1;
   }
 }
 
 @keyframes dim-block {
   from {
-    --awake: var(--lit);
-  }
-  to {
-    --awake: 0;
+    --fade: 1;
   }
 }
 

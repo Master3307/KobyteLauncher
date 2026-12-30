@@ -825,7 +825,7 @@ const saveLook = (pictures = []) => {
     const copy = document.documentElement.cloneNode(true);
     const [fields, twins] = [document, copy].map((page) => page.querySelectorAll('input'));
     for (const [index, field] of fields.entries()) if (twins[index]) twins[index].toggleAttribute('checked', field.checked);
-    for (const part of copy.querySelectorAll('.look, .old-page, script, head > *')) part.remove();
+    for (const part of copy.querySelectorAll('.look, .old-page, .block-surface, script, head > *')) part.remove();
     // without scripts, a canvas stays empty
     for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url("${pictures[index]}")`;
     const styles = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n').replaceAll('(scripting: none)', '(width < 0)').replaceAll('font-display: optional', 'font-display: block');
@@ -1026,6 +1026,7 @@ const startAgain = (scene, model, after) => {
   const copy = model.cloneNode(true);
   copy.style.setProperty('--after', `${after}ms`);
   for (const name of ['old', 'reached', 'grey']) delete copy.querySelector('canvas').dataset[name];
+  copy.querySelector('.block-surface')?.remove();
   scene.replaceWith(copy);
 };
 
@@ -1118,12 +1119,17 @@ document.addEventListener('click', async (event) => {
   const lit = Number(getComputedStyle(scene.querySelector('.block-energy')).getPropertyValue('--awake') || 1);
   const looks = [];
   for (const part of scene.querySelectorAll('.block-last polygon')) looks.push([part, '--now', getComputedStyle(part).fill]);
+  const isFirst = !scene.matches('.leaving, .waking');
+  for (const part of scene.querySelectorAll('.block-glow, .block-shine')) {
+    const look = getComputedStyle(part);
+    looks.push([part, '--extra', look.opacity - look.getPropertyValue('--weak') * look.getPropertyValue('--awake')]);
+    if (isFirst) looks.push([part, 'transform', look.transform]);
+  }
   // the other lights only have to go out once
-  if (!scene.matches('.leaving, .waking'))
-    for (const part of scene.querySelectorAll('.block-glow, .block-shine, .block-beam, .block-spark, .ground-wave path')) {
-      const { opacity, transform } = getComputedStyle(part);
-      looks.push([part, '--shown', opacity], [part, 'transform', transform]);
-    }
+  for (const part of isFirst ? scene.querySelectorAll('.block-beam, .block-spark, .ground-wave path') : []) {
+    const { opacity, transform } = getComputedStyle(part);
+    looks.push([part, '--shown', opacity], [part, 'transform', transform]);
+  }
 
   // A moving block doesn't stop dead: it slows down for 0.3 s first. 22px is the ground.
   const height = () => parseFloat(getComputedStyle(block).translate.split(' ')[1]) || 0;

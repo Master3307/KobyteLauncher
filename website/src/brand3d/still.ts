@@ -7,6 +7,17 @@ type Rgb = [number, number, number];
 type Point = readonly number[];
 type On = 'block' | 'letters';
 
+/** A little light on the top and shade on the right, as in glow.ts. */
+const SHADES = ['fill="#fff" fill-opacity=".07"', '', 'fill-opacity=".14"'];
+/** Where a side of the block is, as the numbers of a matrix that puts a square of the size 1 there. */
+const placeOf = (corners: Point[]) => {
+  const [start, right, , down] = corners as [Point, Point, Point, Point];
+  return [right[0]! - start[0]!, right[1]! - start[1]!, down[0]! - start[0]!, down[1]! - start[1]!, start[0]!, start[1]!];
+};
+
+/** Only changes what is different, or the browser would paint it again. */
+const set = (part: Element, name: string, value: string) => part.getAttribute(name) !== value && part.setAttribute(name, value);
+
 /** An SVG as the address of a picture. */
 const address64 = (width: number, height: number, view: Point, content: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${view.join(' ')}">${content}</svg>`)}`;
@@ -57,15 +68,12 @@ export async function loadStill() {
     return written.get(key)!;
   };
 
-  const layer = document.createElement('canvas');
   return {
-    /** What `block` draws, as the address of a picture, for theme.js to show after a reload. */
+    /** The block with its surface, as the address of a picture, for theme.js to show after a reload. */
     blockPicture({ width, height }: HTMLCanvasElement, view: Point, move: number, sides: { corners: Point[] }[], accent: number[], opacity: number) {
       const faces = sides.map(({ corners }, index) => {
-        const [start, right, , down] = corners as [Point, Point, Point, Point];
-        const place = [right[0]! - start[0]!, right[1]! - start[1]!, down[0]! - start[0]!, down[1]! - start[1]!, start[0]!, start[1]!];
-        const shade = ['<path fill="#fff" fill-opacity=".07" d="M0 0h1v1H0z"/>', '', '<path fill-opacity=".14" d="M0 0h1v1H0z"/>'][index]!;
-        return `<g transform="matrix(${place.join(' ')})"><use href="#side"/>${shade}</g>`;
+        const shade = SHADES[index] && `<path d="M0 0h1v1H0z" ${SHADES[index]}/>`;
+        return `<g transform="matrix(${placeOf(corners).join(' ')})"><use href="#side"/>${shade}</g>`;
       });
       const side = `<defs><image id="side" width="1" height="1" preserveAspectRatio="none" href="${write('block', accent)}"/></defs>`;
       return address64(width, height, view, `${side}<g opacity="${opacity}" transform="translate(0 ${move})">${faces.join('')}</g>`);
@@ -83,43 +91,43 @@ export async function loadStill() {
       });
       return address64(width, height, view, `<linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>${content.join('')}`);
     },
-    /** Lays it onto the sides of the block. `reached` is how far it has spread from the front corner, from 0 to 1. */
-    block(target: HTMLCanvasElement, view: Point, move: number, sides: { corners: Point[] }[], plain: string[], accent: number[], reached: number, opacity: number) {
-      const { width, height } = target;
-      const scale = height / view[3]!;
-      const [below, above] = [target, layer].map((canvas) => canvas.getContext('2d')!) as [CanvasRenderingContext2D, CanvasRenderingContext2D];
-      // this also empties it
-      Object.assign(layer, { width, height });
-      for (const context of [below, above]) context.setTransform(scale, 0, 0, scale, -view[0]! * scale, (move - view[1]!) * scale);
-      below.globalAlpha = opacity;
-      for (const [index, { corners }] of sides.entries()) {
-        const [start, right, , down] = corners as [Point, Point, Point, Point];
-        if (reached < 1) {
-          below.fillStyle = plain[index]!;
-          below.beginPath();
-          for (const [x, y] of corners) below.lineTo(x!, y!);
-          below.fill();
-        }
-        above.save();
-        above.transform(right[0]! - start[0]!, right[1]! - start[1]!, down[0]! - start[0]!, down[1]! - start[1]!, start[0]!, start[1]!);
-        above.drawImage(tile('block', accent), 0, 0, 1, 1);
-        // a little light on the top and shade on the right, as in glow.ts
-        above.fillStyle = ['rgb(255 255 255 / 7%)', 'transparent', 'rgb(0 0 0 / 14%)'][index]!;
-        above.fillRect(0, 0, 1, 1);
-        above.restore();
+    /**
+     * Lays it onto the sides of the block, which is part of an SVG. There it moves with the block by itself: Firefox can show a canvas a
+     * frame later than the SVG below it. `reached` is how far it has spread from the front corner, from 0 to 1, and `opacity` 0 hides it.
+     */
+    block(block: Element, move: number, sides: { corners: Point[] }[], plain: string[], accent: number[], reached: number, opacity: number) {
+      let surface = block.querySelector('.block-surface');
+      if (!surface) {
+        if (!opacity) return;
+        const faces = sides.map(({ corners }, index) => {
+          const shade = SHADES[index] && `<path d="M0 0h1v1H0z" ${SHADES[index]}/>`;
+          // a little smaller than the side, whose edges are smooth: those of a picture are not
+          return `<g transform="matrix(${placeOf(corners).join(' ')})"><image x=".012" y=".012" width=".976" height=".976" preserveAspectRatio="none"/>${shade}</g>`;
+        });
+        const covers = sides.map(({ corners }) => `<path d="M${corners.map((corner) => corner.join(' ')).join('L')}z"/>`);
+        // a second logo, while the page changes between light and dark, has the same names and the same wave in them
+        const wave = '<radialGradient id="wave-edge" gradientUnits="userSpaceOnUse" cx="0" cy="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
+        const mask = '<mask id="wave" maskUnits="userSpaceOnUse" x="-74" y="-74" width="148" height="148"><path fill="url(#wave-edge)" d="M-74-74H74V74H-74z"/></mask>';
+        surface = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        surface.setAttribute('class', 'block-surface');
+        surface.setAttribute('transform', `translate(0 ${move})`);
+        surface.innerHTML = `${wave}${mask}<g>${covers.join('')}</g><g>${faces.join('')}</g>`;
+        block.append(surface);
       }
-      if (reached < 1) {
-        // soft at first, or it would be a dot
-        const spread = above.createRadialGradient(0, 0, 0, 0, 0, 25 + reached * 55);
-        spread.addColorStop(reached * 0.52, `rgb(0 0 0 / ${Math.min(1, reached * 3)})`);
-        spread.addColorStop(1, 'transparent');
-        above.globalCompositeOperation = 'destination-in';
-        above.fillStyle = spread;
-        above.fillRect(view[0]!, view[1]! - move, view[2]!, view[3]!);
-      }
-      below.setTransform(1, 0, 0, 1, 0, 0);
-      below.drawImage(layer, 0, 0);
-      below.globalAlpha = 1;
+      set(surface, 'opacity', String(opacity));
+      if (!opacity) return;
+      for (const image of surface.querySelectorAll('image')) set(image, 'href', write('block', accent));
+      const [covers, faces] = surface.querySelectorAll(':scope > g');
+      const isWave = reached < 1;
+      set(covers!, 'visibility', isWave ? 'visible' : 'hidden');
+      set(faces!, 'mask', isWave ? 'url(#wave)' : 'none');
+      if (!isWave) return;
+      for (const [index, cover] of covers!.querySelectorAll('path').entries()) set(cover, 'fill', plain[index]!);
+      set(surface.querySelector('radialGradient')!, 'r', String(25 + reached * 55));
+      const front = surface.querySelector('stop')!;
+      // soft at first, or it would be a dot
+      set(front, 'offset', String(reached * 0.52));
+      set(front, 'stop-opacity', String(Math.min(1, reached * 3)));
     },
     /** Fills the place of each line of the title. The letters are cut out of it later. */
     title(target: HTMLCanvasElement, view: Point, lines: { top: number; low: number }[], colours: number[][]) {

@@ -148,10 +148,12 @@ async function start() {
 
   /** Draws the block of one logo. There are two while the page changes between light and dark. */
   function paintBlock(target: Drawn, time: number, ready: number) {
+    const isKnown = painted.has(target);
     painted.add(target);
     target.toPicture = undefined;
     const block = target.parentElement!.querySelector('.block-last');
-    const [, height] = clear(target, BLOCK[2] / BLOCK[3]);
+    // without a graphics card, only a picture from before the reload can be in there
+    const [, height] = still && isKnown && target.height ? [0, target.height] : clear(target, BLOCK[2] / BLOCK[3]);
     if (!block || !height) return '';
     const { translate, transform, opacity } = getComputedStyle(block);
     const awake = Number(getComputedStyle(target).getPropertyValue('--awake') || 1) * ready;
@@ -161,12 +163,15 @@ async function start() {
     if (Number(target.dataset.reached) !== reached) target.dataset.reached = String(reached);
     // It is grey until the wave gets there. If the surface was only loaded after that, the block already has its colour.
     if (awake <= 0 && ready) target.dataset.grey = '';
-    if (awake <= 0 || Number(opacity) <= 0 || !isWanted()) return `${up} 0`;
+    if (awake <= 0 || Number(opacity) <= 0 || !isWanted()) {
+      still?.block(block, LIFT, SIDES, [], [], 0, 0);
+      return `${up} 0`;
+    }
     const sides = [...block.querySelectorAll('polygon')].slice(1).map((side) => getComputedStyle(side)).map((style) => ('grey' in target.dataset ? style.stopColor : style.fill));
     const accent = readColour(getComputedStyle(target).color);
     const strength = (Number(opacity) * awake) / reached;
     if (still) {
-      still.block(target, BLOCK, LIFT + up, SIDES, sides, accent, reached, strength);
+      still.block(block, LIFT, SIDES, sides, accent, reached, strength);
       target.toPicture = () => still.blockPicture(target, BLOCK, LIFT + up, SIDES, accent, Number(opacity) * awake);
     } else draw(target, BLOCK, LIFT + up, sides, sidesOf(accent), reached, strength, time, 0, card!.titleFrom);
     return `${up.toFixed(1)} ${awake}`;
