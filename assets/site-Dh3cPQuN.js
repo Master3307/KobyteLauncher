@@ -1,0 +1,1 @@
+var e={languageName:`Schwäbisch`};export{e as default};

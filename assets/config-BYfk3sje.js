@@ -1,0 +1,1 @@
+var e={url:`https://github.com/Master3307/KobyteLauncher/issues`,email:`hirmerkorbinian122@gmail.com`};e.email;var t=`https://github.com/Master3307/KobyteLauncher`;e.url;var n=`${t}/releases`,r={keyUrl:`/files/kobyte-release.pem`,command:`openssl dgst -sha256 -verify kobyte-release.pem -signature FILE.sig FILE`};export{t as n,r,n as t};

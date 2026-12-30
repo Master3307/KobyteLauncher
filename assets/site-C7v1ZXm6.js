@@ -1,0 +1,1 @@
+var e={languageName:`Hrvatski`};export{e as default};

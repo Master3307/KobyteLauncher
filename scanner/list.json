@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "malware": {
+    "c8ae2da13599cb5a845a418ebddfcd51df858264c10bd45c8cabac5cc45c483c612a6aeadfc764c97dca9021bdcd3986903df6987bfe26972c33ad0860a041e3": "StaCraft",
+    "6a465dc3ea2de50277f8454e16b5e506f531e86f0953ab7cff6ef0955e8e4aa05e4fa602883fbd9b652976c3b993ad6709c48c477ff23ef9bd105dd050fb765c": "swap"
+  },
+  "fine": {}
+}

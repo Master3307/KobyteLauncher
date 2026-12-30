@@ -1,0 +1,47 @@
+# Kobyte Launcher
+
+> Kobyte Launcher is a free, open-source launcher for Minecraft: Java Edition on Windows, macOS and Linux. It installs modpacks from Modrinth, Feed The Beast and Technic, and it is based on ATLauncher.
+
+Every guide is a Markdown file: the address of the page with .md at the end. All of them in one file: https://kobyte.master3307.org/llms-full.txt
+
+Bold words in the guides are the launcher's own labels. There is only an early version so far. You can’t sign in yet, so it can’t create, import or play instances, and it doesn’t update by itself. These guides describe the finished launcher.
+
+## Getting started
+
+- [Install the launcher](https://kobyte.master3307.org/docs/install.md): Pick the download for your system and follow the steps below.
+- [Sign in](https://kobyte.master3307.org/docs/sign-in.md): You need a Microsoft account that owns Minecraft: Java Edition.
+- [Create an instance](https://kobyte.master3307.org/docs/create-instance.md): An instance is one separate copy of Minecraft with its own mods, worlds and settings.
+- [Mods, resource packs and shaders](https://kobyte.master3307.org/docs/mods.md): Add things to an instance, update them, or switch them off.
+- [Play](https://kobyte.master3307.org/docs/play.md): Start an instance, with or without an internet connection.
+- [Run a server](https://kobyte.master3307.org/docs/servers.md): Set up a Minecraft server on your own computer and play with friends.
+
+## Guides
+
+- [Collect, edit and wear skins](https://kobyte.master3307.org/docs/skins.md): Keep all your skins in one place, look at them from every side, paint new ones and share them.
+- [Import and export instances](https://kobyte.master3307.org/docs/import-export.md): Bring an instance over from another launcher, or share one of yours.
+- [Change the mod loader](https://kobyte.master3307.org/docs/mod-loaders.md): The mod loader is what lets Minecraft run mods. You can add, update or remove it later.
+- [Stay safe from malicious mods](https://kobyte.master3307.org/docs/mod-safety.md): A mod can do everything a program can. The launcher looks for signs of malware before it starts one.
+- [Make a backup](https://kobyte.master3307.org/docs/backups.md): Save a copy of an instance, so you can go back if something breaks.
+- [Sync your computers](https://kobyte.master3307.org/docs/sync.md): Keep settings, pack lists, skins and worlds the same on all your computers.
+- [Themes and logo](https://kobyte.master3307.org/docs/appearance.md): Change the launcher's colours and how its logo looks.
+- [Memory and Java](https://kobyte.master3307.org/docs/java.md): Give Minecraft more memory, or change the Java it runs on.
+- [Server memory and Java](https://kobyte.master3307.org/docs/server-settings.md): A server has its own settings for memory and Java, in its start file.
+- [Choose the graphics card](https://kobyte.master3307.org/docs/graphics-card.md): Many laptops have two graphics cards. Make sure Minecraft uses the fast one.
+- [Start options](https://kobyte.master3307.org/docs/start-options.md): Options for shortcuts and the terminal, for example to start an instance directly.
+
+## Pages of this website
+
+- [Kobyte Launcher](https://kobyte.master3307.org/): Free, open-source launcher for Minecraft: Java Edition modpacks from Modrinth, FTB and Technic, on Windows, macOS and Linux. In development, with a first early version.
+- [Download](https://kobyte.master3307.org/download): Release status and downloads of Kobyte Launcher for Windows, macOS and Linux.
+- [My Kobyte](https://kobyte.master3307.org/app): See and manage the packs, worlds and settings that Kobyte Launcher has synced for you.
+- [Support](https://kobyte.master3307.org/support): How to report bugs and security problems, and answers to common questions.
+- [Licence](https://kobyte.master3307.org/licence.md): What the GPL-3.0 licence of Kobyte Launcher allows and what it does not, in plain words, and the full text.
+- [Privacy](https://kobyte.master3307.org/privacy): What data Kobyte Launcher, this website and the downloads handle, where it is stored and how to delete it.
+- [Terms](https://kobyte.master3307.org/terms): What you may do with Kobyte Launcher, and what I can and cannot promise.
+- [Brand](https://kobyte.master3307.org/brand): Logos, icons and banners of Kobyte Launcher, still and animated, free to use.
+
+## More
+
+- [Source code](https://github.com/Master3307/KobyteLauncher): the launcher, this website and its servers
+- [Guides in German](https://kobyte.master3307.org/de/docs.md): the same guides in German, as every page has one in German at /de
+- [Every address](https://kobyte.master3307.org/sitemap.xml): with the day of its last change

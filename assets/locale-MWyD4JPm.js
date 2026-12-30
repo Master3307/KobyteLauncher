@@ -1,0 +1,1 @@
+var e=e=>e===`en`?[`en-GB`]:[e,...[`bar`,`swg`].includes(e)?[`de`]:[],`en-GB`];export{e as t};

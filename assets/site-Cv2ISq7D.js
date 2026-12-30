@@ -1,0 +1,1 @@
+var e={languageName:`Українська`};export{e as default};
