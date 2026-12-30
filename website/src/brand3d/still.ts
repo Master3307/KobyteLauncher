@@ -9,8 +9,6 @@ type On = 'block' | 'letters';
 
 /** A little light on the top and shade on the right, as in glow.ts. */
 const SHADES = ['fill="#fff" fill-opacity=".07"', '', 'fill-opacity=".14"'];
-/** The colours the sides have in BlockMark.css. */
-const FILLS = ['--accent-light', '--accent', '--accent-dark'];
 /** Where a side of the block is, as the numbers of a matrix that puts a square of the size 1 there. */
 const placeOf = (corners: Point[]) => {
   const [start, right, , down] = corners as [Point, Point, Point, Point];
@@ -30,6 +28,9 @@ export async function loadStill() {
   // each number is the difference to the one before, which packs better
   for (let index = 1; index < pixels.length; index++) pixels[index]! += pixels[index - 1]!;
   if (pixels.length !== 2 * STILL * STILL) throw new Error('The surface is not complete');
+
+  // how bright the surface of the block is near its edges
+  const edge = pixels.subarray(6 * STILL, 7 * STILL).reduce((sum, brightness) => sum + brightness, 0) / STILL / 255;
 
   const painted = new Map<string, HTMLCanvasElement>();
   /** A piece of the surface in a colour. */
@@ -105,10 +106,8 @@ export async function loadStill() {
         const covers = sides.map(({ corners }) => `<path d="M${corners.map((corner) => corner.join(' ')).join('L')}z"/>`);
         const faces = sides.map(({ corners }, index) => {
           const shade = SHADES[index] && covers[index]!.replace('/>', ` ${SHADES[index]}/>`);
-          // A little smaller than the side, whose edges are smooth: those of a picture are not. What is left of it has the colour that is
-          // there after the wave, or the edges would be grey until then and change at once.
-          const below = covers[index]!.replace('/>', ` fill="var(${FILLS[index]})"/>`);
-          return `${below}<g transform="matrix(${placeOf(corners).join(' ')})"><image x=".012" y=".012" width=".976" height=".976" preserveAspectRatio="none"/></g>${shade}`;
+          // a little smaller than the side, whose edges are smooth: those of a picture are not
+          return `${covers[index]}<g transform="matrix(${placeOf(corners).join(' ')})"><image x=".012" y=".012" width=".976" height=".976" preserveAspectRatio="none"/></g>${shade}`;
         });
         // a second logo, while the page changes between light and dark, has the same names and the same wave in them
         const wave = '<radialGradient id="wave-edge" gradientUnits="userSpaceOnUse" cx="0" cy="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
@@ -121,8 +120,12 @@ export async function loadStill() {
       }
       set(surface, 'opacity', String(opacity));
       if (!opacity) return;
-      for (const image of surface.querySelectorAll('image')) set(image, 'href', write('block', accent));
       const [covers, faces] = surface.querySelectorAll(':scope > g');
+      for (const image of faces!.querySelectorAll('image')) {
+        set(image, 'href', write('block', accent));
+        // what is left of the side has the colour of the surface there, or there would be a light line
+        set(image.parentElement!.previousElementSibling!, 'fill', `rgb(${lit(accent.map((part) => part * 255) as Rgb, edge).map(Math.round).join()})`);
+      }
       const isWave = reached < 1;
       set(covers!, 'visibility', isWave ? 'visible' : 'hidden');
       set(faces!, 'mask', isWave ? 'url(#wave)' : 'none');
