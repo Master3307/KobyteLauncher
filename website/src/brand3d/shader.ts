@@ -1,6 +1,6 @@
 // The glowing surface on the graphics card, for the models of the brand page (viewer.ts) and the block on the home page
 // (src/homeGlow.ts).
-import { LAYERS, SIGNS, SURFACE } from './surface';
+import { LAYERS, NEAR, SURFACE } from './surface';
 
 /**
  * Like lightFrom() and lit() in surface.ts: change both together. `at.z` is 1 on the block, 2 on letters and 0 where nothing glows,
@@ -11,25 +11,27 @@ import { LAYERS, SIGNS, SURFACE } from './surface';
 export const GLOWING_COLOUR = `
 uniform sampler2D block; uniform sampler2D letters; uniform sampler2D signs; uniform sampler2D flow; uniform float time;
 vec3 glowing(vec3 plain, vec3 colour, vec3 at, float awake) {
-  const float SIGNS = ${SIGNS}.0;
   const float TURN = 6.2831853;
   // for all pixels, because the right size of a texture depends on their neighbours
   vec2 sway = at.xy + 0.04 * sin(TURN * (at.yx + vec2(2.0, 3.0) * time));
   float flowing = (texture(flow, sway + vec2(0, time)).r + texture(flow, sway.yx + vec2(0.37 - time, 0.21)).r) / 2.0;
   float ground = at.z < 1.5 ? texture(block, at.xy).r : texture(letters, at.xy).r;
-  vec2 wide = dFdx(at.xy);
-  vec2 high = dFdy(at.xy);
+  // two sets of signs, each with the place a little beside it, for a shade as if the lines were raised
+  vec2 other = at.yx + vec2(0.37, 0.61);
+  vec4 near = vec4(texture(signs, at.xy, -1.0).r, texture(signs, at.xy - 0.007, -1.0).r, texture(signs, other, -1.0).r, texture(signs, other - 0.007, -1.0).r) * ${NEAR};
+  // lines never get thinner than what can be seen, or they would be gone on a small block
+  float pixel = 0.3 * max(length(dFdx(at.xy)), length(dFdy(at.xy)));
+  float phase = TURN * (time + 1.6 * texture(flow, at.xy).r + 0.5 * (at.x + at.y));
   if (at.z < 0.5) return plain;
   float inside = 0.62;
-  vec2 cell = floor(fract(at.xy) * SIGNS);
-  float near = 0.6;
+  float strength = 0.5;
   float share = 1.0;
   float early = 0.0;
   float flash = 0.0;
   if (at.z < 1.5) {
     vec2 edge = min(at.xy, 1.0 - at.xy);
     inside = smoothstep(0.0, 0.38, min(edge.x, edge.y)) * (1.0 - 0.5 * smoothstep(0.12, 0.68, distance(at.xy, vec2(0.5, 0.52))));
-    near = 1.0 - smoothstep(0.1, 0.72, distance((cell + 0.5) / SIGNS, vec2(0.5)));
+    strength = 0.35 + 0.65 * inside;
     if (awake < 0.999) {
       float corner = floor((at.z - 1.0) * 10.0 + 0.5);
       vec2 front = vec2(corner == 1.0 || corner == 2.0, corner > 1.5);
@@ -40,16 +42,10 @@ vec3 glowing(vec3 plain, vec3 colour, vec3 at, float awake) {
       flash = exp(-pow((awake - 0.84) / 0.075, 2.0)) * (1.0 - smoothstep(0.0, 0.07, min(edge.x, edge.y)));
     }
   }
-  float start = fract(cell.x * 0.618 + cell.y * 0.7549 + cell.x * cell.y * 0.137);
-  float often = 2.0 + mod(floor(start * 37.0), 3.0);
-  float turn = often * time + start;
-  float which = mod(floor(turn), often);
-  float strength = pow(sin(TURN / 2.0 * fract(turn)), 4.0) * near;
-  vec2 place = fract(at.xy * SIGNS);
-  vec2 other = mod(vec2(cell.x * 5.0 + cell.y * 3.0 + which * 7.0, cell.x * 2.0 + cell.y * 7.0 + which * 5.0), SIGNS);
-  float stroke = textureGrad(signs, (other + place) / SIGNS, wide, high).r / 2.0;
-  vec2 middle = abs(place - 0.5);
-  float sign = (1.0 - smoothstep(0.045, 0.085, stroke)) * 0.4 + (1.0 - smoothstep(0.4, 0.47, max(middle.x, middle.y))) * 0.05 - (1.0 - smoothstep(0.0, 0.05, abs(stroke - 0.12))) * 0.07;
+  vec4 lines = 1.0 - smoothstep(0.0028, 0.0074 + pixel, near);
+  // where the light passes, one set goes dark and the other one lights up
+  vec2 shown = smoothstep(-0.05, 0.85, vec2(1, -1) * sin(phase));
+  float sign = dot(lines.xz * 0.4 - lines.yw * (1.0 - lines.xz) * 0.08, shown);
   float hot = smoothstep(0.42, 0.8, flowing) * 0.2 + smoothstep(0.62, 0.86, flowing) * 0.05;
   float pale = min(colour.r, min(colour.g, colour.b));
   float light = min(1.0, ground + inside * hot + sign * strength) + share * share * (1.0 - share) * 3.0 + flash * 0.5;
@@ -57,7 +53,7 @@ vec3 glowing(vec3 plain, vec3 colour, vec3 at, float awake) {
   float power = light < 0.5 ? 0.72 + 0.56 * light : 1.0 + (light - 0.5) * 1.7;
   vec3 result = pow(colour, vec3(1.0 + max(0.0, 0.5 - light) * 1.4)) * power + max(0.0, light - 0.5) * 0.196;
   // the signs before the glow, as if they were hot
-  vec3 waiting = mix(plain, mix(min(colour * 1.35 + 0.12, 1.0), vec3(1), 0.45), early * (1.0 - smoothstep(0.045, 0.085, stroke)) * 0.85);
+  vec3 waiting = mix(plain, mix(min(colour * 1.35 + 0.12, 1.0), vec3(1), 0.45), early * lines.x * 0.85);
   return mix(waiting, mix(min(result, 1.0), vec3(1), smoothstep(0.72, 1.1, light) * 0.7), share);
 }`;
 
