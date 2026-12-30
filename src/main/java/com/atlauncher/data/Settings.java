@@ -114,6 +114,12 @@ public class Settings {
      * Doesn't start the game with certain malware. Never sync it, so nobody can turn it off from somewhere else.
      */
     public boolean blockMalware = true;
+    /**
+     * Starts ATLauncher's instances here, with the sign-in that ATLauncher saved, see
+     * {@link com.atlauncher.packs.ATLauncherPacks}. Only by hand in this file, never in the settings, synced or on by
+     * default: that sign-in belongs to ATLauncher's Microsoft ID, which a public launcher must not use.
+     */
+    public boolean useATLauncherSignIn = false;
 
     // Java/Minecraft
     public int maximumMemory = 4096;

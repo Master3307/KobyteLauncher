@@ -80,6 +80,11 @@ public final class PackCheckDialog extends JDialog {
         InstanceManager.getInstances().forEach(packs::addItem);
         ServerManager.getServers().forEach(packs::addItem);
         packs.setSelectedItem(pack);
+        if (packs.getSelectedItem() != pack) {
+            // one of ATLauncher's, which isn't in our list
+            packs.insertItemAt(pack, 0);
+            packs.setSelectedIndex(0);
+        }
         packs.setRenderer(new javax.swing.DefaultListCellRenderer() {
             @Override
             public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,

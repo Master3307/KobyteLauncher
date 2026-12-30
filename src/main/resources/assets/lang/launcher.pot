@@ -704,6 +704,7 @@ msgid "Please save this file to the following location"
 msgstr ""
 
 #: src/main/java/com/atlauncher/data/Instance.java
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
 msgid "Preparing For Launch"
 msgstr ""
 
@@ -1039,6 +1040,7 @@ msgid "{0} {1} wasn't updated.<br/><br/>Check error logs for more information."
 msgstr ""
 
 #: src/main/java/com/atlauncher/data/json/Messages.java
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
 #: src/main/java/com/atlauncher/gui/dialogs/ChangeVersionDialog.java
 #: src/main/java/com/atlauncher/gui/dialogs/CurseForgeProjectFileSelectorDialog.java
 #: src/main/java/com/atlauncher/gui/dialogs/InstanceExportDialog.java
@@ -1338,8 +1340,32 @@ msgid "ATLauncher is starting {0}"
 msgstr ""
 
 #: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
+msgid "ATLauncher's files couldn't be read. The console shows the reason."
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
+msgid "ATLauncher's sign-in lasts about a day, and only ATLauncher can renew it. Let it start the game this once."
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
+msgid "Can't Start {0}"
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
 #: src/main/java/com/atlauncher/gui/card/InstanceCard.java
 msgid "Play"
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
+msgid "Sign-in Expired"
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
+msgid "Start With ATLauncher"
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/card/ATLauncherCard.java
+msgid "Taking over the game's files from ATLauncher"
 msgstr ""
 
 #: src/main/java/com/atlauncher/gui/card/CurseForgeFileDependencyCard.java
@@ -4057,6 +4083,10 @@ msgstr ""
 
 #: src/main/java/com/atlauncher/gui/tabs/instances/InstancesListPanel.java
 msgid "There are no instances yet."
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/tabs/instances/InstancesListPanel.java
+msgid "These start here, in ATLauncher's folder and with the sign-in it saved."
 msgstr ""
 
 #: src/main/java/com/atlauncher/gui/tabs/instances/InstancesListPanel.java

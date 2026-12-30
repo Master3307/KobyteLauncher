@@ -19,25 +19,46 @@ package com.atlauncher.packs;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import com.atlauncher.App;
+import com.atlauncher.FileSystem;
+import com.atlauncher.Gsons;
+import com.atlauncher.data.Instance;
+import com.atlauncher.data.MicrosoftAccount;
+import com.atlauncher.data.minecraft.AssetIndex;
+import com.atlauncher.data.minecraft.Library;
 import com.atlauncher.managers.LogManager;
+import com.atlauncher.repository.impl.InstanceMetadataRepository;
+import com.atlauncher.utils.FileUtils;
 import com.atlauncher.utils.Java;
 import com.atlauncher.utils.MicrosoftAuthAPI;
 import com.atlauncher.utils.OS;
 import com.atlauncher.utils.Utils;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.reflect.TypeToken;
 
 /**
  * Lets people play before Mojang allows our own sign-in: shows the instances of an installed ATLauncher, and has
- * ATLauncher start them, which signs in by itself. Its accounts are never read, because they belong to its Microsoft ID,
- * which forks must not use. Nothing in its folder is changed either. All of this is gone as soon as we can sign in.
+ * ATLauncher start them, which signs in by itself. Its accounts are not read, because they belong to its Microsoft ID,
+ * which forks must not use. All of this is gone as soon as we can sign in.
+ * <p>
+ * The one exception is {@link com.atlauncher.data.Settings#useATLauncherSignIn}, which is off for everybody who doesn't
+ * write it into the file by hand. With it, we start the instances ourselves, in ATLauncher's folder and with the sign-in
+ * it saved. That is only read when somebody plays, and never changed, saved, logged or renewed: renewing needs
+ * ATLauncher's ID, so about once a day ATLauncher has to start the game.
  */
 public final class ATLauncherPacks {
     private static final String FLATPAK = "com.atlauncher.ATLauncher";
@@ -58,6 +79,116 @@ public final class ATLauncherPacks {
             .collect(Collectors.toList());
     }
 
+    /**
+     * If we start them ourselves
+     */
+    public static boolean areStartedHere() {
+        return App.settings.useATLauncherSignIn;
+    }
+
+    /**
+     * @return the account that ATLauncher would play with, or null if its sign-in has to be renewed. It can't be renewed
+     * here, and never gets into {@link com.atlauncher.managers.AccountManager}, which would save it.
+     */
+    public static MicrosoftAccount readAccount(FoundPack pack) throws IOException {
+        Path configs = getBase(pack).resolve("configs");
+        List<MicrosoftAccount> accounts;
+        try {
+            accounts = Gsons.DEFAULT.fromJson(read(configs.resolve("accounts.json")),
+                new TypeToken<List<MicrosoftAccount>>() {}.getType());
+        } catch (RuntimeException e) {
+            // not only what Gson throws, and without the cause, which could quote the file
+            throw new IOException("ATLauncher's accounts can't be read");
+        }
+        if (accounts == null || accounts.isEmpty()) {
+            return null;
+        }
+
+        String chosen = getString(read(pack.folder.resolve(InstanceMetadataRepository.PRIMARY)), "launcher", "account");
+        String last = getString(read(configs.resolve("ATLauncher.json")), "lastAccount");
+        MicrosoftAccount account = Stream.of(chosen, last).filter(Objects::nonNull)
+            .flatMap(name -> accounts.stream().filter(it -> name.equalsIgnoreCase(it.username))).findFirst()
+            .orElse(accounts.get(0));
+        if (account.mustLogin || account.accessToken == null || account.uuid == null
+            || account.minecraftUsername == null || account.accessTokenExpiresAt == null
+            || new Date().after(account.accessTokenExpiresAt)) {
+            return null;
+        }
+        // what it could be renewed with
+        account.oauthToken = null;
+        account.xstsAuth = null;
+        return account;
+    }
+
+    /**
+     * Copies what ATLauncher already has of the game into our folders, so that it isn't downloaded again. The start
+     * checks all of it and loads what is missing.
+     *
+     * @return the instance, which stays in ATLauncher's folder
+     */
+    public static Instance load(FoundPack pack) throws IOException {
+        Path base = getBase(pack);
+        Path libraries = base.resolve("libraries");
+        Instance instance = InstanceMetadataRepository.load(pack.folder).instance;
+
+        copyMissing(instance.getMinecraftJarLibraryPath(), FileSystem.LIBRARIES, libraries);
+        instance.libraries.stream().filter(Library::shouldInstall).forEach(library -> {
+            if (library.downloads.artifact != null) {
+                copyMissing(FileSystem.LIBRARIES.resolve(library.downloads.artifact.path), FileSystem.LIBRARIES, libraries);
+            }
+            if (library.hasNativeForOS()) {
+                copyMissing(FileSystem.LIBRARIES.resolve(library.getNativeDownloadForOS().path), FileSystem.LIBRARIES,
+                    libraries);
+            }
+        });
+        if (pack.loader != null && pack.loader.endsWith("forge")) {
+            // Forge's installer makes some files itself, and no list has them
+            ATLauncherImport.copyMissing(libraries, FileSystem.LIBRARIES);
+        }
+
+        Path indexFile = FileSystem.RESOURCES_INDEXES.resolve(instance.assetIndex.id + ".json");
+        copyMissing(indexFile, FileSystem.ASSETS, base.resolve("assets"));
+        try {
+            AssetIndex index = Gsons.DEFAULT.fromJson(read(indexFile), AssetIndex.class);
+            index.objects.values().forEach(object -> copyMissing(
+                FileSystem.RESOURCES_OBJECTS.resolve(object.hash.substring(0, 2)).resolve(object.hash),
+                FileSystem.ASSETS, base.resolve("assets")));
+        } catch (IOException | RuntimeException e) {
+            // the start loads it again
+            LogManager.logStackTrace("ATLauncher's list of sounds and languages can't be read", e, false);
+        }
+        return instance;
+    }
+
+    private static void copyMissing(Path ours, Path ourFolder, Path theirFolder) {
+        Path theirs = theirFolder.resolve(ourFolder.relativize(ours).toString());
+        if (!Files.exists(ours) && Files.isRegularFile(theirs)) {
+            FileUtils.copyFile(theirs, ours, true);
+        }
+    }
+
+    private static String read(Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * @return the text at this place, or null if there is none
+     */
+    private static String getString(String json, String... names) {
+        try {
+            JsonElement value = Gsons.DEFAULT.fromJson(json, JsonElement.class);
+            for (String name : names) {
+                value = value != null && value.isJsonObject() ? value.getAsJsonObject().get(name) : null;
+            }
+            return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Has ATLauncher start it
+     */
     public static void play(FoundPack pack) throws IOException {
         List<String> command = getCommand(pack);
         if (command == null) {

@@ -30,9 +30,12 @@ import javax.swing.Timer;
 import org.mini2Dx.gettext.GetText;
 
 import com.atlauncher.App;
+import com.atlauncher.data.Instance;
+import com.atlauncher.data.MicrosoftAccount;
 import com.atlauncher.gui.components.Card;
 import com.atlauncher.gui.components.ImagePanel;
 import com.atlauncher.gui.components.PrimaryButton;
+import com.atlauncher.gui.dialogs.ProgressDialog;
 import com.atlauncher.managers.DialogManager;
 import com.atlauncher.managers.LogManager;
 import com.atlauncher.packs.ATLauncherPacks;
@@ -61,9 +64,62 @@ public class ATLauncherCard extends Card {
         text.setFocusable(false);
         text.setHighlighter(null);
         text.setBorder(BorderFactory.createEmptyBorder());
-        playButton.addActionListener(e -> play());
+        playButton.addActionListener(e -> {
+            if (ATLauncherPacks.areStartedHere()) {
+                start();
+            } else {
+                play();
+            }
+        });
         fill(title(pack.name), new ImagePanel(() -> getPicture(pack.folder.resolve("instance.png")).getImage()), text,
             buttons(playButton));
+    }
+
+    /**
+     * Without ATLauncher, except when its sign-in is too old
+     */
+    private void start() {
+        if (App.launcher.minecraftLaunched) {
+            return;
+        }
+        try {
+            MicrosoftAccount account = ATLauncherPacks.readAccount(pack);
+            if (account == null) {
+                int answer = DialogManager.optionDialog().setTitle(GetText.tr("Sign-in Expired"))
+                    .setContent(GetText.tr(
+                        "ATLauncher's sign-in lasts about a day, and only ATLauncher can renew it. Let it start the game this once."))
+                    .addOption(GetText.tr("Start With ATLauncher"), true).addOption(GetText.tr("Cancel"))
+                    .setType(DialogManager.INFO).show();
+                if (answer == 0) {
+                    play();
+                }
+                return;
+            }
+
+            ProgressDialog<Instance> dialog = new ProgressDialog<>(GetText.tr("Preparing For Launch"), 0,
+                GetText.tr("Taking over the game's files from ATLauncher"), App.launcher.getParent());
+            dialog.addThread(new Thread(() -> {
+                try {
+                    dialog.setReturnValue(ATLauncherPacks.load(pack));
+                } catch (IOException | RuntimeException e) {
+                    LogManager.logStackTrace("ATLauncher's instance can't be read", e);
+                }
+                dialog.close();
+            }));
+            dialog.start();
+            Instance instance = dialog.getReturnValue();
+            if (instance == null && !dialog.wasClosed) {
+                throw new IOException("There is no instance");
+            }
+            if (instance != null && instance.launch(account, false)) {
+                App.launcher.setMinecraftLaunched(true);
+            }
+        } catch (IOException e) {
+            LogManager.logStackTrace("ATLauncher's instance didn't start", e);
+            DialogManager.okDialog().setTitle(GetText.tr("Can't Start {0}", pack.name))
+                .setContent(GetText.tr("ATLauncher's files couldn't be read. The console shows the reason."))
+                .setType(DialogManager.ERROR).show();
+        }
     }
 
     private void play() {

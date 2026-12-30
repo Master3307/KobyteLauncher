@@ -880,6 +880,13 @@ public class Instance extends MinecraftVersion implements ModManagement {
             return false;
         }
 
+        return launch(account, offline);
+    }
+
+    /**
+     * @param account doesn't have to be one of ours, see {@link com.atlauncher.packs.ATLauncherPacks}
+     */
+    public boolean launch(final MicrosoftAccount account, boolean offline) {
         // if Microsoft account must login again, then make sure to do that
         if (!offline && account.mustLogin) {
             if (!account.ensureAccountIsLoggedIn()) {

@@ -149,7 +149,9 @@ public final class InstancesListPanel extends HierarchyPanel {
             return;
         }
         TextLines hint = new TextLines();
-        hint.setText(GetText.tr("You can't sign in here yet, so ATLauncher starts these and signs you in. Nothing in its folder is changed."), Page.MAX_WIDTH - 40);
+        hint.setText(ATLauncherPacks.areStartedHere()
+            ? GetText.tr("These start here, in ATLauncher's folder and with the sign-in it saved.")
+            : GetText.tr("You can't sign in here yet, so ATLauncher starts these and signs you in. Nothing in its folder is changed."), Page.MAX_WIDTH - 40);
         this.add(new SectionHeader(GetText.tr("From ATLauncher")), gbc);
         gbc.gridy++;
         this.add(hint, gbc);
