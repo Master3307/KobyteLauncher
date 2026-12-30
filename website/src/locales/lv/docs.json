@@ -1,1 +1,446 @@
-{}
+{
+  "overview": {
+    "title": "Documentation",
+    "description": "Step by step guides for Kobyte Launcher, from installing it to running your own server."
+  },
+  "install": {
+    "title": "Install the launcher",
+    "description": "Pick the download for your system and follow the steps below.",
+    "download": {
+      "title": "Download it",
+      "all-files-are-on-the-download": "All files are on the [download page](download). If you are not sure which one you need: take the setup on Windows, the .zip on macOS and the AppImage on Linux.",
+      "the-files-are-not-signed-for": "The files are not signed for Windows and macOS, because the certificates cost money every year. So both systems warn you the first time. How to open them anyway is written below. Only do that with files from our download page."
+    },
+    "windows": {
+      "title": "Windows",
+      "setup-is-the-easy-way-run": "**Setup** is the easy way. Run the file and follow the steps. It also downloads Java for you.",
+      "portable-is-a-single-file-with": "**Portable** is a single file with no installation. Put it in an empty folder of its own first, because everything is saved next to it. You have to install [Java 17](java) yourself.",
+      "if-windows-says-that-it-protected": "If Windows says that it protected your PC, choose “More info” and then “Run anyway”.",
+      "winget": "winget",
+      "installs-the-setup-and-updates-it": "Installs the setup and updates it with your other programs:",
+      "scoop": "Scoop",
+      "installs-the-portable-file-and-keeps": "Installs the portable file and keeps your instances when it updates:"
+    },
+    "macos": {
+      "title": "macOS",
+      "install-java-17": "Install [Java 17](java).",
+      "unpack-the-download-and-move-the": "Unpack the download and move the app to your Applications folder.",
+      "open-the-app-macos-says-that": "Open the app. macOS says that it can’t check it and doesn’t open it.",
+      "open-the-system-settings-then": "Open the System Settings, then “Privacy & Security”, scroll down and choose “Open Anyway”. This is only needed once.",
+      "your-instances-are-saved-in-library": "Your instances are saved in `~/Library/Application Support/.kobytelauncher`, not in the app. They stay when you replace it with a new version.",
+      "homebrew": "Homebrew",
+      "installs-java-too-and-updates-the": "Installs Java too, and updates the app with your other ones:"
+    },
+    "linux": {
+      "title": "Linux",
+      "any-distribution-appimage": "Any distribution: AppImage",
+      "one-file-with-everything-in-it": "One file with everything in it, Java too. Nothing gets installed. There is one for computers with a 64-bit Intel or AMD processor and one for ARM64, like the Raspberry Pi 5.",
+      "download-the-appimage-file-and-put": "Download the .AppImage file and put it where you want to keep it.",
+      "allow-it-to-run-in-your": "Allow it to run: in your file manager under “Properties”, or with `chmod +x FILE.AppImage`.",
+      "double-click-it": "Double-click it.",
+      "your-instances-are-saved-in-local": "Your instances are saved in `~/.local/share/kobytelauncher`, the same folder the other Linux packages use. The launcher tells you when there is a new version. Then download the new file and delete the old one. AppImage managers like Gear Lever can do that for you, and with AppMan you can install it with `appman -e Master3307/KobyteLauncher kobytelauncher`. If nothing opens, start it in a terminal with `--appimage-extract-and-run` behind its name.",
+      "debian-and-ubuntu": "Debian and Ubuntu",
+      "download-the-deb-file-open-a": "Download the .deb file, open a terminal in that folder and run this with the name of your file. It installs Java too.",
+      "sudo-apt-install-file-deb": "sudo apt install ./FILE.deb",
+      "or-add-our-repository-then-it": "Or add our repository, then it updates with the rest of your system:",
+      "fedora-and-rhel": "Fedora and RHEL",
+      "do-the-same-with-the-rpm": "Do the same with the .rpm file:",
+      "sudo-dnf-install-file-rpm": "sudo dnf install ./FILE.rpm",
+      "or-with-our-repository": "Or with our repository:",
+      "arch-linux-and-flathub": "Arch Linux and Flathub",
+      "there-is-no-package-in-the": "There is no package in the AUR or on Flathub yet. Use the AppImage until then."
+    },
+    "jar": {
+      "title": "Jar file, for any system",
+      "install-java-17-put-the-file": "Install [Java 17](java), put the file in an empty folder of its own and start it there:",
+      "java-jar-file-jar": "java -jar FILE.jar"
+    }
+  },
+  "sign-in": {
+    "title": "Sign in",
+    "description": "You need a Microsoft account that owns Minecraft: Java Edition.",
+    "add": {
+      "title": "Add your account",
+      "open-the-accounts-tab-and-choose": "Open the **Accounts** tab and choose **Sign In with Microsoft**.",
+      "choose-login-with-browser-or-open": "Choose **Login with Browser**, or **Open Link & Copy Code** to enter a code on Microsoft’s website.",
+      "sign-in-there-and-go-back": "Sign in there and go back to the launcher.",
+      "you-enter-your-password-only-on": "You enter your password only on Microsoft’s website. Kobyte Launcher never sees it."
+    },
+    "more": {
+      "title": "Use several accounts",
+      "add-each-account-the-same-way": "Add each account the same way. To switch, pick one from the list at the bottom of the window. It is the one you play with next."
+    },
+    "private": {
+      "title": "Keep your account safe",
+      "your-sign-in-is-saved-in": "Your sign-in is saved in `configs/accounts.json`. Never send this file to anyone, because it gives access to your Minecraft account."
+    }
+  },
+  "create-instance": {
+    "title": "Create an instance",
+    "description": "An instance is one separate copy of Minecraft with its own mods, worlds and settings.",
+    "modpack": {
+      "title": "Install a modpack",
+      "open-the-add-pack-tab-and": "Open the **Add Pack** tab and choose **Search All** or one service.",
+      "choose-install-on-the-pack": "Choose **Install** on the pack.",
+      "pick-a-name-and-version-and": "Pick a name and version and choose **Install**."
+    },
+    "own": {
+      "title": "Make your own",
+      "open-the-add-pack-tab-choose": "Open the **Add Pack** tab, choose **Create Or Import** and enter a name.",
+      "pick-a-minecraft-version": "Pick a Minecraft version.",
+      "pick-a-loader-if-you-want": "Pick a loader if you want mods, for example Fabric or NeoForge. Choose **None** to play without mods.",
+      "choose-create-instance": "Choose **Create Instance**.",
+      "the-page-create-or-import-with": "The page Create Or Import with the list of Minecraft versions, the loader and the button Create Instance."
+    }
+  },
+  "mods": {
+    "title": "Mods, resource packs and shaders",
+    "description": "Add things to an instance, update them, or switch them off.",
+    "add": {
+      "title": "Add something",
+      "choose-add-mods-on-the-instance": "Choose **Add Mods** on the instance.",
+      "pick-what-you-are-looking-for": "Pick what you are looking for, such as mods, resource packs or shaders, and search.",
+      "choose-add-and-pick-a-version": "Choose **Add** and pick a version.",
+      "mods-need-a-loader-and-most": "Mods need a loader, and most shaders need a shader mod such as Iris."
+    },
+    "manage": {
+      "title": "Update, switch off or remove",
+      "choose-edit-mods-on-the-instance": "Choose **Edit Mods** on the instance. The check mark in the column **Enabled** switches a mod on or off. To change several at once, tick the boxes on the left and choose:",
+      "the-window-edit-mods-a-list": "The window Edit Mods: a list of six mods with their versions, and one of them is switched off.",
+      "check-for-updates-to-look-for": "**Check For Updates** to look for newer versions. The launcher only picks versions that work together, and says why it leaves one out",
+      "disable-to-switch-mods-off-without": "**Disable** to switch mods off without deleting them",
+      "remove-to-delete-them": "**Remove** to delete them",
+      "make-a-backup-before-you-update": "Make a backup before you update or remove mods. A world can break when a mod it uses is missing."
+    },
+    "file": {
+      "title": "Add a file you already have",
+      "open-edit-mods-choose-add-files": "Open **Edit Mods**, choose **Add Files** and pick the files, or drop them on the window. **Share Mods** saves the mods as one file for others, and **Add From Pack** adds the mods of such a file. Only use files from people you trust, because a mod can do anything on your computer that you can."
+    }
+  },
+  "play": {
+    "title": "Play",
+    "description": "Start an instance, with or without an internet connection.",
+    "start": {
+      "title": "Start Minecraft",
+      "open-the-instances-tab-and-choose": "Open the **Instances** tab and choose **Play**. The first start can take a while, because Minecraft’s own files are downloaded.",
+      "the-instances-tab-with-three": "The Instances tab with three instances. Each has the buttons Play, Edit Mods, Add Mods, Edit Instance, Backup and Export.",
+      "you-cant-sign-in-yet-because": "You can’t sign in yet, because Mojang has to approve it first. Until then, instances you already have in ATLauncher are shown below under **From ATLauncher**. **Play** lets ATLauncher start them, with the account you use there."
+    },
+    "offline": {
+      "title": "Play offline",
+      "open-the-menu-next-to-play": "Open the menu next to **Play** and choose **Play Offline**. Start the instance online once before, so all files are there. Most online servers won’t let you join like this."
+    },
+    "quick-play": {
+      "title": "Go straight into a world or server",
+      "choose-settings-on-the-instance": "Choose **Settings** on the instance. Under **Quick Play Type** you can set a world, a server or a Realm that opens right after the start. This needs a Minecraft version that supports it."
+    },
+    "crash": {
+      "title": "If the game crashes",
+      "choose-check-pack-on-the-instance": "Choose **Check Pack** on the instance. It looks for missing and doubled mods, broken settings and damaged files, and **Fix All** repairs what it can. **Change Keys** finds keys that several mods use.",
+      "the-console-window-shows-what": "The console window shows what happened. **Copy Log** copies the text. **Upload Log** puts it on a public website, so read it first and don’t upload anything private."
+    }
+  },
+  "servers": {
+    "title": "Run a server",
+    "description": "Set up a Minecraft server on your own computer and play with friends.",
+    "create": {
+      "title": "Create the server",
+      "with-a-modpack-open-the-add": "**With a modpack:** open the **Add Pack** tab and choose **Create Server** on the pack. Not every pack has this.",
+      "without-a-modpack-open-the-add": "**Without a modpack:** open the **Add Pack** tab, choose **Create Or Import**, pick the version and loader, and choose **Create Server**. Paper and Purpur are for plugins and only work for servers."
+    },
+    "start": {
+      "title": "Start it",
+      "open-the-servers-tab-and-choose": "Open the **Servers** tab and choose **Launch**.",
+      "the-first-time-the-server-stops": "The first time, the server stops by itself. Choose **Open Folder**, open `eula.txt` and read [Mojang’s rules](eula).",
+      "if-you-agree-change-eula-false": "If you agree, change `eula=false` to `eula=true`, save the file and launch the server again.",
+      "to-stop-it-type-stop-in": "To stop it, type `stop` in the server window. Closing the window can damage the world.",
+      "the-servers-tab-with-one-server": "The Servers tab with one server and its button Launch."
+    },
+    "join": {
+      "title": "Join it",
+      "on-the-same-computer-use-the": "On the same computer, use the address `localhost`. In your home network, use the local address of the computer the server runs on. Friends outside your network can only join if you open port 25565 in your router. Turn on the whitelist first, so only people you know get in."
+    }
+  },
+  "skins": {
+    "title": "Collect, edit and wear skins",
+    "description": "Keep all your skins in one place, look at them from every side, paint new ones and share them.",
+    "add": {
+      "title": "Collect skins",
+      "open-the-skins-tab-and-choose": "Open the **Skins** tab and choose **Add Skins**. You can add files, a whole folder, links, or the skin of a player by name. You can also drop files on the page. The skin you wear is saved by itself. For skins from Essential, right-click the skin in its wardrobe, choose “Copy Link” and paste it here.",
+      "the-skins-tab-a-player-in": "The Skins tab: a player in 3D on the left, and the collected skins on the right."
+    },
+    "met": {
+      "title": "Skins of players you met",
+      "players-you-met-shows-the-skins": "**Players You Met** shows the skins Minecraft kept from servers you played on. Someone made them, so ask before you share one."
+    },
+    "wear": {
+      "title": "Wear a skin or cape",
+      "choose-a-skin-and-then-wear": "Choose a skin and then **Wear**. Under **Cape** you see your own capes and can change them. Capes from OptiFine, MinecraftCapes and LabyMod can be looked at, but only their mods can change them. Wearing needs your Minecraft account to be signed in."
+    },
+    "edit": {
+      "title": "Paint and edit",
+      "edit-and-paint-a-new-one": "**Edit** and **Paint A New One** open the editor. You can paint on the player or on the flat skin, and give every skin a name, author, tags and notes. **Duplicate** opens a copy, which is saved once you painted something on it. **Glow** and **Blinking Eyes** are seen by players with the mod Entity Texture Features."
+    },
+    "share": {
+      "title": "Share",
+      "choose-one-or-more-skins-and": "Choose one or more skins and then **Share**. You pick what others may see, such as the name but not your notes. They get one .kobyteskins file, which **Add Skins** opens. For other programs, use **Save As PNG**."
+    },
+    "web": {
+      "title": "In the browser",
+      "my-kobyte-has-the-same-collection": "[My Kobyte](app) has the same collection when you sync it. You can add, paint, share and delete skins there, too. Only wearing them needs the launcher."
+    }
+  },
+  "import-export": {
+    "title": "Import and export instances",
+    "description": "Bring an instance over from another launcher, or share one of yours.",
+    "import": {
+      "title": "Import",
+      "to-copy-instances-from-a-launcher": "To copy instances from a launcher on this computer, open the **Add Pack** tab and choose **Other Launchers**. Tick the ones you want and import them. The originals stay where they are.",
+      "the-page-other-launchers-with-the": "The page Other Launchers with the instances it found in Prism Launcher and MultiMC.",
+      "import-from-atlauncher-on-the-same": "**Import from ATLauncher...** on the same page also brings over your settings, servers and backups. You choose each part, and nothing is selected at first. ATLauncher’s own files stay as they are, and its accounts are never copied.",
+      "for-everything-else-choose-create-or": "For everything else, choose **Create Or Import** there. Then choose:",
+      "choose-files-or-choose-folder-for": "**Choose Files** or **Choose Folder** for a Kobyte or Modrinth pack (.mrpack), a MultiMC or Prism zip, or the folder of an instance. You can also drop them on the page",
+      "import-after-pasting-a-link-to": "**Import** after pasting a link to a pack on Modrinth or a file on another website",
+      "curseforge-packs-need-access-to": "CurseForge packs need access to CurseForge, which this launcher does not have yet."
+    },
+    "export": {
+      "title": "Export",
+      "choose-export-on-the-instance": "Choose **Export** on the instance.",
+      "pick-a-format-the-kobyte-pack": "Pick a format. The Kobyte pack is an .mrpack that other launchers open, too. In this one it also brings the picture, the memory and the mods you switched off.",
+      "tick-the-folders-to-include-and": "Tick the folders to include and choose **Export**.",
+      "if-you-share-the-file-leave": "If you share the file, leave out folders with private things, such as your worlds or screenshots. The formats of CurseForge and MultiMC need a mod loader.",
+      "the-window-for-exporting-with-name": "The window for exporting with name, version, format and the folders to include."
+    }
+  },
+  "mod-loaders": {
+    "title": "Change the mod loader",
+    "description": "The mod loader is what lets Minecraft run mods. You can add, update or remove it later.",
+    "steps": {
+      "title": "Add, update or remove it",
+      "make-a-backup-of-the-instance": "Make a backup of the instance.",
+      "choose-edit-instance-on-the-instance": "Choose **Edit Instance** on the instance.",
+      "choose-what-you-want-to-do": "Choose what you want to do, for example **Add Fabric**, **Change Fabric Version** or **Remove Fabric**.",
+      "mods-are-made-for-one-loader": "Mods are made for one loader. If you change from Forge to Fabric, for example, you need the Fabric version of every mod."
+    },
+    "minecraft": {
+      "title": "Change the Minecraft version",
+      "choose-edit-instance-then-change": "Choose **Edit Instance**, then **Change Minecraft Version**.",
+      "pick-a-version-and-choose-check": "Pick a version and choose **Check**. The launcher shows which mods work there, which might still work and which don’t.",
+      "choose-create-copy-your-instance-and": "Choose **Create Copy**. Your instance and its worlds stay as they are. If you don’t want a copy, tick **Change this instance, without a copy** first. The launcher then saves a full backup before it changes anything.",
+      "worlds-can-only-go-to-a": "Worlds can only go to a newer Minecraft, never back. If you pick an older one, newer worlds stay behind in the old instance."
+    }
+  },
+  "mod-safety": {
+    "title": "Stay safe from malicious mods",
+    "description": "A mod can do everything a program can. The launcher looks for signs of malware before it starts one.",
+    "scan": {
+      "title": "What the launcher checks",
+      "before-a-game-starts-the-launcher": "Before a game starts, the launcher scans new and changed mods. If something looks dangerous, a red window says what it found, and you can only trust the mod after ten seconds.",
+      "to-check-something-yourself-open": "To check something yourself, open **Tools** and use **Scan Mods**. It scans your library or one instance, files and folders on your computer, or a link, such as the page of a mod or pack on Modrinth. A pack is scanned with all mods it would install. Files from a link are only read, never started, and deleted afterwards. Links to CurseForge don’t work yet.",
+      "mods-that-are-malware-beyond-doubt": "Mods that are malware beyond doubt are blocked, and the game doesn’t start with them. You can change that with **Block Malware?** in the settings under **Mods**, but there is hardly ever a good reason to.",
+      "no-scan-finds-everything-and-a": "No scan finds everything, and a warning can be a false alarm. This doesn’t replace an antivirus.",
+      "the-tools-tab-scan-mods-is": "The Tools tab. Scan Mods is the second entry."
+    },
+    "habits": {
+      "title": "How to avoid them",
+      "get-mods-from-modrinth-or-curseforge": "Get mods from Modrinth or CurseForge, or from the page of the people who make them.",
+      "dont-open-mods-or-packs-that": "Don’t open mods or packs that somebody sends you in a chat, even if you know them.",
+      "be-careful-if-a-mod-wants": "Be careful if a mod wants you to turn off your antivirus."
+    },
+    "infected": {
+      "title": "If you started one",
+      "disconnect-the-computer-from-the": "Disconnect the computer from the internet.",
+      "change-your-passwords-on-another": "Change your passwords on another device, starting with your email and Microsoft account, and sign out everywhere.",
+      "reinstall-the-system-deleting-the": "Reinstall the system. Deleting the mod isn’t enough, because malware often copies itself."
+    }
+  },
+  "backups": {
+    "title": "Make a backup",
+    "description": "Save a copy of an instance, so you can go back if something breaks.",
+    "make": {
+      "title": "Back up an instance",
+      "choose-backup-on-the-instance-and": "Choose **Backup** on the instance and pick how much to save:",
+      "normal-backup-worlds-mod-settings": "**Normal Backup**: worlds, mod settings and game options",
+      "normal-mods-backup-the-same-and": "**Normal + Mods Backup**: the same, and the mods",
+      "full-backup-the-whole-instance": "**Full Backup**: the whole instance folder",
+      "the-zip-file-is-saved-in": "The zip file is saved in the `backups` folder, unless you picked another one in the settings."
+    },
+    "auto": {
+      "title": "Back up automatically",
+      "open-settings-then-backups-and-turn": "Open **Settings**, then **Backups**, and turn on **Enable Automatic Backup After Launch**.",
+      "the-backup-settings-how-much-to": "The backup settings: how much to save, the folder, and the automatic backup."
+    },
+    "restore": {
+      "title": "Bring a backup back",
+      "there-is-no-button-for-this": "There is no button for this yet. Close Minecraft, choose **Open Folder** on the instance and unpack the zip file there. This replaces the newer files with the same name."
+    }
+  },
+  "sync": {
+    "title": "Sync your computers",
+    "description": "Keep settings, pack lists, skins and worlds the same on all your computers.",
+    "start": {
+      "title": "Turn it on",
+      "open-settings-then-sync-and-choose": "Open **Settings**, then **Sync**, and choose **Sign In With The Browser**.",
+      "sign-in-on-the-page-that": "Sign in on the page that opens. If you don’t have an account yet, choose “Create an account” and pick a name and a password with at least 10 characters.",
+      "write-down-the-recovery-key-you": "Write down the recovery key. You need it if you forget your password. It is only shown once, and nobody can give it to you again.",
+      "choose-allow-and-the-launcher-is": "Choose “Allow”, and the launcher is connected.",
+      "pick-what-to-sync-and-choose": "Pick what to sync and choose **Sync Now**.",
+      "you-dont-need-an-email-address": "You don’t need an email address. 3 GB are free. This account has nothing to do with your Minecraft account. You can also do all of this in the launcher, without the browser.",
+      "the-sync-settings-before-signing-in": "The sync settings before signing in, with the button Sign In With The Browser."
+    },
+    "connect": {
+      "title": "Add another computer",
+      "open-the-same-page-there-and": "Open the same page there and choose **Sign In With The Browser** or **Sign In**. If you don’t want to type your password, choose **Connect Another Computer** on the first one to get a code, and **Use A Code From Another Computer** on the other. The code works once, for 10 minutes."
+    },
+    "web": {
+      "title": "See it in the browser or on your phone",
+      "my-kobyte-on-this-website-shows": "[My Kobyte](app) on this website shows your packs, worlds, skins and used space. You can download or delete them there, [paint and share skins](skins), change your name, password and picture, and rename or remove devices. The Android app does the same."
+    },
+    "two-step": {
+      "title": "Protect your account with a code",
+      "in-my-kobyte-choose-turn-on": "In [My Kobyte](app), choose “Turn on two-step sign-in” and scan the QR code with an authenticator app or a password manager. Signing in then also needs a code from it, after your name and password. In the launcher, use **Sign In With The Browser**. If you lose the app, your recovery key turns it off again. If you don’t have that key any more, get a new one there first."
+    },
+    "password": {
+      "title": "If you forgot your password",
+      "choose-i-forgot-my-password-and": "Choose **I Forgot My Password** and enter your recovery key and a new password. All devices are signed out, two-step sign-in is turned off, and you get a new recovery key. Without the key and without a connected device, nobody can get back in."
+    },
+    "packs": {
+      "title": "Get your packs",
+      "only-the-list-of-mods-is": "Only the list of mods is synced, not the mods themselves. Choose the pack under **On the server** and then **Get**, and the launcher downloads it again. Mods that aren’t on Modrinth have to be added by hand."
+    },
+    "both": {
+      "title": "If you played on both",
+      "nothing-is-overwritten-if-a-world": "Nothing is overwritten. If a world changed on two computers, you get both, and the second one is called “World (2)”. Playing pauses a sync that is running, and it goes on when you close Minecraft."
+    },
+    "delete": {
+      "title": "Stop and delete",
+      "disconnect-this-computer-stops-sync": "**Disconnect This Computer** stops sync on this one. **Delete Everything** removes all files from the server at once. Files on your computers always stay. There is no backup on the server, so keep [your own](backups)."
+    }
+  },
+  "java": {
+    "title": "Memory and Java",
+    "description": "Give Minecraft more memory, or change the Java it runs on.",
+    "where": {
+      "title": "Where to change it",
+      "for-all-instances-settings-tab-then": "**For all instances:** **Settings** tab, then **Java/Minecraft**.",
+      "for-one-instance-settings-on-the": "**For one instance:** **Settings** on the instance, then **Java/Minecraft**. This replaces the general setting for that instance.",
+      "the-java-settings-with-memory-window": "The Java settings with memory, window size, Java path and Java parameters."
+    },
+    "memory": {
+      "title": "Memory",
+      "change-maximum-memory-ram-the-number": "Change **Maximum Memory/Ram**. The number is in MB, so 4096 is 4 GB. Large modpacks often need 6 to 8 GB. Leave enough for the rest of your computer, because too much can make the game slower."
+    },
+    "version": {
+      "title": "Java version",
+      "leave-use-java-provided-by-minecraft": "Leave **Use Java Provided By Minecraft** on. The launcher then downloads the right Java for every Minecraft version. If you need your own, turn it off and set the **Java Path**."
+    },
+    "arguments": {
+      "title": "Java arguments",
+      "extra-options-go-into-java": "Extra options go into **Java Parameters**. Only add ones you understand. If Minecraft no longer starts, choose **Reset** next to the field."
+    }
+  },
+  "server-settings": {
+    "title": "Server memory and Java",
+    "description": "A server has its own settings for memory and Java, in its start file.",
+    "open": {
+      "title": "Open the start file",
+      "stop-the-server-and-choose-open": "Stop the server and choose **Open Folder** on it. Open `LaunchServer.bat` on Windows, or `LaunchServer.sh` on Linux and macOS, in a text editor. Some modpacks bring their own start file instead, so look at the pack’s help page for those."
+    },
+    "values": {
+      "title": "What to change",
+      "memory": "Memory",
+      "memory-text": "`maxmemory` on Windows, `MEMORY` on Linux and macOS. The default is `2G`. Write `4G` for 4 GB, not `4GB`.",
+      "java": "Java version",
+      "java-text": "`javapath` or `JAVAPATH`: the path to the Java program. When you start the server from the launcher, it may use the Java that Minecraft provides instead.",
+      "arguments": "Java arguments",
+      "arguments-text": "`jvmargs` or `JVMARGS`: extra options, inside the quotation marks.",
+      "save-the-file-and-start-the": "Save the file and start the server again."
+    }
+  },
+  "graphics-card": {
+    "title": "Choose the graphics card",
+    "description": "Many laptops have two graphics cards. Make sure Minecraft uses the fast one.",
+    "check": {
+      "title": "See which one is used",
+      "press-f3-in-the-game-the": "Press F3 in the game. The name of the graphics card is on the right. On some laptops you have to press Fn and F3."
+    },
+    "windows": {
+      "title": "Windows",
+      "open-the-windows-settings-and-go": "Open the Windows settings and go to System, Display, Graphics. Add the `javaw.exe` that Minecraft runs with and set it to high performance. If the launcher downloaded Java, it is in the launcher’s `runtimes` folder."
+    },
+    "linux": {
+      "title": "Linux",
+      "choose-settings-on-the-instance-then": "Choose **Settings** on the instance, then **Commands**. Set **Enable commands** to **Yes** and enter this as **Wrapper command** for an NVIDIA card:",
+      "prime-run-has-to-be-installed": "`prime-run` has to be installed. On Arch Linux it is in the package `nvidia-prime`. For AMD and Intel, use `env DRI_PRIME=1 %command%`.",
+      "the-commands-of-an-instance-the": "The commands of an instance. The wrapper command is the last field."
+    }
+  },
+  "start-options": {
+    "title": "Start options",
+    "description": "Options for shortcuts and the terminal, for example to start an instance directly.",
+    "use": {
+      "title": "How to use them",
+      "add-them-to-the-end-of": "Add them to the end of the command that starts the launcher:",
+      "java-jar-file-jar-launch-my": "java -jar FILE.jar --launch=\"My instance\" --close-launcher"
+    },
+    "list": {
+      "title": "The most useful ones",
+      "launch": "Starts the instance with this name.",
+      "launch-server": "Starts the server with this name.",
+      "close-launcher": "Closes the launcher after the instance has started.",
+      "no-console": "Hides the console window.",
+      "working-dir": "Uses this folder for instances, settings and everything else.",
+      "debug": "Writes more details to the log."
+    }
+  },
+  "support": {
+    "messages-in-english": "The launcher shows these messages in English at the moment.",
+    "support": "Support",
+    "do-not-contact-atlauncher-mojang-or": "**Do not contact ATLauncher, Mojang or Microsoft for Kobyte support.** They did not make this launcher and cannot help with it.",
+    "report-a-bug": "Report a bug",
+    "look-through-the-github-issues-to": "Look through the [GitHub Issues](issues) to see if it is already known.",
+    "if-not-open-a-new-issue": "If not, [open a new issue](choose). Say what you did, what you expected and what happened, and add your operating system and launcher version.",
+    "if-you-add-a-log-read": "If you add a log, read it first and remove anything private, such as your user name in folder paths.",
+    "no-github-account-write-to-mail": "No GitHub account? Write to {{mail}}.",
+    "report-a-security-problem": "Report a security problem",
+    "send-it-by-email-to-mail": "Send it by email to {{mail}}. Please do not open a public issue, so it can be fixed before others can use it. Never send passwords, sign-in codes or your `accounts.json` file.",
+    "sign-in-errors": "Sign-in errors",
+    "minecraft-has-not-been-purchased": "“Minecraft Has Not Been Purchased”",
+    "the-microsoft-account-you-used-does": "The Microsoft account you used does not own Minecraft: Java Edition. Check that you picked the right account. With Xbox Game Pass, sign in to the official Minecraft Launcher and start the game there once. This creates your player name.",
+    "error-logging-into-xbox-live": "“Error logging into Xbox Live”",
+    "the-message-says-which-of-these": "The message says which of these it is: the account has no Xbox profile yet, it is a child account that is not in a family group, or Xbox Live is not available in the account’s country. You can create an Xbox profile by signing in at [minecraft.net](minecraft).",
+    "failed-to-fetch-login-code-from": "“Failed to fetch login code from Microsoft”",
+    "check-your-internet-connection-or": "Check your internet connection, or choose “Login with Browser” in the same window.",
+    "you-must-login-again": "“You Must Login Again”",
+    "your-saved-sign-in-has-expired": "Your saved sign-in has expired or was withdrawn. Sign in again to replace it.",
+    "remove-an-account": "Remove an account",
+    "open-the-accounts-tab-choose-the": "Open the Accounts tab, choose the account and select “Delete”. This removes its saved sign-in.",
+    "to-withdraw-the-launchers-access-as": "To withdraw the launcher’s access as well, remove it from the [apps with access to your Microsoft account](consent).",
+    "where-files-are-stored": "Where files are stored",
+    "everything-is-in-the-launchers-own": "Everything is in the launcher’s own folder:",
+    "instances-your-modpacks-with-their": "`instances`: your modpacks, with their mods and worlds",
+    "servers-servers-you-created": "`servers`: servers you created",
+    "backups-instance-backups": "`backups`: instance backups",
+    "configs-settings-and-accounts-in": "`configs`: settings, and accounts in `accounts.json`",
+    "logs-log-files": "`logs`: log files",
+    "docs-these-guides": "`docs`: these guides, to read them without internet. Open `index.html` in it",
+    "if-you-run-the-launcher-as": "If you run the launcher as a single file, its folder is the one that file is in. Otherwise it is `%APPDATA%\\KobyteLauncher` on Windows, `~/Library/Application Support/.kobytelauncher` on macOS and `~/.local/share/kobytelauncher` on Linux."
+  },
+  "appearance": {
+    "colours": {
+      "logo-colours-changes-the-cube": "Every theme has its own colours for the cube. Under **Logo Colours** you can pick others for the **Block** in the middle and for the **Other Cubes**.",
+      "title": "Colours of the logo"
+    },
+    "theme": {
+      "open-the-settings-tab-general": "Open the **Settings** tab, then **General**, and pick one under **Theme**. It changes at once. Choose **Save** to keep it.",
+      "the-general-settings": "The general settings with the language, the theme and the logo's colours.",
+      "title": "Choose a theme"
+    },
+    "detailed": {
+      "detailed-logo-is-the-glow": "With **Detailed Logo**, the block has a glowing surface where the logo is large, for example while something loads. Turn it off for the clean cube. Small icons always stay clean.",
+      "title": "Detailed or clean"
+    },
+    "description": "Change the launcher's colours and how its logo looks.",
+    "title": "Themes and logo"
+  }
+}

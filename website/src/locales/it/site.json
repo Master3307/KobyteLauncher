@@ -1,3 +1,435 @@
 {
-  "languageName": "Italiano"
+  "languageName": "Italiano",
+  "meta": {
+    "support": {
+      "description": "How to report bugs and security problems, and answers to common questions.",
+      "title": "Help and bug reports | Kobyte Launcher"
+    },
+    "terms": {
+      "title": "Terms of use | Kobyte Launcher",
+      "description": "What you may do with Kobyte Launcher, and what I can and cannot promise."
+    },
+    "licence": {
+      "title": "Licence: what you may do | Kobyte Launcher",
+      "description": "What the GPL-3.0 licence of Kobyte Launcher allows and what it does not, in plain words, and the full text."
+    },
+    "brand": {
+      "title": "Logos, icons and banners | Kobyte Launcher",
+      "description": "Logos, icons and banners of Kobyte Launcher, still and animated, free to use."
+    },
+    "sitemap": {
+      "title": "All pages of this website | Kobyte Launcher",
+      "description": "Every page about Kobyte Launcher, in every language."
+    },
+    "notFound": {
+      "title": "Page not found | Kobyte Launcher",
+      "description": "This page does not exist."
+    },
+    "home": {
+      "title": "Kobyte Launcher: free Minecraft modpack launcher",
+      "description": "Free, open-source launcher for Minecraft: Java Edition modpacks from Modrinth, FTB and Technic, on Windows, macOS and Linux. In development, with a first early version."
+    },
+    "download": {
+      "title": "Download for Windows, macOS and Linux | Kobyte Launcher",
+      "description": "Release status and downloads of Kobyte Launcher for Windows, macOS and Linux."
+    },
+    "manager": {
+      "title": "My Kobyte | Kobyte Launcher",
+      "description": "See and manage the packs, worlds and settings that Kobyte Launcher has synced for you."
+    },
+    "privacy": {
+      "title": "Privacy policy | Kobyte Launcher",
+      "description": "What data Kobyte Launcher, this website and the downloads handle, where it is stored and how to delete it."
+    }
+  },
+  "home": {
+    "aboutTitle": "What is Kobyte Launcher?",
+    "tagline": "Pick a modpack and play. The launcher takes care of the rest.",
+    "status": "Free and open source, for Windows, macOS and Linux. You can already try an early version. Playing has to wait until Mojang approves the sign-in.",
+    "download": "Download",
+    "viewSource": "View the source code",
+    "about": {
+      "what": "Kobyte Launcher is a free, open-source launcher for Minecraft: Java Edition on Windows, macOS and Linux. It installs modpacks from Modrinth, Feed The Beast and Technic, and it is based on ATLauncher.",
+      "who": "It is made for people who play with mods and don’t want to look after them by hand. It finds out why a pack doesn’t start, moves packs to other Minecraft versions, picks mod versions that work together and scans mods for malware. It has no ads and doesn’t track you."
+    },
+    "doubt": "Sounds too good to be true? Look at [the source code](source) and [who makes it](author).",
+    "featuresTitle": "What it can do",
+    "features": {
+      "packs": {
+        "name": "Install modpacks",
+        "text": "Pick a pack from Modrinth, Feed The Beast or Technic. The launcher sets up the game, the mods and the settings."
+      },
+      "java": {
+        "name": "The right Java",
+        "text": "Every Minecraft version runs with the Java it needs. The launcher downloads it for you."
+      },
+      "own": {
+        "name": "Make your own pack",
+        "text": "Choose a Minecraft version and Fabric, Forge, NeoForge, Quilt or Legacy Fabric."
+      },
+      "mods": {
+        "name": "Add mods",
+        "text": "Search Modrinth for mods, resource packs and shaders. Updates only pick versions that work together."
+      },
+      "skins": {
+        "name": "Collect skins",
+        "text": "Keep your skins in one place, turn them around in 3D, paint new ones and share them."
+      },
+      "check": {
+        "name": "Find what is wrong",
+        "text": "Check a pack for missing mods, broken files and clashing keys, and scan mods for malware."
+      },
+      "separate": {
+        "name": "Keep packs separate",
+        "text": "Every pack has its own mods, worlds and settings. You can even install the same one twice."
+      },
+      "backups": {
+        "name": "Back up your worlds",
+        "text": "Save a copy of your worlds and settings, or of the whole pack."
+      },
+      "server": {
+        "name": "Run a server",
+        "text": "Set up a server from a modpack and start it from the same window."
+      },
+      "accounts": {
+        "name": "Use several accounts",
+        "text": "Add more than one Microsoft account and switch between them."
+      },
+      "move": {
+        "name": "Move from elsewhere",
+        "text": "Take instances from other launchers, or import and export Modrinth packs and MultiMC zips."
+      },
+      "themes": {
+        "name": "Change the look",
+        "text": "Light and dark themes, including all four Catppuccin flavours."
+      }
+    },
+    "notReady": "Not ready yet: Microsoft sign-in under the Kobyte name. It needs approval from Mojang before anyone can play with it.",
+    "sourceTitle": "Open source",
+    "sourceText": "Kobyte Launcher is free software. You may use, change and share it. If you share it, its code has to stay open.",
+    "licence": "What the licence allows",
+    "authorTitle": "Who makes it",
+    "authorText": "Has the ideas, decides what gets built and runs this website.",
+    "claudeText": "An AI by Anthropic. It writes the code for the changes in this fork, together with MrKoby07.",
+    "claudeLink": "About Claude Code",
+    "projects": "View my other projects"
+  },
+  "download": {
+    "formats": {
+      "windows-setup": "Setup (recommended)",
+      "windows-portable": "Portable",
+      "macos-app": "Application",
+      "linux-appimage": "AppImage (any distribution)",
+      "linux-appimage-arm64": "AppImage for ARM64",
+      "linux-deb": "Debian/Ubuntu (.deb)",
+      "linux-rpm": "Fedora/RHEL (.rpm)",
+      "linux-aur": "AUR package",
+      "linux-aur-bin": "AUR package (prebuilt)",
+      "linux-flathub": "Flathub",
+      "jar": "Jar",
+      "android-apk": "App to manage your packs"
+    },
+    "check": "Check your download",
+    "signature": "Signature file",
+    "checkSignature": "Check the signature with this command:",
+    "publicKey": "Public key",
+    "notes": "Release notes",
+    "source": "Source code of this version",
+    "older": "Older versions",
+    "olderText": "Old versions don’t get fixes. Use them only if the latest one causes you a problem.",
+    "mirror": "Mirror on GitHub Releases",
+    "title": "Download",
+    "count": "Kobyte Launcher has been downloaded {{count}} times from this page.",
+    "early": "This is an early version.",
+    "earlyText": "You can browse packs, collect and edit skins, scan mods and set up servers. You can’t sign in yet, because Mojang has to approve that first. So you can’t install or play packs yet. The files are not signed, so Windows and macOS warn you before opening them.",
+    "later": "Coming later:",
+    "laterFormats": {
+      "android-apk": "the Android app"
+    },
+    "loading": "Loading the latest version. If nothing appears, get it from GitHub:",
+    "failed": "The release details could not be loaded. You can get every version from GitHub:",
+    "version": "Version",
+    "released": "Released:",
+    "choose": "Choose your download",
+    "systems": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "other": "Any system with Java",
+      "android": "Android"
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "download": "Download",
+    "docs": "Docs",
+    "manager": "My Kobyte",
+    "privacy": "Privacy",
+    "support": "Support"
+  },
+  "language": "Language",
+  "dark": "Dark mode",
+  "brand": {
+    "custom": {
+      "failed": "The picture could not be made. Please try again.",
+      "done": "Done",
+      "title": "Your own colours",
+      "preview": "The cube in your colours",
+      "kind": "Version",
+      "kinds": {
+        "two": "Block and cubes",
+        "one": "One colour"
+      },
+      "parts": {
+        "block": "Block in the middle",
+        "cubes": "Other cubes",
+        "one": "Colour"
+      },
+      "asBefore": "Grey",
+      "basics": {
+        "red": "Red",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "green": "Green",
+        "teal": "Teal",
+        "lightBlue": "Light blue",
+        "blue": "Blue",
+        "purple": "Purple",
+        "pink": "Pink",
+        "brown": "Brown",
+        "white": "White",
+        "black": "Black"
+      },
+      "any": "Any colour",
+      "note": "Every picture on this page gets these colours, and so do the downloads. Moving pictures come as SVG or GIF."
+    },
+    "motion": "Movement",
+    "motions": {
+      "still": "Still",
+      "float": "Floating",
+      "build": "With build"
+    },
+    "style": "Style",
+    "styles": {
+      "normal": "Normal",
+      "blurred": "Blurred",
+      "nologo": "No logo",
+      "minimal": "Minimal"
+    },
+    "logos": "Logos and icons",
+    "banners": "Banners and launcher pictures",
+    "steam": "Steam and SteamGridDB",
+    "title": "Brand",
+    "intro": "Every logo, icon and banner of Kobyte Launcher, to look at and to download.",
+    "allowed": "You may use everything on this page for free and without asking: in videos, posts, wikis, modpack pages, themes, on SteamGridDB or anywhere else. You may also change the size, the format or the colours.",
+    "notAllowed": "Please don’t use them to make something look like it comes from Kobyte Launcher when it doesn’t.",
+    "look": "Mode",
+    "looks": {
+      "dark": "Dark",
+      "light": "Light"
+    },
+    "ink": "Colours",
+    "inks": {
+      "orange": "Orange",
+      "plain": "One colour",
+      "custom": "Custom"
+    },
+    "steamIntro": "The still pictures have the sizes Steam uses. For the logo, take “Logo in two lines” from above, and for the icon “Program icon” as ICO. The big background never has a logo, because Steam puts it on top.",
+    "colours": "Colours",
+    "formats": "Which file to take",
+    "formatList": {
+      "svg": "Stays sharp at any size. The moving ones play in every browser.",
+      "png": "Works everywhere.",
+      "webp": "Looks the same as PNG but is smaller. The moving ones have clean edges and the full light effect.",
+      "gif": "For chats and older programs. GIF has no half-transparent colours, so “With build” comes without the light.",
+      "ico": "For Windows, with every size from 16 to 256 pixels in one file.",
+      "icns": "For macOS.",
+      "bbmodel": "The project for Blockbench, a free 3D program. No plugin needed. The movements are in it too.",
+      "glb": "For Blender, Windows, game engines and websites. One file with the colours and the movements in it.",
+      "obj": "For most other 3D programs. The colours are in the corners of the shapes, which Blender can show. It can’t move and is always “Clean”.",
+      "stl": "For 3D printers, without colours. It lies flat on its back and is at most 20 cm wide."
+    },
+    "allFiles": "All files on GitHub",
+    "items": {
+      "cube": {
+        "name": "Cube",
+        "use": "The logo without text"
+      },
+      "logo": {
+        "name": "Logo",
+        "use": "With the name in one line"
+      },
+      "logo-stacked": {
+        "name": "Logo in two lines",
+        "use": "With the name next to the cube"
+      },
+      "icon": {
+        "name": "Program icon",
+        "use": "Fills its space, for taskbars and shortcuts"
+      },
+      "loading": {
+        "name": "Loading animation",
+        "use": "While something loads, always moving"
+      },
+      "card": {
+        "name": "Banner",
+        "use": "For repositories and posts"
+      },
+      "preview": {
+        "name": "Link preview",
+        "use": "Shown when someone shares this website"
+      },
+      "splash": {
+        "name": "Start picture",
+        "use": "Shown while the launcher starts"
+      },
+      "installer": {
+        "name": "Installer picture",
+        "use": "At the side of the Windows installer"
+      },
+      "hero": {
+        "name": "Background",
+        "use": "Hero in the Steam library"
+      },
+      "grid": {
+        "name": "Cover",
+        "use": "Grid in the Steam library"
+      },
+      "square": {
+        "name": "Square cover",
+        "use": "For Playnite and other programs"
+      },
+      "grid-wide": {
+        "name": "Wide cover",
+        "use": "For recently played games"
+      },
+      "logo-short": {
+        "name": "Short logo",
+        "use": "Next to the cube, for small places like the top of a page"
+      },
+      "title": {
+        "name": "Title",
+        "use": "With the cube as the “O”, for videos and big headings"
+      },
+      "title-text": {
+        "name": "Title without the cube",
+        "use": "Only the words, like on the home page"
+      }
+    },
+    "view": "View",
+    "views": {
+      "2d": "2D",
+      "3d": "3D"
+    },
+    "lettering": "Lettering",
+    "letterings": {
+      "normal": "Normal",
+      "3d": "Blocky"
+    },
+    "surface": "Surface",
+    "surfaces": {
+      "clean": "Clean",
+      "detailed": "Detailed"
+    },
+    "shading": "Shading",
+    "shadings": {
+      "on": "On",
+      "off": "Off"
+    },
+    "about3d": "The models turn by themselves. Drag one to look at it from all sides, or use the arrow keys, and double-click to let it turn again. The files have the colours and everything else you chose here. Without shading, every part has one plain colour, so you can add your own light.",
+    "no3d": "3D doesn’t work in this browser, because it needs WebGL.",
+    "font": {
+      "title": "Font",
+      "intro": "The letters of our title as a font for your computer, with numbers, punctuation and the accents of most languages with Latin letters. It has no Cyrillic, and small letters look like capitals.",
+      "which": "To install it, take TTF, or OTF if a program asks for it. WOFF2 is for websites, and WOFF for very old browsers."
+    }
+  },
+  "manager": {
+    "noScript": "This page needs JavaScript. Everything here is also in the launcher, under Settings and then Sync.",
+    "title": "My Kobyte",
+    "intro": "Everything the launcher has synced for you.",
+    "colours": {
+      "title": "Colours of this website",
+      "intro": "Take those of a launcher theme or mix your own. They apply to every page and stay in this browser. You don’t need an account.",
+      "block": "Block, buttons and links",
+      "cubes": "Other cubes",
+      "surfaceHelp": "Detailed: the title and the cube glow on the home page, and the cube in the Android app. Clean: they have plain colours. If you are signed in, your account remembers it."
+    },
+    "update": "There is a new version of this app.",
+    "guide": "How sync works"
+  },
+  "translation": {
+    "title": "This language is still in progress.",
+    "text": "Everything that is not translated yet shows in English.",
+    "progress": "{{percent}} % translated",
+    "help": "Help translate",
+    "hide": "Hide this note",
+    "show": "Translation progress"
+  },
+  "app": {
+    "description": "The website of Kobyte Launcher as an app: downloads, help and My Kobyte.",
+    "homePage": "Home page",
+    "keywords": "modpacks, mods, downloads, help"
+  },
+  "keywords": "Minecraft launcher, Minecraft modpacks, modpack launcher, Minecraft mods, Java Edition, Modrinth, FTB, Technic, Fabric, Forge, NeoForge, Quilt, open source, Windows, macOS, Linux, Kobyte",
+  "skipLink": "Skip to content",
+  "footer": {
+    "label": "Footer",
+    "launcher": "Launcher",
+    "project": "Project",
+    "website": "Website",
+    "contact": "Email",
+    "source": "Source code",
+    "licence": "Licence",
+    "terms": "Terms",
+    "brand": "Brand",
+    "donate": "Donate on Ko-fi"
+  },
+  "open": "Still open:",
+  "docs": {
+    "label": "Documentation",
+    "onThisPage": "On this page",
+    "unreleased": "There is only an early version so far. You can’t sign in yet, so it can’t create, import or play instances, and it doesn’t update by itself. These guides describe the finished launcher.",
+    "toDownload": "What the early version can do",
+    "groups": {
+      "start": "Getting started",
+      "guides": "Guides"
+    },
+    "search": {
+      "label": "Search",
+      "keys": "Ctrl K",
+      "placeholder": "Search the guides",
+      "empty": "Nothing found. Try another word.",
+      "failed": "The search could not be loaded. Check your connection."
+    },
+    "ai": {
+      "label": "Use with AI",
+      "copy": "Copy page",
+      "view": "View as Markdown",
+      "claude": "Ask Claude",
+      "chatgpt": "Ask ChatGPT",
+      "all": "All guides in one file",
+      "question": "Read {{address}} and answer my questions about it."
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "edit": "Edit this page on GitHub",
+    "previous": "Previous",
+    "next": "Next",
+    "pageTitle": "{{title}} | Kobyte Launcher for Minecraft",
+    "offline": {
+      "text": "These are the guides for version {{version}}. They came with the launcher, so you can read them without internet. The newest ones are [online](online).",
+      "top": "Back to the top"
+    }
+  },
+  "sitemap": {
+    "title": "Sitemap",
+    "text": "Every page of this website, in every language."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This address does not exist. It may be misspelled, or the page may have moved.",
+    "home": "Go to the home page"
+  }
 }
