@@ -9,6 +9,8 @@ type On = 'block' | 'letters';
 
 /** A little light on the top and shade on the right, as in glow.ts. */
 const SHADES = ['fill="#fff" fill-opacity=".07"', '', 'fill-opacity=".14"'];
+/** The colours the sides have in BlockMark.css. */
+const FILLS = ['--accent-light', '--accent', '--accent-dark'];
 /** Where a side of the block is, as the numbers of a matrix that puts a square of the size 1 there. */
 const placeOf = (corners: Point[]) => {
   const [start, right, , down] = corners as [Point, Point, Point, Point];
@@ -99,12 +101,15 @@ export async function loadStill() {
       let surface = block.querySelector('.block-surface');
       if (!surface) {
         if (!opacity) return;
-        const faces = sides.map(({ corners }, index) => {
-          const shade = SHADES[index] && `<path d="M0 0h1v1H0z" ${SHADES[index]}/>`;
-          // a little smaller than the side, whose edges are smooth: those of a picture are not
-          return `<g transform="matrix(${placeOf(corners).join(' ')})"><image x=".012" y=".012" width=".976" height=".976" preserveAspectRatio="none"/>${shade}</g>`;
-        });
+        // outlines, because Firefox doesn't smooth the edges of a stretched square
         const covers = sides.map(({ corners }) => `<path d="M${corners.map((corner) => corner.join(' ')).join('L')}z"/>`);
+        const faces = sides.map(({ corners }, index) => {
+          const shade = SHADES[index] && covers[index]!.replace('/>', ` ${SHADES[index]}/>`);
+          // A little smaller than the side, whose edges are smooth: those of a picture are not. What is left of it has the colour that is
+          // there after the wave, or the edges would be grey until then and change at once.
+          const below = covers[index]!.replace('/>', ` fill="var(${FILLS[index]})"/>`);
+          return `${below}<g transform="matrix(${placeOf(corners).join(' ')})"><image x=".012" y=".012" width=".976" height=".976" preserveAspectRatio="none"/></g>${shade}`;
+        });
         // a second logo, while the page changes between light and dark, has the same names and the same wave in them
         const wave = '<radialGradient id="wave-edge" gradientUnits="userSpaceOnUse" cx="0" cy="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
         const mask = '<mask id="wave" maskUnits="userSpaceOnUse" x="-74" y="-74" width="148" height="148"><path fill="url(#wave-edge)" d="M-74-74H74V74H-74z"/></mask>';
