@@ -7,7 +7,7 @@ export type Vector = [number, number, number];
 
 const shapes = (...outlines: string[]) => outlines.map((outline) => outline.split(' ').map((point) => point.split(',').map(Number) as Point));
 /** Each letter as its outline and its holes, clockwise from the top left. y goes down. */
-const LETTERS: Record<string, Point[][]> = {
+export const LETTERS: Record<string, Point[][]> = {
   K: shapes('0,0 2.6,0 2.6,3.6 5,0 8.2,0 4.9,4.8 8.4,10 5.2,10 2.6,6.1 2.6,10 0,10'),
   O: shapes('2,0 6,0 8,2 8,8 6,10 2,10 0,8 0,2', '2.6,3 2.6,7 3.2,7.6 4.8,7.6 5.4,7 5.4,3 4.8,2.4 3.2,2.4'),
   B: shapes('0,0 5.8,0 7.6,1.8 7.6,3.9 6.6,4.9 7.8,6.1 7.8,8.2 6,10 0,10', '2.6,2.3 2.6,3.9 4.6,3.9 5,3.5 5,2.7 4.6,2.3', '2.6,6 2.6,7.7 4.8,7.7 5.2,7.3 5.2,6.4 4.8,6'),

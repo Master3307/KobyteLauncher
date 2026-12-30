@@ -76,6 +76,11 @@ describe('pages', () => {
               }
   });
 
+  it('offer the font in all formats', () => {
+    const files = [...html('/brand').matchAll(/href="(\/fonts\/[^"]+)"/g)].map(([, file]) => readFileSync(`public${file}`).toString('latin1', 0, 4));
+    expect(files).toEqual(['\0\x01\0\0', 'OTTO', 'wOF2', 'wOFF']);
+  });
+
   it('have a 3D scene for every brand picture', () => {
     const items = [...html('/brand').matchAll(/class="model" data-item="([^"]+)"/g)].map(([, item]) => item!);
     expect(items).toHaveLength(16);

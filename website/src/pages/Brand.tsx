@@ -152,6 +152,9 @@ function Swatches({ part, lang, first }: { part: 'block' | 'cubes' | 'one'; lang
   );
 }
 
+/** The kinds of font files that branding/font.mjs makes. */
+const fonts = ['ttf', 'otf', 'woff2', 'woff'];
+
 /** The window for own colours, opened by src/customBrand.ts. */
 function Custom({ lang }: { lang: Lang }) {
   const { custom: text, no3d } = textsOf(lang).brand;
@@ -218,6 +221,25 @@ export function Brand({ lang }: { lang: Lang }) {
         <p>{text.steamIntro}</p>
         <Switch name="style" label={text.style} values={styles.map((style) => [style, text.styles[style]])} />
         {figures(['hero', 'grid', 'square', 'grid-wide'])}
+      </section>
+
+      <section className="font">
+        <h2>{text.font.title}</h2>
+        <p>{text.font.intro}</p>
+        <p className="font-sample" aria-hidden="true">
+          <strong>Kobyte Launcher</strong>
+          ABCDEFGHIJKLM NOPQRSTUVWXYZ ÄÖÜẞ ÉÈÊ ÑÇ ĀŠŽ 0123456789 &amp;!?%@#
+        </p>
+        <ul className="files">
+          {fonts.map((type) => (
+            <li key={type}>
+              <a href={`/fonts/Kobyte.${type}`} download aria-label={`${text.font.title}, ${type.toUpperCase()}`}>
+                {type.toUpperCase()}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p>{text.font.which}</p>
       </section>
 
       <h2>{text.colours}</h2>

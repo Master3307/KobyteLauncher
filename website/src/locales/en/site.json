@@ -156,6 +156,11 @@
     "banners": "Banners and launcher pictures",
     "steam": "Steam and SteamGridDB",
     "steamIntro": "The still pictures have the sizes Steam uses. For the logo, take “Logo in two lines” from above, and for the icon “Program icon” as ICO. The big background never has a logo, because Steam puts it on top.",
+    "font": {
+      "title": "Font",
+      "intro": "The letters of our title as a font for your computer, with numbers, punctuation and the accents of most languages with Latin letters. It has no Cyrillic, and small letters look like capitals.",
+      "which": "To install it, take TTF, or OTF if a program asks for it. WOFF2 is for websites, and WOFF for very old browsers."
+    },
     "colours": "Colours",
     "formats": "Which file to take",
     "formatList": {

@@ -75,9 +75,9 @@
 :root:has(.brand-page) .site-header::after {
   display: none;
 }
-/* stays in view under the others */
+/* stays in view under the others, and a pixel behind them, because their height is rounded and pictures showed in between */
 .styled .switch {
-  inset-block-start: calc(var(--header) + var(--bar));
+  inset-block-start: calc(var(--header) + var(--bar) - 1px);
   z-index: 1;
   gap: 0.75rem;
   padding-block-end: 0.5rem;
@@ -227,41 +227,6 @@
       cursor: grabbing;
     }
   }
-  .files {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.75rem 0 0.4rem;
-    padding: 0;
-    list-style: none;
-
-    li {
-      margin: 0;
-    }
-    a,
-    button {
-      display: block;
-      /* not behind the switches when reached with the keyboard */
-      scroll-margin-block-start: calc(var(--bar) + 4rem);
-      padding: 0.3rem 0.7rem;
-      background: var(--raised);
-      border: 0;
-      color: var(--ink);
-      font: inherit;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-
-      &:hover {
-        background: var(--accent);
-        color: var(--on-accent);
-      }
-    }
-    small {
-      font-size: 0.8125rem;
-      font-weight: 400;
-    }
-  }
 }
 .brand-logo {
   grid-column: span 4;
@@ -284,6 +249,61 @@
 .brand-logo-short .stage,
 .brand-logo-stacked .stage {
   padding: 1.25rem;
+}
+
+.brand-page .files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.4rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: 0;
+  }
+  a,
+  button {
+    display: block;
+    /* not behind the switches when reached with the keyboard */
+    scroll-margin-block-start: calc(var(--bar) + 4rem);
+    padding: 0.3rem 0.7rem;
+    background: var(--raised);
+    border: 0;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+  small {
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+}
+/* a text in our own font, only seen once it is loaded, so it never changes from another one */
+@font-face {
+  font-family: Kobyte;
+  src: url('/fonts/Kobyte.woff2') format('woff2');
+  font-display: block;
+}
+.font-sample {
+  margin-block: 1.5rem;
+  color: var(--ink);
+  font: 400 clamp(1.25rem, 1rem + 1.2vw, 1.75rem) / 1.5 Kobyte, var(--display);
+  overflow-wrap: anywhere;
+
+  strong {
+    display: block;
+    font-size: clamp(2rem, 1rem + 5vw, 4rem);
+    font-weight: inherit;
+    line-height: 1.2;
+  }
 }
 
 .colours {
