@@ -41,8 +41,9 @@ public final class SettingsItem extends SyncItem {
     /**
      * Fields of {@link Settings}. The server gets them under the same names, so renaming one there loses it here.
      */
-    private static final String[] NAMES = { "language", "theme", "cubeBlockColour", "cubeCubesColour", "dateFormat", "instanceTitleFormat",
-        "defaultInstanceSorting", "selectedTabOnStartup", "showPackNameAndVersion", "keepLauncherOpen",
+    private static final String[] NAMES = { "language", "theme", "cubeBlockColour", "cubeCubesColour", "detailedCube",
+        "dateFormat", "instanceTitleFormat", "defaultInstanceSorting", "selectedTabOnStartup",
+        "showPackNameAndVersion", "keepLauncherOpen",
         "enableConsole", "enableTrayMenu", "disableCustomFonts", "useRecycleBin", "defaultModPlatform",
         "defaultExportFormat", "addModRestriction", "enableAddedModsByDefault",
         "showFabricModsWhenSinytraInstalled", "allowCurseForgeAlphaBetaFiles", "dontCheckModsOnCurseForge",

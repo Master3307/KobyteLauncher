@@ -20,8 +20,14 @@ package com.atlauncher.themes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.awt.Color;
+import java.awt.Rectangle;
+import java.io.IOException;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
+
+import com.atlauncher.App;
 
 /**
  * The colours of the logo.
@@ -51,5 +57,27 @@ public class CubeTest {
         assertEquals("ff5528a3", recolour(0xFFA85400, PURPLE, BLACK));
         // see-through edges stay see-through
         assertEquals("807c3aed", recolour(0x80F57900, PURPLE, BLACK));
+    }
+
+    /**
+     * The surface is laid over the block by this
+     */
+    @Test
+    public void findsTheBlockInThePictures() throws IOException {
+        for (String name : new String[] { "icon", "default-image" }) {
+            Rectangle block = Cube.findBlock(ImageIO.read(App.class.getResource("/assets/image/" + name + ".png")));
+            assertEquals(80 / 69.28, block.getHeight() / block.getWidth(), 0.06, name);
+        }
+    }
+
+    /**
+     * The same numbers as lit() in website/src/brand3d/surface.ts
+     */
+    @Test
+    public void lightsAColourLikeTheWebsite() {
+        Color orange = new Color(0xF57900);
+        assertEquals(orange, CubeSurface.lit(orange, 0.5));
+        assertEquals(new Color(255, 234, 96), CubeSurface.lit(orange, 0.9));
+        assertEquals(new Color(200, 74, 0), CubeSurface.lit(orange, 0.2));
     }
 }

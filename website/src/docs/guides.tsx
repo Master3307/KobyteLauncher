@@ -131,6 +131,16 @@ export const guides: Doc[] = [
     both: (t) => <p>{t('nothing-is-overwritten-if-a-world')}</p>,
     delete: (t) => <p>{t('disconnect-this-computer-stops-sync', { backups: '/docs/backups' })}</p>,
   }),
+  guide('/docs/appearance', 'guides', {
+    theme: (t) => (
+      <>
+        <p>{t('open-the-settings-tab-general')}</p>
+        <Picture name="settings-general" alt={t.plain('the-general-settings')} />
+      </>
+    ),
+    colours: (t) => <p>{t('logo-colours-changes-the-cube')}</p>,
+    detailed: (t) => <p>{t('detailed-logo-is-the-glow')}</p>,
+  }),
   guide('/docs/java', 'guides', {
     where: (t) => (
       <>

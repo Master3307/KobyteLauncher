@@ -317,6 +317,23 @@
       "disconnect-this-computer-stops-sync": "**Disconnect This Computer** stops sync on this one. **Delete Everything** removes all files from the server at once. Files on your computers always stay. There is no backup on the server, so keep [your own](backups)."
     }
   },
+  "appearance": {
+    "title": "Themes and logo",
+    "description": "Change the launcher's colours and how its logo looks.",
+    "theme": {
+      "title": "Choose a theme",
+      "open-the-settings-tab-general": "Open the **Settings** tab, then **General**, and pick one under **Theme**. It changes at once. Choose **Save** to keep it.",
+      "the-general-settings": "The general settings with the language, the theme and the logo's colours."
+    },
+    "colours": {
+      "title": "Colours of the logo",
+      "logo-colours-changes-the-cube": "Every theme has its own colours for the cube. Under **Logo Colours** you can pick others for the **Block** in the middle and for the **Other Cubes**."
+    },
+    "detailed": {
+      "title": "Detailed or clean",
+      "detailed-logo-is-the-glow": "With **Detailed Logo**, the block has a glowing surface where the logo is large, for example while something loads. Turn it off for the clean cube. Small icons always stay clean."
+    }
+  },
   "java": {
     "title": "Memory and Java",
     "description": "Give Minecraft more memory, or change the Java it runs on.",

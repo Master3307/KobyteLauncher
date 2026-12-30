@@ -695,6 +695,9 @@ if (process.argv.includes('surface') || !(only.length || only3d || onlyScenes)) 
       return Math.round((near.reduce((sum, value) => sum + value) / near.length) * 63) * 4;
     }),
   );
+  // the side of the block for the launcher (CubeSurface.java)
+  writeFileSync(input, Buffer.concat([Buffer.from(`P5 ${STILL} ${STILL} 255\n`), Buffer.from(still.slice(0, STILL ** 2))]));
+  await run('magick', input, '-strip', join(root, 'src/main/resources/assets/image/surface.png'));
   writeFileSync(join(root, 'website/src/brand3d/still.bin'), deflateRawSync(Uint8Array.from(still, (value, index) => value - (still[index - 1] ?? 0)), { level: 9 }));
 }
 // a line for each, so that changes can be seen

@@ -121,6 +121,7 @@ public class DocsPictures {
         takePage("tools", theme, UIConstants.LAUNCHER_TOOLS_TAB);
         takePage("create", theme, UIConstants.LAUNCHER_CREATE_PACK_TAB, "Create Or Import");
         takePage("other-launchers", theme, UIConstants.LAUNCHER_CREATE_PACK_TAB, "Other Launchers");
+        takePage("settings-general", theme, UIConstants.LAUNCHER_SETTINGS_TAB, "General");
         takePage("settings-java", theme, UIConstants.LAUNCHER_SETTINGS_TAB, "Java/Minecraft");
         takePage("settings-backups", theme, UIConstants.LAUNCHER_SETTINGS_TAB, "Backups");
         takePage("settings-sync", theme, UIConstants.LAUNCHER_SETTINGS_TAB, "Sync");

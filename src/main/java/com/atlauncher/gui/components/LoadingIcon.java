@@ -30,6 +30,7 @@ import javax.swing.ImageIcon;
 import javax.swing.Timer;
 
 import com.atlauncher.themes.Cube;
+import com.atlauncher.themes.CubeSurface;
 
 /**
  * Our loading animation: the blocks of the logo fall down, the block in the middle rises and gets its colour, then all
@@ -87,7 +88,7 @@ public class LoadingIcon extends ImageIcon {
 
         double time = System.nanoTime() / 1e9 % LOOP;
         for (int index = 0; index < 8; index++) {
-            paintBlock(g, index, time);
+            paintBlock(g, index, time, size >= 50 && CubeSurface.isOn(), scale);
         }
         g.dispose();
 
@@ -99,7 +100,7 @@ public class LoadingIcon extends ImageIcon {
         }
     }
 
-    private static void paintBlock(Graphics2D g, int index, double time) {
+    private static void paintBlock(Graphics2D g, int index, double time, boolean isDetailed, double scale) {
         boolean isMiddle = index == 7;
         double rise = isMiddle ? getRise(time) : 0;
         double centreX = ((index & 1) - (index >> 1 & 1)) * 34.64;
@@ -113,6 +114,10 @@ public class LoadingIcon extends ImageIcon {
             g.setColor(colour);
             g.fill(path);
             g.draw(path);
+        }
+        if (isMiddle && isDetailed) {
+            // comes while it rises, after the colour
+            CubeSurface.paint(g, centreX, centreY, 1, scale, Cube.getBlock(), rise * rise * getOpacity(index, time));
         }
     }
 

@@ -20,6 +20,7 @@ package com.atlauncher.themes;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Rectangle;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -94,8 +95,48 @@ public final class Cube {
      * A picture with the logo in its present colours, at its full size.
      */
     public static ImageIcon getIcon(String path) {
-        return ICONS.computeIfAbsent(path + getBlock().getRGB() + getCubes().getRGB(),
-            key -> new ImageIcon(Utils.getImage(path)));
+        // the other pictures are shown as small icons
+        boolean isDetailed = path.equals("/assets/image/default-image.png") && CubeSurface.isOn();
+        return ICONS.computeIfAbsent(path + getBlock().getRGB() + getCubes().getRGB() + isDetailed,
+            key -> new ImageIcon(isDetailed ? getDetailed(path) : Utils.getImage(path)));
+    }
+
+    /**
+     * A picture with the logo in its present colours, and with the glowing surface on its block. That is where the picture
+     * has our orange, and as wide as two edges seen from the corner.
+     */
+    private static BufferedImage getDetailed(String path) {
+        BufferedImage image = Utils.getImage(path);
+        BufferedImage original;
+        try (InputStream file = App.class.getResourceAsStream(path)) {
+            original = ImageIO.read(file);
+        } catch (IOException e) {
+            return image;
+        }
+        Rectangle block = findBlock(original);
+        if (block != null) {
+            Graphics2D graphics = image.createGraphics();
+            CubeSurface.paint(graphics, block.getCenterX(), block.getCenterY(), block.width / 69.28, 1, getBlock(), 1);
+            graphics.dispose();
+        }
+        return image;
+    }
+
+    /**
+     * @return null if there is no orange in it
+     */
+    static Rectangle findBlock(BufferedImage image) {
+        Rectangle found = null;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int pixel = image.getRGB(x, y);
+                if (pixel >>> 24 > 127 && (pixel >> 16 & 0xFF) - (pixel & 0xFF) > 120) {
+                    Rectangle here = new Rectangle(x, y, 1, 1);
+                    found = found == null ? here : found.union(here);
+                }
+            }
+        }
+        return found;
     }
 
     /** Changes the windows that are already open. */
@@ -107,10 +148,11 @@ public final class Cube {
         }
     }
 
-    /** The logo as a small button or label. */
+    /** The logo as a button or label. The surface only comes from 64 pixels on. */
     public static ImageIcon getIcon(int size) {
-        return new ImageIcon(
-            Utils.getImage("/assets/image/icon.png").getScaledInstance(size, size, Image.SCALE_SMOOTH));
+        String path = "/assets/image/icon.png";
+        BufferedImage image = size >= 64 && CubeSurface.isOn() ? getDetailed(path) : Utils.getImage(path);
+        return new ImageIcon(image.getScaledInstance(size, size, Image.SCALE_SMOOTH));
     }
 
     /**

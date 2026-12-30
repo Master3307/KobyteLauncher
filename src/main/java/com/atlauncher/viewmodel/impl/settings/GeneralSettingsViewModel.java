@@ -215,6 +215,17 @@ public class GeneralSettingsViewModel implements SettingsListener {
         updateCube();
     }
 
+    public boolean isCubeDetailed() {
+        return App.settings.detailedCube;
+    }
+
+    public void setCubeDetailed(boolean isDetailed) {
+        if (App.settings.detailedCube != isDetailed) {
+            App.settings.detailedCube = isDetailed;
+            updateCube();
+        }
+    }
+
     private void updateCube() {
         SettingsManager.post();
         FlatLaf.updateUILater();

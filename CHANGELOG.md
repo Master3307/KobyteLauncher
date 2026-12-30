@@ -17,6 +17,7 @@ This changelog only contains the changes that are unreleased. For changes for in
 - Import from ATLauncher: choose which settings, instances, servers and backups to copy
 - Languages: everybody can help translate, and the settings show how far each language is
 - The guides are in the launcher's folder too, under docs, to read them without internet
+- The logo's block glows where it is large, as on the website; Detailed Logo in the settings turns it off
 
 ### Fixes
 

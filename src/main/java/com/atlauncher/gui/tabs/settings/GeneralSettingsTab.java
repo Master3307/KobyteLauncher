@@ -170,6 +170,23 @@ public class GeneralSettingsTab extends AbstractSettingsTab {
         logoColours.add(new ColourButton(GetText.tr("Other Cubes"), Cube::getCubes, viewModel::setCubeCubesColour));
         add(logoColours, gbc);
 
+        // Detailed Logo
+
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.insets = UIConstants.LABEL_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_TRAILING;
+        add(new JLabelWithHover(GetText.tr("Detailed Logo") + ":", HELP_ICON, GetText.tr(
+                "Shows a glowing surface on the block in the middle where the logo is large. Small icons always stay clean.")), gbc);
+
+        gbc.gridx++;
+        gbc.insets = UIConstants.CHECKBOX_FIELD_INSETS;
+        gbc.anchor = GridBagConstraints.BASELINE_LEADING;
+        JCheckBox detailedLogo = new JCheckBox();
+        detailedLogo.setSelected(viewModel.isCubeDetailed());
+        detailedLogo.addItemListener(e -> viewModel.setCubeDetailed(detailedLogo.isSelected()));
+        add(detailedLogo, gbc);
+
         // Date Format
 
         gbc.gridx = 0;

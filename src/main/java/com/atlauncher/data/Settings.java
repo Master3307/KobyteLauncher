@@ -79,6 +79,8 @@ public class Settings {
     /** The logo's colours; null for those of the theme. */
     public Color cubeBlockColour = null;
     public Color cubeCubesColour = null;
+    /** Shows a glowing surface on the block where the logo is large, see {@link com.atlauncher.themes.CubeSurface}. */
+    public boolean detailedCube = true;
     public String dateFormat = Constants.DATE_FORMATS[0];
     public String instanceTitleFormat = Constants.INSTANCE_TITLE_FORMATS[0];
     public InstanceSortingStrategies defaultInstanceSorting = InstanceSortingStrategies.BY_NAME;

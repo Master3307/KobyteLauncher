@@ -4226,6 +4226,10 @@ msgid "Default sorting of instances under the Instances tab."
 msgstr ""
 
 #: src/main/java/com/atlauncher/gui/tabs/settings/GeneralSettingsTab.java
+msgid "Detailed Logo"
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/tabs/settings/GeneralSettingsTab.java
 msgid "Disable Custom Fonts?"
 msgstr ""
 
@@ -4303,6 +4307,10 @@ msgstr ""
 
 #: src/main/java/com/atlauncher/gui/tabs/settings/GeneralSettingsTab.java
 msgid "Remember Window Size & Positions?"
+msgstr ""
+
+#: src/main/java/com/atlauncher/gui/tabs/settings/GeneralSettingsTab.java
+msgid "Shows a glowing surface on the block in the middle where the logo is large. Small icons always stay clean."
 msgstr ""
 
 #: src/main/java/com/atlauncher/gui/tabs/settings/GeneralSettingsTab.java
