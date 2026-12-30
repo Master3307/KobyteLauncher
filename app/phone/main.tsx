@@ -9,6 +9,7 @@ import { saveNotes } from '../../website/src/manager/api';
 import { Manager } from '../../website/src/manager/Manager';
 import { localPath, textsOf } from '../../website/src/text';
 import { findUpdate, start } from './android';
+import { Cube } from './Cube';
 import '../../website/public/dropdown.js';
 import '../../website/public/note.js';
 import '../style.css';
@@ -49,6 +50,7 @@ function Phone() {
         )}
         <TranslationNote lang={lang} />
         <Manager />
+        <Cube lang={lang} />
       </main>
     </>
   );

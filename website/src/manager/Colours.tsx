@@ -23,8 +23,8 @@ const pickSurface = (choice: Surface) => {
   if (isSignedIn()) saveSurface(choice).catch(() => {});
 };
 
-/** Whether the cube and the title of the home page glow. public/theme.js applies it, and the account remembers it. */
-function Surfaces({ lang }: { lang: Lang }) {
+/** Whether the cube and the title of the home page glow. public/theme.js applies it, in the Android app phone/Cube.tsx, and the account remembers it. */
+export function Surfaces({ lang }: { lang: Lang }) {
   const { surface: title, surfaces: names } = textsOf(lang).brand;
   const [surface, setSurface] = useState<Surface>(() => (document.documentElement.dataset.surface === 'clean' ? 'clean' : 'detailed'));
   useEffect(() => {

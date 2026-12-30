@@ -104,6 +104,20 @@ export function energy() {
   return [ground(6, true), ground(31, false), layer((x, y) => sign(x, y) * 2), flow];
 }
 
+/** The space of the logo's picture (BlockMark.tsx). */
+export const BLOCK = [-74, -106, 148, 194] as const;
+/** Where the block is in there when nothing moves it. */
+export const LIFT = -22;
+/**
+ * The corners of its three sides: where they are, where on the surface, and which corner of that is in front. The surface lies on them
+ * as in the pictures of the brand page (PLACES in glow.ts).
+ */
+export const SIDES = [
+  { front: 2, corners: [[0, -40], [34.64, -20], [0, 0], [-34.64, -20]] },
+  { front: 0, corners: [[0, 0], [0, 40], [-34.64, 20], [-34.64, -20]] },
+  { front: 3, corners: [[0, 40], [34.64, 20], [34.64, -20], [0, 0]] },
+];
+
 /** How big the surface is on letters, compared to their height. */
 export const GLOW_SIZE = 1.6;
 /** The fronts of dark letters have a rim in the accent colour, in three steps: how far in each one goes, compared to their height, and how strong the colour is there. The K is so narrow in its middle that more than 0.037 would cross itself. */

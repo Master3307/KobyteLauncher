@@ -4,22 +4,9 @@
 import { createProgram, GLOWING_COLOUR } from './brand3d/shader';
 import { loadSurface } from './brand3d/layers';
 import { loadStill } from './brand3d/still';
-import { GLOW_SIZE, hasRim, LOOP, RIM } from './brand3d/surface';
+import { BLOCK, GLOW_SIZE, hasRim, LIFT, LOOP, RIM, SIDES } from './brand3d/surface';
 import title from './title.json';
 
-/** The space of the logo's picture (BlockMark.tsx). */
-const BLOCK = [-74, -106, 148, 194] as const;
-/** Where the block is in there when nothing moves it. */
-const LIFT = -22;
-/**
- * The corners of its three sides: where they are, where on the surface, and which corner of that is in front. The surface lies on them
- * as in the pictures of the brand page (PLACES in glow.ts).
- */
-const SIDES = [
-  { front: 2, corners: [[0, -40], [34.64, -20], [0, 0], [-34.64, -20]] },
-  { front: 0, corners: [[0, 0], [0, 40], [-34.64, 20], [-34.64, -20]] },
-  { front: 3, corners: [[0, 40], [34.64, 20], [34.64, -20], [0, 0]] },
-];
 const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
 
 /** The space of the title. */

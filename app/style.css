@@ -48,6 +48,36 @@ h1 {
   padding-block: 1.5rem calc(2rem + env(safe-area-inset-bottom));
 }
 
+/* The logo in large, below everything else. */
+.cube {
+  margin-block-start: 2.5rem;
+
+  > div {
+    position: relative;
+    inline-size: min(11rem, 60%);
+    margin: 0 auto 1.5rem;
+  }
+  .block-mark,
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.4s;
+  }
+  [data-surface='clean'] & img {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
+  }
+}
+
 /* The dashboard has its menu at the side, and on a phone at the top. */
 .admin {
   display: grid;
