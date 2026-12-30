@@ -3,7 +3,7 @@
 // (brand3d/still.ts).
 import { createProgram, GLOWING_COLOUR } from './brand3d/shader';
 import { loadSurface } from './brand3d/layers';
-import { loadStill } from './brand3d/still';
+import { loadStill, type Recipe } from './brand3d/still';
 import { BLOCK, GLOW_SIZE, hasRim, LIFT, LOOP, RIM, SIDES } from './brand3d/surface';
 import title from './title.json';
 
@@ -63,8 +63,8 @@ function clear(target: HTMLCanvasElement, share: number) {
   return [width, height] as const;
 }
 
-/** The canvases, with a way to get what is in them as a picture where a page can't read it. public/theme.js keeps that for a reload. */
-type Drawn = HTMLCanvasElement & { toPicture?: (() => string) | undefined };
+/** The canvases, with what is in them if it was drawn without a graphics card. public/theme.js keeps that for a reload. */
+type Drawn = HTMLCanvasElement & { toRecipe?: (() => Recipe) | undefined };
 
 const inksOf = (colours: number[][]) => colours.map((colour) => colour.map((part) => Math.round(part * 255)) as [number, number, number]);
 /** The colour of the rims, from that of the second line. */
@@ -150,7 +150,7 @@ async function start() {
   function paintBlock(target: Drawn, time: number, ready: number) {
     const isKnown = painted.has(target);
     painted.add(target);
-    target.toPicture = undefined;
+    target.toRecipe = undefined;
     const block = target.parentElement!.querySelector('.block-last');
     // without a graphics card, only a picture from before the reload can be in there
     const [, height] = still && isKnown && target.height ? [0, target.height] : clear(target, BLOCK[2] / BLOCK[3]);
@@ -172,7 +172,7 @@ async function start() {
     const strength = (Number(opacity) * awake) / reached;
     if (still) {
       still.block(block, LIFT, SIDES, sides, accent, reached, strength);
-      target.toPicture = () => still.blockPicture(target, BLOCK, LIFT + up, SIDES, accent, Number(opacity) * awake);
+      target.toRecipe = () => still.keepBlock(target, BLOCK, LIFT + up, SIDES, accent, Number(opacity) * awake);
     } else draw(target, BLOCK, LIFT + up, sides, sidesOf(accent), reached, strength, time, 0, card!.titleFrom);
     return `${up.toFixed(1)} ${awake}`;
   }
@@ -194,7 +194,7 @@ async function start() {
     if (still) {
       still.title(target, TITLE, LINES, inks);
       const lines = LINES.map((each, line) => ({ ...each, rims: rimsOf(line, inks) }));
-      target.toPicture = () => still.titlePicture(target, TITLE, lines, inks, rimColour(inks));
+      target.toRecipe = () => still.keepTitle(target, TITLE, lines, inks, rimColour(inks));
     } else draw(target, TITLE, 0, [ink, light!, accent!], colours, 1, 1, 0, card!.titleFrom, LINE_ROWS.length / 6);
     const { stencil, rims } = drawLetters(width, height, inks);
     const context = target.getContext('2d')!;

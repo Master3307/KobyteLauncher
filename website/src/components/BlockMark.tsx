@@ -93,6 +93,12 @@ export function BlockMark({ className, show }: { className: string; show?: boole
           <mask id="block-beam-soft" maskUnits="userSpaceOnUse" x={-DX} y="-170" width={2 * DX} height="180">
             <path fill="url(#block-beam-sides)" d={`M${-DX}-170H${DX}V10H${-DX}z`} />
           </mask>
+          {/* also for the light on the ground, but here, because the logo comes first in the page */}
+          <radialGradient id="block-glow">
+            <stop stopColor="var(--accent-light)" />
+            <stop offset="0.45" stopColor="var(--accent)" stopOpacity="0.45" />
+            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+          </radialGradient>
           <circle className="block-glow" cy="-10" r="60" fill="url(#block-glow)" />
           {/* the light of the block on the faces of its gap */}
           <g className="block-shine">

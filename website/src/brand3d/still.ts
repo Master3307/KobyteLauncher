@@ -8,7 +8,7 @@ type Point = readonly number[];
 type On = 'block' | 'letters';
 
 /** A little light on the top and shade on the right, as in glow.ts. */
-const SHADES = ['fill="#fff" fill-opacity=".07"', '', 'fill-opacity=".14"'];
+const SHADES: [string, number][] = [['#fff', 0.07], ['#000', 0], ['#000', 0.14]];
 /** Where a side of the block is, as the numbers of a matrix that puts a square of the size 1 there. */
 const placeOf = (corners: Point[]) => {
   const [start, right, , down] = corners as [Point, Point, Point, Point];
@@ -18,9 +18,27 @@ const placeOf = (corners: Point[]) => {
 /** Only changes what is different, or the browser would paint it again. */
 const set = (part: Element, name: string, value: string) => part.getAttribute(name) !== value && part.setAttribute(name, value);
 
-/** An SVG as the address of a picture. */
-const address64 = (width: number, height: number, view: Point, content: string) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${view.join(' ')}">${content}</svg>`)}`;
+/** An area with a piece of the surface, a colour or a shine in it, or lines of this width along the inside of its edge. */
+type Part = { path: string; tile?: number; matrix?: number[]; colour?: string; shine?: number[]; alpha?: number; wide?: number };
+/**
+ * What is in a canvas, for theme.js to draw it again after a reload. That can't wait for a picture to load, not even for one that is
+ * in its own address: the clean block would flash up. `tiles` are pictures of the kind BMP, which it can read by itself.
+ */
+export type Recipe = { width: number; height: number; view: Point; move: number; opacity: number; tiles: string[]; parts: Part[]; toAddress: () => string };
+
+/** The same as the address of an SVG, for a page without scripts. */
+function toAddress({ width, height, view, move, opacity, tiles, parts }: Omit<Recipe, 'toAddress'>) {
+  const content = parts.map(({ path, tile, matrix, colour, shine, alpha = 1, wide }, index) => {
+    const shape = `fill-rule="evenodd" d="${path}"`;
+    if (wide) return `<clipPath id="c${index}"><path clip-rule="evenodd" d="${path}"/></clipPath><path clip-path="url(#c${index})" fill="none" stroke="${colour}" stroke-opacity="${alpha}" stroke-width="${wide}" d="${path}"/>`;
+    if (shine) return `<linearGradient id="s${index}" gradientUnits="userSpaceOnUse" x2="0" y1="${shine[0]}" y2="${shine[1]}"><stop stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><path fill="url(#s${index})" ${shape}/>`;
+    if (tile === undefined) return `<path fill="${colour}" fill-opacity="${alpha}" ${shape}/>`;
+    return `<pattern id="p${index}" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="matrix(${matrix!.join(' ')})"><use href="#t${tile}"/></pattern><path fill="url(#p${index})" ${shape}/>`;
+  });
+  const images = tiles.map((tile, index) => `<image id="t${index}" width="1" height="1" preserveAspectRatio="none" href="${tile}"/>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${view.join(' ')}"><defs>${images.join('')}</defs><g opacity="${opacity}" transform="translate(0 ${move})">${content.join('')}</g></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
 export async function loadStill() {
   const packed = (await fetch(address)).body!.pipeThrough(new DecompressionStream('deflate-raw'));
@@ -72,27 +90,28 @@ export async function loadStill() {
   };
 
   return {
-    /** The block with its surface, as the address of a picture, for theme.js to show after a reload. */
-    blockPicture({ width, height }: HTMLCanvasElement, view: Point, move: number, sides: { corners: Point[] }[], accent: number[], opacity: number) {
-      const faces = sides.map(({ corners }, index) => {
-        const shade = SHADES[index] && `<path d="M0 0h1v1H0z" ${SHADES[index]}/>`;
-        return `<g transform="matrix(${placeOf(corners).join(' ')})"><use href="#side"/>${shade}</g>`;
+    /** The block with its surface. */
+    keepBlock({ width, height }: HTMLCanvasElement, view: Point, move: number, sides: { corners: Point[] }[], accent: number[], opacity: number): Recipe {
+      const parts = sides.flatMap(({ corners }, index): Part[] => {
+        const path = `M${corners.map((corner) => corner.join(' ')).join('L')}z`;
+        const [colour, alpha] = SHADES[index]!;
+        return [{ path, tile: 0, matrix: placeOf(corners) }, ...(alpha ? [{ path, colour, alpha }] : [])];
       });
-      const side = `<defs><image id="side" width="1" height="1" preserveAspectRatio="none" href="${write('block', accent)}"/></defs>`;
-      return address64(width, height, view, `${side}<g opacity="${opacity}" transform="translate(0 ${move})">${faces.join('')}</g>`);
+      const recipe = { width, height, view, move, opacity, tiles: [write('block', accent)], parts };
+      return { ...recipe, toAddress: () => toAddress(recipe) };
     },
-    /** The same for the title, with the rims `[width, strength]` around its dark letters. */
-    titlePicture({ width, height }: HTMLCanvasElement, view: Point, lines: { top: number; low: number; path: string; rims: number[][] }[], colours: number[][], rim: string) {
-      const content = lines.map(({ top, low, path, rims }, line) => {
+    /** The title, with the rims `[width, strength]` around its dark letters. */
+    keepTitle({ width, height }: HTMLCanvasElement, view: Point, lines: { top: number; low: number; path: string; rims: number[][] }[], colours: number[][], rim: string): Recipe {
+      const parts = lines.flatMap(({ top, low, path, rims }, line): Part[] => {
         const size = (low - top) * GLOW_SIZE;
-        const shine = line ? `<path fill="url(#shine)" fill-rule="evenodd" d="${path}"/>` : '';
-        const edges = rims.map(([by, strength]) => `<path fill="none" stroke="${rim}" stroke-opacity="${strength}" stroke-width="${by}" d="${path}"/>`).join('');
-        return (
-          `<pattern id="p${line}" patternUnits="userSpaceOnUse" y="${top}" width="${size}" height="${size}"><image width="${size}" height="${size}" href="${write('letters', colours[line]!)}"/></pattern>` +
-          `<clipPath id="c${line}"><path clip-rule="evenodd" d="${path}"/></clipPath><path fill="url(#p${line})" fill-rule="evenodd" d="${path}"/>${shine}<g clip-path="url(#c${line})">${edges}</g>`
-        );
+        return [
+          { path, tile: line, matrix: [size, 0, 0, size, 0, top] },
+          ...(line ? [{ path, shine: [top, low] }] : []),
+          ...rims.map(([wide, alpha]) => ({ path, colour: rim, wide: wide!, alpha: alpha! })),
+        ];
       });
-      return address64(width, height, view, `<linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>${content.join('')}`);
+      const recipe = { width, height, view, move: 0, opacity: 1, tiles: colours.map((colour) => write('letters', colour)), parts };
+      return { ...recipe, toAddress: () => toAddress(recipe) };
     },
     /**
      * Lays it onto the sides of the block, which is part of an SVG. There it moves with the block by itself: Firefox can show a canvas a
@@ -105,7 +124,8 @@ export async function loadStill() {
         // outlines, because Firefox doesn't smooth the edges of a stretched square
         const covers = sides.map(({ corners }) => `<path d="M${corners.map((corner) => corner.join(' ')).join('L')}z"/>`);
         const faces = sides.map(({ corners }, index) => {
-          const shade = SHADES[index] && covers[index]!.replace('/>', ` ${SHADES[index]}/>`);
+          const [colour, alpha] = SHADES[index]!;
+          const shade = covers[index]!.replace('/>', ` fill="${colour}" fill-opacity="${alpha}"/>`);
           // a little smaller than the side, whose edges are smooth: those of a picture are not
           return `${covers[index]}<g transform="matrix(${placeOf(corners).join(' ')})"><image x=".012" y=".012" width=".976" height=".976" preserveAspectRatio="none"/></g>${shade}`;
         });

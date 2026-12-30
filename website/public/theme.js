@@ -659,8 +659,9 @@ const glow = (() => {
   try {
     const saved = JSON.parse(sessionStorage.getItem('glow'));
     if (!saved) return null;
-    const pictures = saved.pictures.map((source) => Object.assign(new Image(), { src: source }));
-    return { ...saved, pictures, isLoaded: Promise.allSettled(pictures.map((picture) => picture.decode())) };
+    // pictures, or how to draw them (toRecipe in src/homeGlow.ts), which needs no time to load
+    const pictures = saved.pictures.map((picture) => (typeof picture === 'string' ? Object.assign(new Image(), { src: picture }) : picture));
+    return { ...saved, pictures, sources: saved.pictures, isLoaded: Promise.allSettled(pictures.map((picture) => picture.decode?.())) };
   } catch {
     return null; // storage is blocked
   }
@@ -685,33 +686,86 @@ const saveGlow = () => {
   try {
     sessionStorage.removeItem('glow');
     if (!canvases[0].dataset.drawn) return;
-    // if not, src/homeGlow.ts knows what it has drawn
+    // without a graphics card, src/homeGlow.ts knows how it has drawn them, or it had no time yet since the last reload
     const isReadable = canRead();
-    const pictures = canvases.map((canvas) => (isReadable ? canvas.toDataURL('image/webp', 0.9) : (canvas.toPicture?.() ?? '')));
-    const height = parseFloat(getLogo()?.height ?? 0);
+    const pictures = canvases.map((canvas, index) => canvas.toRecipe?.() ?? (isReadable ? canvas.toDataURL('image/webp', 0.9) : (glow?.sources[index] ?? '')));
+    const isOld = glow && pictures[1] === glow.sources[1];
+    const height = isOld ? glow.height : parseFloat(getLogo()?.height ?? 0);
     sessionStorage.setItem('glow', JSON.stringify({ look: canvases[0].dataset.drawn.split(',').slice(2).join(), height, pictures }));
     return pictures;
   } catch {
     // no room for it, or storage is blocked
   }
 };
+/** Reads a BMP with 256 colours (`write` in src/brand3d/still.ts) without waiting for the browser to load it. */
+const readTile = (address) => {
+  const bytes = Uint8Array.from(atob(address.split(',')[1]), (letter) => letter.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const [start, size] = [view.getInt32(10, true), view.getInt32(18, true)];
+  const image = new ImageData(size, size);
+  const pixels = new DataView(image.data.buffer);
+  // blue, green, red, nothing: turned round, with nothing as 255, it is what the canvas wants
+  const colours = Array.from({ length: 256 }, (_, index) => ((view.getUint32(54 + 4 * index, true) << 8) | 255) >>> 0);
+  for (let index = 0; index < size * size; index++) pixels.setUint32(4 * index, colours[bytes[start + index]]);
+  const tile = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  tile.getContext('2d').putImageData(image, 0, 0);
+  return tile;
+};
+/** Draws what src/homeGlow.ts has kept, `up` units higher or lower. */
+const drawRecipe = (canvas, { view, move, opacity, tiles, parts }, up) => {
+  const context = canvas.getContext('2d');
+  const scale = canvas.height / view[3];
+  context.setTransform(scale, 0, 0, scale, -view[0] * scale, (move + up - view[1]) * scale);
+  const pieces = tiles.map(readTile);
+  for (const { path, tile, matrix, colour, shine, alpha = 1, wide } of parts) {
+    const shape = new Path2D(path);
+    let style = colour;
+    if (tile !== undefined) {
+      style = context.createPattern(pieces[tile], 'repeat');
+      style.setTransform(new DOMMatrix(matrix).scale(1 / pieces[tile].width));
+    } else if (shine) {
+      style = context.createLinearGradient(0, shine[0], 0, shine[1]);
+      style.addColorStop(0, 'rgb(255 255 255 / 22%)');
+      style.addColorStop(1, 'rgb(255 255 255 / 0%)');
+    }
+    context.globalAlpha = opacity * alpha;
+    if (wide) {
+      context.save();
+      context.clip(shape, 'evenodd');
+      Object.assign(context, { strokeStyle: style, lineWidth: wide }).stroke(shape);
+      context.restore();
+    } else {
+      context.fillStyle = style;
+      // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- a canvas, not an array
+      context.fill(shape, 'evenodd');
+    }
+  }
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+};
+/** Whether nothing is in there yet, neither from src/homeGlow.ts nor from drawGlow. */
+const isEmpty = (canvas) => canvas && !canvas.dataset.drawn && !(canvas.dataset.reached > 0) && !('old' in canvas.dataset);
 /** Draws it as it was, with the block at this height. */
-const showGlow = async (height = '0px') => {
+const drawGlow = (height = '0px') => {
   const canvases = getGlow();
-  if (!glow || !canvases[0] || document.documentElement.dataset.surface === 'clean') return;
-  await glow.isLoaded;
-  if (glow.look !== getGlowLook()) return;
+  if (!glow || !canvases.some(isEmpty) || document.documentElement.dataset.surface === 'clean' || glow.look !== getGlowLook()) return;
   for (const [index, canvas] of canvases.entries()) {
     const picture = glow.pictures[index];
-    // it was faster
-    if (!picture.naturalWidth || canvas.dataset.drawn || canvas.dataset.reached > 0) continue;
-    Object.assign(canvas, { width: picture.naturalWidth, height: picture.naturalHeight });
-    const scale = index ? picture.naturalHeight / 194 : 0; // the logo is 194 units high
-    canvas.getContext('2d').drawImage(picture, 0, (parseFloat(height) - glow.height) * scale);
+    const { naturalWidth: width = picture.width, naturalHeight: tall = picture.height } = picture;
+    if (!width || !isEmpty(canvas)) continue;
+    Object.assign(canvas, { width, height: tall });
+    const up = index ? parseFloat(height) - glow.height : 0;
+    if (picture.parts) drawRecipe(canvas, picture, up);
+    else canvas.getContext('2d').drawImage(picture, 0, (up * tall) / 194); // the logo is 194 units high
     canvas.style.setProperty('--scale', canvas.clientHeight / 194);
     if (index) canvas.dataset.old = '';
     else canvas.dataset.drawn = `0,0,${glow.look}`; // drawn again as soon as that is possible
   }
+};
+/** The same as soon as the pictures are loaded. */
+const showGlow = async (height) => {
+  await glow?.isLoaded;
+  drawGlow(height);
 };
 /** A part of the page in pieces, and when the turn of each is. Boxes that are large come piece by piece. */
 const split = (element) => {
@@ -827,7 +881,10 @@ const saveLook = (pictures = []) => {
     for (const [index, field] of fields.entries()) if (twins[index]) twins[index].toggleAttribute('checked', field.checked);
     for (const part of copy.querySelectorAll('.look, .old-page, .block-surface, script, head > *')) part.remove();
     // without scripts, a canvas stays empty
-    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) if (pictures[index]) copy.querySelector(name).style.background = `url("${pictures[index]}")`;
+    for (const [index, name] of ['.hero h1 canvas', '.hero-scene canvas'].entries()) {
+      const address = pictures[index]?.toAddress?.() ?? pictures[index];
+      if (address && typeof address === 'string') copy.querySelector(name).style.background = `url("${address}")`;
+    }
     const styles = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n').replaceAll('(scripting: none)', '(width < 0)').replaceAll('font-display: optional', 'font-display: block');
     copy.querySelector('head').append(Object.assign(document.createElement('style'), { textContent: styles }));
     sessionStorage.setItem('look', JSON.stringify({ path: location.pathname, version: getVersion(document), html: `<!doctype html>${copy.outerHTML}` }));
@@ -890,6 +947,16 @@ const wipe = async (page) => {
 
 /** How the page was when it was reloaded. Another reload before it is like that again must not write over it. */
 const before = cameBy === 'reload' ? (logoClick ?? take('before')) : null;
+// Firefox draws the page while it still comes in, so the glowing surface is drawn as soon as its places are there, or the clean block
+// would flash up.
+if (glow && !canWait) {
+  // right before every picture the browser shows: doing it for every part that arrives holds up the rest of the page
+  const drawEarly = () => {
+    drawGlow((before ?? arrival)?.logo?.height);
+    if (!document.getElementById('footer')) requestAnimationFrame(drawEarly);
+  };
+  requestAnimationFrame(drawEarly);
+}
 // restoreScroll does it. The browser goes by where a text is on the screen, and while they fall, the page could move by some pixels.
 if (before?.scroll) {
   history.scrollRestoration = 'manual';

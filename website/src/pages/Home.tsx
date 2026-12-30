@@ -33,9 +33,10 @@ export function Home({ lang }: { lang: Lang }) {
             </p>
           </div>
           <div className="hero-scene">
-            <BlockField className="hero-mark" />
-            <BlockMark className="hero-mark" show />
+            {/* what lies in front comes first, because Firefox may show the page when only a part of it has arrived */}
             <canvas className="hero-mark block-energy" width="148" height="194" aria-hidden="true" />
+            <BlockMark className="hero-mark" show />
+            <BlockField className="hero-mark" />
           </div>
         </div>
       </div>

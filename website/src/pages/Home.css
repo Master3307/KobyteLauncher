@@ -96,12 +96,16 @@
   }
   /* over the logo, which gets the clicks */
   .block-energy {
+    z-index: 1;
     object-fit: contain;
     color: var(--accent);
     pointer-events: none;
   }
   .block-field {
     position: relative;
+    z-index: -2;
+  }
+  .block-field-light {
     z-index: -1;
   }
 

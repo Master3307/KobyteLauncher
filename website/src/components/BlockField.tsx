@@ -121,39 +121,40 @@ const paths = FACES.map((face) => ({ face, path: outline(triangles[face] ?? []) 
 /** Decorative. Put it behind the logo, at the same place and size. */
 export function BlockField({ className }: { className: string }) {
   return (
-    <svg className={`block-field ${className}`} viewBox="-74 -106 148 194" aria-hidden="true">
-      {/* first with wider edges, which close the gaps between the faces from below, but never stick out */}
-      {['ground edges', 'ground'].map((part, index) => (
-        <g key={part} clipPath={index ? undefined : 'url(#ground)'}>
-          <g className={part} transform="scale(17.32 10)">
-            {paths.map(({ face, path }) => (
-              <path key={face} className={face} d={path} />
-            ))}
+    <>
+      {/* The light on it. It comes first, because the ground is so long that Firefox may show the page before its end has arrived.
+          BlockMark.tsx has its colours. */}
+      <svg className={`block-field block-field-light ${className}`} viewBox="-74 -106 148 194" aria-hidden="true">
+        <circle className="block-glow" cy="-10" r="95" fill="url(#block-glow)" />
+      </svg>
+      <svg className={`block-field ${className}`} viewBox="-74 -106 148 194" aria-hidden="true">
+        {/* first with wider edges, which close the gaps between the faces from below, but never stick out */}
+        {['ground edges', 'ground'].map((part, index) => (
+          <g key={part} clipPath={index ? undefined : 'url(#ground)'}>
+            <g className={part} transform="scale(17.32 10)">
+              {paths.map(({ face, path }) => (
+                <path key={face} className={face} d={path} />
+              ))}
+            </g>
           </g>
-        </g>
-      ))}
-      <clipPath id="ground">
-        <path transform="scale(17.32 10)" d={`${skyline}V${BOTTOM}z`} />
-      </clipPath>
-      {/* gone before the ground runs into the page */}
-      <linearGradient id="ground-end" gradientUnits="userSpaceOnUse" x2="0" y1="60" y2="110">
-        <stop stopColor="#fff" />
-        <stop offset="1" stopColor="#fff" stopOpacity="0" />
-      </linearGradient>
-      <mask id="ground-light" maskUnits="userSpaceOnUse" x="-2010" y="-200" width="3710" height="400">
-        <path fill="url(#ground-end)" d="M-2010-200h3710v400h-3710z" />
-      </mask>
-      <g className="ground-wave" clipPath="url(#ground)" mask="url(#ground-light)">
-        {[9, 5, 2].map((width) => (
-          <path key={width} strokeWidth={width} d="M0 20 34.64 40 0 60-34.64 40z" />
         ))}
-      </g>
-      <radialGradient id="block-glow">
-        <stop stopColor="var(--accent-light)" />
-        <stop offset="0.45" stopColor="var(--accent)" stopOpacity="0.45" />
-        <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-      </radialGradient>
-      <circle className="block-glow" cy="-10" r="95" fill="url(#block-glow)" />
-    </svg>
+        <clipPath id="ground">
+          <path transform="scale(17.32 10)" d={`${skyline}V${BOTTOM}z`} />
+        </clipPath>
+        {/* gone before the ground runs into the page */}
+        <linearGradient id="ground-end" gradientUnits="userSpaceOnUse" x2="0" y1="60" y2="110">
+          <stop stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <mask id="ground-light" maskUnits="userSpaceOnUse" x="-2010" y="-200" width="3710" height="400">
+          <path fill="url(#ground-end)" d="M-2010-200h3710v400h-3710z" />
+        </mask>
+        <g className="ground-wave" clipPath="url(#ground)" mask="url(#ground-light)">
+          {[9, 5, 2].map((width) => (
+            <path key={width} strokeWidth={width} d="M0 20 34.64 40 0 60-34.64 40z" />
+          ))}
+        </g>
+      </svg>
+    </>
   );
 }
