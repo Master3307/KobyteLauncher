@@ -25,7 +25,7 @@ export function Cube({ lang }: { lang: string }) {
   useEffect(() => {
     const size = { width: 2 * BLOCK[2], height: 2 * BLOCK[3] } as HTMLCanvasElement;
     // without it, the cube stays clean
-    loadStill().then((still) => setGlow(still.blockPicture(size, BLOCK, LIFT, SIDES, ORANGE, 1)), () => {});
+    loadStill().then((still) => setGlow(still.keepBlock(size, BLOCK, LIFT, SIDES, ORANGE, 1).toAddress()), () => {});
   }, []);
   return (
     <section className="cube">
