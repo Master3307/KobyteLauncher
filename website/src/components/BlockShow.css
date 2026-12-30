@@ -214,11 +214,14 @@
     .block-last polygon,
     .block-joint,
     .block-shine,
-    .block-glow,
     .block-beam,
     .block-spark,
     .ground-wave path {
       animation: none;
+    }
+    /* also the one on the ground, which is not part of the logo: it goes together with the last block */
+    .block-glow {
+      animation: fade-out 0.4s calc(0.49s * 0.714) forwards;
     }
     .block-light {
       animation: fade-out 0.3s forwards;
