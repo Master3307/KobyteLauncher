@@ -25,15 +25,25 @@ export function readTexts(code: string): Map<string, string> {
 /** How a language calls itself. Translators write it, and browsers know most of them. */
 const nameOf = (code: string, own?: string) => own ?? new Intl.DisplayNames([code, 'en'], { type: 'language' }).of(code) ?? code;
 
+/**
+ * How much of a language is translated. Weblate starts a language with copies of the English texts, which don't count. Only names stay
+ * as they are: the texts that are the same in German, which we write ourselves.
+ */
+export function countTranslated(texts: Map<string, string>, english: Map<string, string>, german: Map<string, string>) {
+  const done = [...english].filter(([place, text]) => texts.has(place) && (texts.get(place) !== text || german.get(place) === text)).length;
+  // English copies of names alone are not a beginning
+  const isStarted = [...texts].some(([place, text]) => place !== 'site.json/languageName' && english.has(place) && english.get(place) !== text);
+  return isStarted ? Math.floor((done / english.size) * 100) : 0;
+}
+
 /** English first, then all others by their name. Those with gaps show English there and say so (TranslationNote). */
 export function getLanguages(): Language[] {
-  const english = [...readTexts('en').keys()];
+  const [english, german] = [readTexts('en'), readTexts('de')];
   const others = readdirSync(folder)
     .filter((code) => code !== 'en')
     .map((code) => {
       const texts = readTexts(code);
-      const done = english.filter((place) => texts.has(place)).length;
-      return { code, name: nameOf(code, texts.get('site.json/languageName')), percent: Math.floor((done / english.length) * 100) };
+      return { code, name: nameOf(code, texts.get('site.json/languageName')), percent: countTranslated(texts, english, german) };
     });
   return [{ code: 'en', name: 'English', percent: 100 }, ...others.toSorted((a, b) => a.name.localeCompare(b.name))];
 }

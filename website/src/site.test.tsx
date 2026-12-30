@@ -11,7 +11,7 @@ import { search } from './docs/search';
 import pictures from './docs/pictures.json';
 import earlyReleases from './releases.json';
 import scenes from './brand3d/scenes.json';
-import { getLanguages, readTexts } from './languages';
+import { countTranslated, getLanguages, readTexts } from './languages';
 import { files as getFiles, findPage, lastChange, pages, renderPage, sitemap } from './render';
 import { listed } from './text';
 
@@ -343,6 +343,14 @@ const marks = (text: string) => [...text.matchAll(/\]\(\w+\)|\{\{\w+\}\}|\*\*|`[
 describe('translations', () => {
   const english = readTexts('en');
 
+  it('count what is translated, but no copies of the English texts', () => {
+    const german = readTexts('de');
+    const [first, ...others] = [...english].filter(([place, text]) => german.get(place) !== text && place !== 'site.json/languageName');
+    expect(countTranslated(german, english, german)).toBe(100);
+    expect(countTranslated(new Map([...english, ['site.json/languageName', 'Italiano']]), english, german)).toBe(0);
+    expect(countTranslated(new Map([...english, [first![0], 'Ciao']]), english, german)).toBeLessThan(10);
+    expect(countTranslated(new Map([...english, ...others.map(([place]) => [place, 'Ciao'] as const)]), english, german)).toBe(99);
+  });
   it.each(getLanguages())('$code has only texts that exist, with the links and gaps of the English ones', ({ code }) => {
     for (const [place, text] of readTexts(code)) {
       // some languages have more plurals than English
